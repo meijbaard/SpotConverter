@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-01T05:50:25+00:00",
+ "opgehaald": "2026-12-02T06:59:10+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -108,32 +108,22 @@
    "gevolg": "aangep. dienstregeling en businzet"
   },
   {
-   "id": "7008587",
+   "id": "7008722",
    "type": "MAINTENANCE",
-   "titel": "Heerlen - Aachen Hbf.",
-   "van": "2026-12-01T21:50:00+01:00",
-   "tot": "2026-12-02T01:15:00+01:00",
+   "titel": "Heerlen - Maastricht.",
+   "van": "2026-12-01T12:00:00+01:00",
+   "tot": "2026-12-03T01:30:00+01:00",
    "stations": [
-    "AHBF",
-    "EGHM",
     "HRL",
-    "HZ",
-    "LG"
-   ],
-   "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008624",
-   "type": "MAINTENANCE",
-   "titel": "Schiphol - Leiden.",
-   "van": "2026-12-02T01:00:00+01:00",
-   "tot": "2026-12-02T04:30:00+01:00",
-   "stations": [
-    "HFD",
-    "LEDN",
-    "NVP",
-    "SHL",
-    "SSH"
+    "HRLW",
+    "KMR",
+    "MES",
+    "MT",
+    "MTN",
+    "SGL",
+    "SOG",
+    "VDL",
+    "VK"
    ],
    "gevolg": "er rijden bussen"
   },
