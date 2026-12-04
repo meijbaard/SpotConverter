@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-03T11:41:04+00:00",
+ "opgehaald": "2026-12-04T08:44:27+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -82,30 +82,6 @@
     "ZDK"
    ],
    "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008556",
-   "type": "MAINTENANCE",
-   "titel": "Enschede - Gronau - Münster.",
-   "van": "2026-11-30T22:00:00+01:00",
-   "tot": "2026-12-04T00:45:00+01:00",
-   "stations": [
-    "EABG",
-    "EBFT",
-    "EBGO",
-    "EGRK",
-    "EMTE",
-    "ENBE",
-    "ENHF",
-    "ENOW",
-    "EOP",
-    "ES",
-    "ESE",
-    "G",
-    "GBR",
-    "MUNST"
-   ],
-   "gevolg": "aangep. dienstregeling en businzet"
   },
   {
    "id": "7008609",
@@ -798,6 +774,26 @@
     "ZWD"
    ],
    "gevolg": "minder treinen"
+  },
+  {
+   "id": "7008717",
+   "type": "MAINTENANCE",
+   "titel": "Breda - Eindhoven.",
+   "van": "2026-12-22T05:00:00+01:00",
+   "tot": "2026-12-22T05:40:00+01:00",
+   "stations": [
+    "BD",
+    "BET",
+    "BTL",
+    "EHS",
+    "EHV",
+    "GZ",
+    "OT",
+    "TB",
+    "TBR",
+    "TBU"
+   ],
+   "gevolg": "geen Intercity's"
   }
  ]
 }
