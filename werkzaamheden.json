@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-05T02:55:34+00:00",
+ "opgehaald": "2026-12-05T22:20:19+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -21,36 +21,6 @@
     "WD"
    ],
    "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008533",
-   "type": "MAINTENANCE",
-   "titel": "Enschede - Gronau - Dortmund.",
-   "van": "2026-11-06T20:30:00+01:00",
-   "tot": "2026-12-05T18:30:00+01:00",
-   "stations": [
-    "EAHS",
-    "EBOK",
-    "ECMF",
-    "EDD",
-    "EDKD",
-    "EDO",
-    "EDULH",
-    "EEPE",
-    "EHW",
-    "ELDH",
-    "ELET",
-    "ELGD",
-    "ELUE",
-    "EPRN",
-    "ES",
-    "ESE",
-    "ESEB",
-    "ESEM",
-    "G",
-    "GBR"
-   ],
-   "gevolg": "aangep. dienstregeling en businzet"
   },
   {
    "id": "7008542",
@@ -128,7 +98,7 @@
   {
    "id": "7008586",
    "type": "MAINTENANCE",
-   "titel": "Amsterdam - Lelystad Centrum; Schiphol - Lelystad; Amsterdam - Amersfoort; Hoofddorp - Schiphol - Hilversum.; Amsterdam - Almere; Schiphol - Amersfoort; Hoofddorp - Schiphol - Lelystad",
+   "titel": "Amsterdam - Lelystad Centrum; Schiphol - Amersfoort; Hoofddorp - Schiphol - Lelystad; Amsterdam - Amersfoort.; Amsterdam - Almere; Amsterdam - Amersfoort; Hoofddorp - Schiphol - Hilversum.",
    "van": "2026-12-05T00:50:00+01:00",
    "tot": "2026-12-07T01:05:00+01:00",
    "stations": [
