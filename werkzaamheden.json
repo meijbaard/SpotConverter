@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-10T09:44:20+00:00",
+ "opgehaald": "2026-12-11T07:38:33+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -23,25 +23,6 @@
    "gevolg": "er rijden bussen"
   },
   {
-   "id": "7008609",
-   "type": "MAINTENANCE",
-   "titel": "Venlo - Mönchengladbach - Düsseldorf.",
-   "van": "2026-12-03T19:15:00+01:00",
-   "tot": "2026-12-10T22:00:00+01:00",
-   "stations": [
-    "DUSSEL",
-    "KBOI",
-    "KBRY",
-    "KDUL",
-    "KN",
-    "MCGB",
-    "NEUSS",
-    "VIERS",
-    "VL"
-   ],
-   "gevolg": "er rijden bussen"
-  },
-  {
    "id": "7008613",
    "type": "MAINTENANCE",
    "titel": "Leeuwarden - Stavoren.",
@@ -57,61 +38,6 @@
     "SKND",
     "STV",
     "WK"
-   ],
-   "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008589",
-   "type": "MAINTENANCE",
-   "titel": "Heerlen - Aachen Hbf.",
-   "van": "2026-12-10T21:50:00+01:00",
-   "tot": "2026-12-11T01:15:00+01:00",
-   "stations": [
-    "AHBF",
-    "EGHM",
-    "HRL",
-    "HZ",
-    "LG"
-   ],
-   "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008614",
-   "type": "MAINTENANCE",
-   "titel": "Groningen - Delfzijl.",
-   "van": "2026-12-10T23:00:00+01:00",
-   "tot": "2026-12-11T05:00:00+01:00",
-   "stations": [
-    "APG",
-    "BDM",
-    "DZ",
-    "DZW",
-    "GN",
-    "GNN",
-    "LP",
-    "STM",
-    "SWD"
-   ],
-   "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008615",
-   "type": "MAINTENANCE",
-   "titel": "Groningen - Eemshaven.",
-   "van": "2026-12-10T23:20:00+01:00",
-   "tot": "2026-12-11T05:00:00+01:00",
-   "stations": [
-    "BF",
-    "EEM",
-    "GN",
-    "GNN",
-    "RD",
-    "SWD",
-    "UHM",
-    "UHZ",
-    "UST",
-    "WFM",
-    "WSM"
    ],
    "gevolg": "er rijden bussen"
   },
@@ -431,6 +357,68 @@
     "ZWD"
    ],
    "gevolg": "minder treinen"
+  },
+  {
+   "id": "7008739",
+   "type": "MAINTENANCE",
+   "titel": "Schiphol - Rotterdam.",
+   "van": "2026-12-21T05:00:00+01:00",
+   "tot": "2026-12-24T01:00:00+01:00",
+   "stations": [
+    "HFD",
+    "RTD",
+    "SHL"
+   ],
+   "gevolg": "minder IC direct treinen"
+  },
+  {
+   "id": "7008741",
+   "type": "MAINTENANCE",
+   "titel": "Leiden - Rotterdam; Schiphol - Leiden.",
+   "van": "2026-12-21T05:00:00+01:00",
+   "tot": "2026-12-24T01:00:00+01:00",
+   "stations": [
+    "DT",
+    "DTCP",
+    "DVNK",
+    "GV",
+    "GVM",
+    "GVMW",
+    "HFD",
+    "LAA",
+    "LEDN",
+    "NVP",
+    "RSW",
+    "RTD",
+    "SDM",
+    "SHL",
+    "SSH",
+    "VST"
+   ],
+   "gevolg": "dienstregeling aangepast"
+  },
+  {
+   "id": "7008740",
+   "type": "MAINTENANCE",
+   "titel": "Schiphol - Lelystad.",
+   "van": "2026-12-21T06:00:00+01:00",
+   "tot": "2026-12-24T01:00:00+01:00",
+   "stations": [
+    "ALM",
+    "ALMB",
+    "ALMM",
+    "ALMO",
+    "ALMP",
+    "AMPO",
+    "ASDZ",
+    "DMNZ",
+    "DVD",
+    "LLS",
+    "RAI",
+    "SHL",
+    "WP"
+   ],
+   "gevolg": "geen Intercity direct treinen"
   },
   {
    "id": "7008717",
