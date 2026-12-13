@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-12T02:32:08+00:00",
+ "opgehaald": "2026-12-13T09:07:54+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -56,22 +56,6 @@
    "gevolg": "er rijden bussen"
   },
   {
-   "id": "7008676",
-   "type": "MAINTENANCE",
-   "titel": "Rotterdam - Gouda.",
-   "van": "2026-12-12T01:00:00+01:00",
-   "tot": "2026-12-12T21:30:00+01:00",
-   "stations": [
-    "CPS",
-    "GD",
-    "NWK",
-    "RTA",
-    "RTD",
-    "RTN"
-   ],
-   "gevolg": "geen Sprinters"
-  },
-  {
    "id": "7008678",
    "type": "MAINTENANCE",
    "titel": "Schiphol - Rotterdam.",
@@ -100,45 +84,6 @@
     "HMH",
     "HRT",
     "VL"
-   ],
-   "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008697",
-   "type": "MAINTENANCE",
-   "titel": "Den Haag - Rotterdam - Dordrecht.",
-   "van": "2026-12-12T05:00:00+01:00",
-   "tot": "2026-12-13T02:00:00+01:00",
-   "stations": [
-    "BRD",
-    "DDR",
-    "DT",
-    "DTCP",
-    "GV",
-    "GVC",
-    "GVMW",
-    "RLB",
-    "RSW",
-    "RTB",
-    "RTD",
-    "RTZ",
-    "SDM",
-    "ZWD"
-   ],
-   "gevolg": "minder treinen"
-  },
-  {
-   "id": "7008593",
-   "type": "MAINTENANCE",
-   "titel": "Heerlen - Aachen Hbf.",
-   "van": "2026-12-12T21:50:00+01:00",
-   "tot": "2026-12-13T01:15:00+01:00",
-   "stations": [
-    "AHBF",
-    "EGHM",
-    "HRL",
-    "HZ",
-    "LG"
    ],
    "gevolg": "er rijden bussen"
   },
@@ -373,6 +318,21 @@
     "TBU"
    ],
    "gevolg": "geen Intercity's"
+  },
+  {
+   "id": "7008720",
+   "type": "MAINTENANCE",
+   "titel": "Amsterdam - Haarlem.",
+   "van": "2027-01-03T02:30:00+01:00",
+   "tot": "2027-01-03T04:15:00+01:00",
+   "stations": [
+    "ASD",
+    "ASS",
+    "HLM",
+    "HLMS",
+    "HWZB"
+   ],
+   "gevolg": "er rijden bussen"
   }
  ]
 }
