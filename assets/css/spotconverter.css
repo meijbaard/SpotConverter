@@ -97,6 +97,23 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
   color: var(--groen-donker); letter-spacing: -0.01em;
 }
 
+/* Aankondiging onder de header (tijdelijk, tot de nieuwe versie live staat) */
+.aankondiging {
+  background: var(--amber-zacht);
+  border-bottom: 1px solid rgba(233, 162, 59, 0.45);
+  color: var(--inkt);
+}
+.aankondiging[hidden] { display: none; }
+.aankondiging-inner { display: flex; align-items: center; gap: 0.75rem; padding-top: 0.4rem; padding-bottom: 0.4rem; }
+.aankondiging p { margin: 0; flex: 1; font-size: 0.95rem; line-height: 1.4; }
+.aankondiging strong { color: var(--groen-donker); }
+.aankondiging-sluit {
+  flex-shrink: 0; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: transparent;
+  color: var(--groen-donker); font-size: 1.6rem; line-height: 1; cursor: pointer;
+}
+.aankondiging-sluit:hover, .aankondiging-sluit:focus-visible { background: rgba(43, 92, 69, 0.1); }
+
 #tab-container { display: flex; align-items: center; gap: 0.3rem; }
 .tab-btn {
   display: flex; align-items: center; gap: 0.4rem;
