@@ -545,6 +545,7 @@ select.input { appearance: auto; }
 .stationinfo-lijst { list-style: none; margin: 0.3rem 0 0; padding: 0; }
 .stationinfo-lijst li { padding: 0.3rem 0; border-top: 1px solid var(--waas-diep); font-size: 0.92rem; }
 .stationinfo-lijst li:first-child { border-top: none; }
+.stationinfo-mis { color: var(--gedimd); font-size: 0.85rem; margin: 0.3rem 0 0; }
 
 /* Analyse in twee kolommen op brede schermen; op mobiel één kolom met de
    tijdlijn direct na de treininfo */
