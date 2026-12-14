@@ -1,7 +1,8 @@
 {
-	"uitleg": "verboden: een route mag deze drie stations niet in deze volgorde (of omgekeerd) passeren — voor vervallen verbindingsbogen. kopmaken: deze doorgang kan wel, maar de trein moet op het middelste station kopmaken; de tijdlijn toont dit en rekent extra tijd. mijden: trajectnamen die doorgaand verkeer vermijdt (diesel-/regionaallijnen zonder goederenpad) — spots op de lijn zelf blijven gewoon werken.",
+	"uitleg": "verboden: een route mag deze drie stations niet in deze volgorde (of omgekeerd) passeren — voor verbindingsbogen die vervallen zijn of nog niet in gebruik. [MBTWAZ, MBTWAN, BRGRO] is de zuidwestboog bij Meteren (Den Bosch <-> Betuweroute richting Kijfhoek): in aanbouw, regel vervalt bij ingebruikname. kopmaken: deze doorgang kan wel, maar de trein moet op het middelste station kopmaken; de tijdlijn toont dit en rekent extra tijd. mijden: trajectnamen die doorgaand verkeer vermijdt (diesel-/regionaallijnen zonder goederenpad) — spots op de lijn zelf blijven gewoon werken. corridors: groepen trajecten die samen één doorgaande goederencorridor vormen; een route over twee trajecten uit dezelfde groep krijgt voorrang op het kortste pad door het netwerk. Alle andere reizen nemen het kortste pad.",
 	"verboden": [
-		["BLOA", "UTO", "HOR"]
+		["BLOA", "UTO", "HOR"],
+		["MBTWAZ", "MBTWAN", "BRGRO"]
 	],
 	"kopmaken": [
 		["UTM", "BLOA", "UTO"]
@@ -22,5 +23,13 @@
 		"Leeuwarden - Harlingen",
 		"Leeuwarden - Stavoren",
 		"Heerlen - Kerkrade"
+	],
+	"corridors": [
+		["Bentheimroute", "Gooilijn-Amsterdam"],
+		["Bentheimroute", "Gooilijn-Beverwijk"],
+		["Bentheimroute", "Gooilijn-Rotterdam Haven (Havens in passeervolgorde)"],
+		["Bentheimroute", "Gooilijn-Kijfhoek (noord)"],
+		["Bentheimroute", "Tilburg/Sloe-route"],
+		["Bentheimroute", "Moerdijk-route"]
 	]
 }

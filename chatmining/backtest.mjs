@@ -1,0 +1,727 @@
+#!/usr/bin/env node
+// backtest.mjs — herhaalbare meetlat voor de voorspelmotor.
+//
+// Leest een WhatsApp-groepsexport (_chat.txt, buiten de repo), haalt elk
+// bericht door de echte app-code (parser.js + routing.js) en meet:
+//   a. parserdekking: welk deel van de spotberichten levert een reis op,
+//      en waarom de rest niet;
+//   b. lussen: reizen waarin een station twee keer voorkomt;
+//   c. nauwkeurigheid op strikte locketens: dezelfde locomotief is later op
+//      dezelfde dag elders opnieuw gemeld — hoe ver zat de voorspelling
+//      vanuit de eerste melding ernaast;
+//   d. een placebocontrole: dezelfde koppelregel tegen een andere dag;
+//   e. padminuten per station en richting op de Bentheimroute en Gooilijn.
+//
+// Privacy: de afzender wordt bij het inlezen weggegooid en de berichttekst
+// wordt na het parsen niet bewaard. De uitvoer bestaat alleen uit aggregaten.
+//
+// Gebruik: node chatmining/backtest.mjs /pad/naar/_chat.txt [--json]
+//                                       [--van=jjjj-mm-dd] [--tot=jjjj-mm-dd]
+// Draai dit vóór en na elke wijziging aan routing.js of de datasets en
+// vergelijk de tabel onder "Nauwkeurigheid".
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { laadTestData } from '../tests/helpers/data.mjs';
+import { getState } from '../assets/js/state.js';
+import { parseMessage } from '../assets/js/parser.js';
+import { analyzeTrajectory } from '../assets/js/routing.js';
+
+// --- Instellingen ------------------------------------------------------------
+
+// Spottijd t.o.v. verzendtijd: een melding hoort kort vóór het verzenden te
+// liggen. Meer dan MAX_VOORUIT min ná het verzenden is een verwachting of een
+// ander soort tijd; meer dan MAX_TERUG min ervoor is een nabrander waarvan
+// de dag niet zeker is. Beide tellen niet mee als waarneming.
+export const MAX_VOORUIT_MIN = 10;
+export const MAX_TERUG_MIN = 180;
+
+// Een latere melding telt alleen als ze binnen dit venster na de eerste valt
+export const MAX_KETEN_MIN = 360;
+
+// Padminuten worden pas getoond vanaf dit aantal waarnemingen
+export const MIN_PADWAARNEMINGEN = 30;
+
+// Dagverschuivingen voor de placebocontrole (zelfde loc, andere dag)
+export const PLACEBO_DAGEN = [7, 1];
+
+const HOOFDTRAJECT = 'Bentheimroute';
+const ZIJTRAJECT_PREFIX = 'Gooilijn-';
+
+// Baanvakgroepen op de Bentheimroute, van oost naar west: de groep loopt tot
+// en met het genoemde station. Alles op de Gooilijn voorbij het knooppunt
+// heet 'Gooi'.
+const BAANVAKGROEPEN = [['Duitsland', 'BH'], ['Twente', 'HON'], ['IJssel-Veluwe', 'AMF']];
+
+// --- Inlezen -----------------------------------------------------------------
+
+// [29-08-2026, 11:55:35] Afzender: tekst — seconden optioneel; de tekst kan
+// leeg zijn als het bericht op de volgende regel begint
+const KOP_RE = /^\[(\d{1,2})-(\d{1,2})-(\d{2,4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?\] [^:]+:\s?(.*)$/;
+
+// Onzichtbare stuurtekens die WhatsApp tussenvoegt (U+200E e.d.)
+const STUURTEKENS = /[​‎‏‪-‮⁦-⁩﻿]/g;
+const HARDE_SPATIES = /[  ]/g;
+const BEWERKT = /<Dit bericht is bewerkt>/g;
+const MEDIA = /(?:^|\s)(?:afbeelding|video|sticker|gif|audio|document|contactkaart) weggelaten\s*$/i;
+const ALLEEN_SYSTEEM = /^(?:dit bericht is verwijderd|je hebt dit bericht verwijderd|<media weggelaten>|<bijlage: [^>]*>)\.?$/i;
+
+function dagnummer(jaar, maand, dag) {
+    return Math.round(Date.UTC(jaar, maand - 1, dag) / 86400000);
+}
+
+/** Dagnummer (dagen sinds 1970) terug naar 'jjjj-mm-dd'. */
+export function datumVanDagnummer(dagNr) {
+    return new Date(dagNr * 86400000).toISOString().slice(0, 10);
+}
+
+/**
+ * Knipt een WhatsApp-export in berichten. Vervolgregels horen bij het vorige
+ * bericht. De afzender wordt niet bewaard. Systeemregels (in iOS-exports
+ * herkenbaar aan U+200E direct na de dubbele punt: verwijderd, toegevoegd,
+ * beveiligingscode, weggelaten media) krijgen systeem: true.
+ */
+export function leesExport(tekst) {
+    const berichten = [];
+    let huidig = null;
+    for (const ruw of tekst.split('\n')) {
+        const regel = ruw.replace(/\r$/, '');
+        const kop = KOP_RE.exec(regel.replace(/^[‎‏﻿]+/, ''));
+        if (kop) {
+            const [, dag, maand, jaarRuw, uur, minuut, seconde, rest] = kop;
+            const jaar = jaarRuw.length <= 2 ? 2000 + Number(jaarRuw) : Number(jaarRuw);
+            const dagNr = dagnummer(jaar, Number(maand), Number(dag));
+            huidig = {
+                datum: datumVanDagnummer(dagNr),
+                dagNr,
+                verzendMin: Number(uur) * 60 + Number(minuut),
+                verzonden: new Date(jaar, Number(maand) - 1, Number(dag), Number(uur), Number(minuut), Number(seconde || 0)),
+                systeem: /^[‎‏]/.test(rest),
+                tekst: rest
+            };
+            berichten.push(huidig);
+        } else if (huidig) {
+            huidig.tekst += '\n' + regel;
+        }
+    }
+    for (const bericht of berichten) {
+        bericht.tekst = bericht.tekst
+            .replace(STUURTEKENS, '')
+            .replace(HARDE_SPATIES, ' ')
+            .replace(BEWERKT, '')
+            .replace(MEDIA, '')
+            .split('\n').map(r => r.trimEnd()).join('\n')
+            .trim();
+        if (!bericht.tekst || ALLEEN_SYSTEEM.test(bericht.tekst)) bericht.systeem = true;
+    }
+    return berichten;
+}
+
+// --- Data en indeling --------------------------------------------------------
+
+let dataGeladen = false;
+
+/** Laadt de echte datasets in de app-state (één keer). */
+export function laadData() {
+    if (!dataGeladen) {
+        laadTestData();
+        dataGeladen = true;
+    }
+}
+
+let indelingCache = null;
+let indelingBron = null;
+
+/**
+ * Indeling van de as Rheine – Amersfoort – Gooilijn uit trajecten.json:
+ * per station een positie die oploopt naar het oosten (volgorde in het
+ * traject) en een baanvakgroep. Stations daarbuiten zijn 'overig'.
+ */
+export function maakIndeling() {
+    const { trajectories, stationCoords } = getState();
+    if (indelingCache && indelingBron === trajectories) return indelingCache;
+
+    const positie = new Map();
+    const groep = new Map();
+    const hoofd = trajectories[HOOFDTRAJECT] || [];
+    const lon = code => {
+        const waarde = Number(stationCoords?.[code]?.lon);
+        return Number.isFinite(waarde) ? waarde : null;
+    };
+
+    if (hoofd.length) {
+        // Staat het traject van oost naar west in het bestand? (nu: ja)
+        const lonA = lon(hoofd[0]);
+        const lonB = lon(hoofd[hoofd.length - 1]);
+        const oostEerst = lonA === null || lonB === null ? true : lonA > lonB;
+        const vanOost = oostEerst ? hoofd : [...hoofd].reverse();
+        const heeftGrenzen = BAANVAKGROEPEN.every(([, code]) => vanOost.includes(code));
+        let groepIndex = 0;
+        vanOost.forEach((code, i) => {
+            positie.set(code, vanOost.length - 1 - i);
+            groep.set(code, heeftGrenzen ? BAANVAKGROEPEN[Math.min(groepIndex, BAANVAKGROEPEN.length - 1)][0] : HOOFDTRAJECT);
+            if (heeftGrenzen && BAANVAKGROEPEN[groepIndex]?.[1] === code) groepIndex++;
+        });
+
+        // Gooilijn-trajecten sluiten aan op het knooppunt en lopen van daar verder
+        for (const naam of Object.keys(trajectories)) {
+            if (!naam.startsWith(ZIJTRAJECT_PREFIX)) continue;
+            const lijn = trajectories[naam];
+            const knoop = lijn.findIndex(code => hoofd.includes(code));
+            if (knoop === -1) continue;
+            const basis = positie.get(lijn[knoop]);
+            const teken = basis <= (hoofd.length - 1) / 2 ? -1 : 1;
+            lijn.forEach((code, i) => {
+                if (positie.has(code)) return;
+                positie.set(code, basis + teken * Math.abs(i - knoop));
+                groep.set(code, 'Gooi');
+            });
+        }
+    }
+
+    const netwerk = new Set();
+    for (const naam of Object.keys(trajectories)) trajectories[naam].forEach(code => netwerk.add(code));
+
+    indelingCache = { positie, groep, lon, netwerk };
+    indelingBron = trajectories;
+    return indelingCache;
+}
+
+/** 'oost' of 'west' tussen twee stations; op de as volgens de trajectvolgorde, anders op lengtegraad. */
+function richtingTussen(van, naar, indeling) {
+    const { positie, lon } = indeling;
+    if (positie.has(van) && positie.has(naar) && positie.get(van) !== positie.get(naar)) {
+        return positie.get(naar) > positie.get(van) ? 'oost' : 'west';
+    }
+    const a = lon(van), b = lon(naar);
+    if (a === null || b === null || a === b) return 'onbekend';
+    return b > a ? 'oost' : 'west';
+}
+
+// --- Berichten door de app-code ----------------------------------------------
+
+/**
+ * Volledige locnummers uit parsed.locomotive ("193 150 + 189 xxx (opz)").
+ * Alleen serie + driecijferig volgnummer telt; serienamen (193), onvolledige
+ * nummers (193 xxx) en losse viercijferige getallen (kan ook een tijd zonder
+ * leesteken zijn) vallen af.
+ */
+export function volledigeLocs(locomotive) {
+    if (!locomotive) return [];
+    const locs = [];
+    for (const deel of locomotive.replace(/\s*\(opz\)\s*$/, '').split(' + ')) {
+        const m = /^(\d{3,5}) (\d{3})$/.exec(deel.trim());
+        if (m && !locs.includes(`${m[1]} ${m[2]}`)) locs.push(`${m[1]} ${m[2]}`);
+    }
+    return locs;
+}
+
+function klokMinuten(station) {
+    const m = typeof station.time === 'string' ? /^(\d{1,2}):(\d{2})/.exec(station.time) : null;
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    const moment = station.finalTime || station.idealTime;
+    if (moment instanceof Date && !isNaN(moment)) return moment.getHours() * 60 + moment.getMinutes();
+    return null;
+}
+
+/**
+ * Zet de kloktijden van een reis om naar minuten sinds de spottijd. Alleen de
+ * kloktijd telt (niet de datum in de Date-objecten); een stap over
+ * middernacht wordt gewoon doorgeteld.
+ */
+export function reisMinuten(journey, startMin) {
+    const reis = [];
+    let vorige = startMin;
+    let verstreken = 0;
+    for (const station of journey) {
+        const klok = klokMinuten(station);
+        if (klok === null) return null;
+        let stap = (((klok - vorige) % 1440) + 1440) % 1440;
+        if (stap > 720) stap -= 1440; // klein stukje terug, geen dagwissel
+        verstreken += stap;
+        vorige = klok;
+        reis.push({ code: station.code, verstreken });
+    }
+    return reis;
+}
+
+/** Reden waarom er geen reis is, als de motor die zelf niet teruggeeft. */
+function leidRedenAf(parsed, netwerk) {
+    if (!parsed.timestamp) return 'geen-tijd';
+    if (!parsed.routeCodes.length) return 'geen-station';
+    if (parsed.routeCodes.length < 2) return 'een-station';
+    if (parsed.routeCodes.filter(code => netwerk.has(code)).length < 2) return 'buiten-netwerk';
+    return 'geen-verbinding';
+}
+
+/**
+ * Plaatst een spottijd t.o.v. het verzendmoment: plausibel of niet, en op
+ * welke dag (een spot van 23:58 die om 00:03 verstuurd is hoort bij gisteren).
+ */
+export function plaatsSpottijd(tijdMin, verzendMin) {
+    const terug = (((verzendMin - tijdMin) % 1440) + 1440) % 1440;
+    if (terug <= MAX_TERUG_MIN) return { plausibel: true, dagDelta: tijdMin > verzendMin ? -1 : 0 };
+    if (1440 - terug <= MAX_VOORUIT_MIN) return { plausibel: true, dagDelta: tijdMin < verzendMin ? 1 : 0 };
+    return { plausibel: false, dagDelta: 0 };
+}
+
+/**
+ * Haalt één bericht door parseMessage en analyzeTrajectory en houdt alleen
+ * afgeleide gegevens over (geen tekst, geen afzender).
+ */
+export function analyseerBericht(bericht, id = 0) {
+    laadData();
+    const indeling = maakIndeling();
+    const parsed = parseMessage(bericht.tekst);
+    const heeftTijd = !!parsed.timestamp;
+    const heeftStation = parsed.routeCodes.length > 0;
+
+    const record = {
+        id,
+        datum: bericht.datum,
+        dagNr: bericht.dagNr,
+        verzendMin: bericht.verzendMin,
+        heeftTijd,
+        aantalStations: parsed.routeCodes.length,
+        spotAchtig: heeftTijd || heeftStation,
+        tijdMin: null,
+        station: heeftStation ? parsed.routeCodes[0] : null,
+        locs: volledigeLocs(parsed.locomotive),
+        meerdereTreinen: false,
+        plausibel: false,
+        reis: null,
+        lus: false,
+        reden: null
+    };
+    if (!record.spotAchtig) return record;
+
+    if (heeftTijd) {
+        const [uur, minuut] = parsed.timestamp.split(':').map(Number);
+        record.tijdMin = uur * 60 + minuut;
+        const plek = plaatsSpottijd(record.tijdMin, bericht.verzendMin);
+        record.plausibel = plek.plausibel;
+        record.dagNr = bericht.dagNr + plek.dagDelta;
+        record.datum = datumVanDagnummer(record.dagNr);
+    }
+
+    // Meerdere locregels in één bericht = een lijstje treinen: de motor leest
+    // dat als één trein, dus als ketenschakel is het onbruikbaar
+    if (record.locs.length > 1 && bericht.tekst.includes('\n')) {
+        const locRegels = bericht.tekst.split('\n').filter(regel => parseMessage(regel).locomotive);
+        record.meerdereTreinen = locRegels.length > 1;
+    }
+
+    const [jaar, maand, dag] = bericht.datum.split('-').map(Number);
+    const analyse = analyzeTrajectory(parsed, {
+        nu: bericht.verzonden || new Date(jaar, maand - 1, dag, Math.floor(bericht.verzendMin / 60), bericht.verzendMin % 60),
+        spotDatum: new Date(jaar, maand - 1, dag)
+    });
+
+    if (analyse && Array.isArray(analyse.journey) && analyse.journey.length) {
+        const codes = analyse.journey.map(s => s.code);
+        record.lus = new Set(codes).size !== codes.length;
+        record.reis = reisMinuten(analyse.journey, record.tijdMin ?? 0);
+    }
+    if (!record.reis) {
+        record.reden = typeof analyse?.reden === 'string' && analyse.reden
+            ? analyse.reden
+            : leidRedenAf(parsed, indeling.netwerk);
+    }
+    return record;
+}
+
+/** Alle bruikbare berichten door de app-code; systeemregels vallen af. */
+export function verwerkBerichten(berichten) {
+    const records = [];
+    berichten.forEach((bericht, i) => {
+        if (!bericht.systeem) records.push(analyseerBericht(bericht, i));
+    });
+    return records;
+}
+
+// --- a/b. Parserdekking en lussen --------------------------------------------
+
+function aandeel(deel, geheel) {
+    return geheel ? deel / geheel : null;
+}
+
+/** Parserdekking: spot-achtige berichten, aandeel met een reis en de redenen zonder reis. */
+export function meetDekking(records) {
+    const spots = records.filter(r => r.spotAchtig);
+    const metTijd = spots.filter(r => r.heeftTijd);
+    const metTijdEnStation = metTijd.filter(r => r.aantalStations >= 1);
+    const metTijdEnTwee = metTijd.filter(r => r.aantalStations >= 2);
+    const reizen = spots.filter(r => r.reis);
+    const redenen = {};
+    for (const r of spots) {
+        if (!r.reis) redenen[r.reden] = (redenen[r.reden] || 0) + 1;
+    }
+    const lussen = reizen.filter(r => r.lus).length;
+    return {
+        berichten: records.length,
+        spotAchtig: spots.length,
+        metTijd: metTijd.length,
+        metStation: spots.filter(r => r.aantalStations >= 1).length,
+        metTijdEnStation: metTijdEnStation.length,
+        metTijdEnTweeStations: metTijdEnTwee.length,
+        reizen: reizen.length,
+        aandeelReisVanSpotAchtig: aandeel(reizen.length, spots.length),
+        aandeelReisVanMetTijd: aandeel(reizen.length, metTijd.length),
+        aandeelReisVanTijdEnStation: aandeel(reizen.length, metTijdEnStation.length),
+        aandeelReisVanTijdEnTweeStations: aandeel(metTijdEnTwee.filter(r => r.reis).length, metTijdEnTwee.length),
+        redenenZonderReis: redenen,
+        lussen: { n: lussen, aandeel: aandeel(lussen, reizen.length) }
+    };
+}
+
+// --- c/d. Strikte locketens --------------------------------------------------
+
+/** Waarnemingen: berichten met een plausibele spottijd en een station. */
+export function waarnemingenUit(records) {
+    return records.filter(r => r.tijdMin !== null && r.station && r.plausibel);
+}
+
+/**
+ * Bouwt strikte locketens: dezelfde locomotief (volledig nummer), dezelfde
+ * kalenderdag, waarnemingen op minstens twee verschillende stations. De
+ * eerste waarneming van de dag is het anker; 'latere' zijn de waarnemingen
+ * op een ander station dan het anker, op tijd gesorteerd.
+ *
+ * Met dagVerschuiving ≠ 0 (placebo) wordt het anker gekoppeld aan de
+ * waarnemingen van dezelfde loc op dag + verschuiving, alsof ze van dezelfde
+ * dag waren. Wat dat oplevert is per definitie toeval.
+ */
+export function bouwKetens(waarnemingen, { dagVerschuiving = 0 } = {}) {
+    const perLocDag = new Map();
+    for (const w of waarnemingen) {
+        if (w.meerdereTreinen) continue;
+        for (const loc of w.locs || []) {
+            const sleutel = `${loc}|${w.dagNr}`;
+            if (!perLocDag.has(sleutel)) perLocDag.set(sleutel, []);
+            perLocDag.get(sleutel).push(w);
+        }
+    }
+    const opTijd = (a, b) => a.tijdMin - b.tijdMin || a.id - b.id;
+
+    const ketens = [];
+    const gezien = new Set();
+    for (const [sleutel, lijst] of perLocDag) {
+        const [loc, dagTekst] = sleutel.split('|');
+        const dagNr = Number(dagTekst);
+        const eerste = [...lijst].sort(opTijd)[0];
+        const doel = dagVerschuiving === 0 ? lijst : (perLocDag.get(`${loc}|${dagNr + dagVerschuiving}`) || []);
+        const latere = doel.filter(w => w !== eerste && w.station !== eerste.station).sort(opTijd);
+        if (!latere.length) continue;
+        // Twee locs in één bericht (opzending, dubbele tractie) geven dezelfde keten twee keer
+        const afdruk = `${eerste.id}>${latere.map(w => w.id).join(',')}`;
+        if (gezien.has(afdruk)) continue;
+        gezien.add(afdruk);
+        ketens.push({ loc, dagNr, datum: datumVanDagnummer(dagNr), eerste, latere });
+    }
+    return ketens;
+}
+
+function mediaan(getallen) {
+    if (!getallen.length) return null;
+    const s = [...getallen].sort((a, b) => a - b);
+    const midden = Math.floor(s.length / 2);
+    return s.length % 2 ? s[midden] : (s[midden - 1] + s[midden]) / 2;
+}
+
+/**
+ * Kengetallen voor een lijst fouten (voorspeld − werkelijk, in minuten;
+ * positief = te laat voorspeld, de trein was er dus al).
+ */
+export function kengetallen(fouten) {
+    const n = fouten.length;
+    const abs = fouten.map(Math.abs);
+    const deel = test => (n ? fouten.filter(test).length / n : null);
+    return {
+        n,
+        mediaanAbs: mediaan(abs),
+        mediaanFout: mediaan(fouten),
+        binnen3: deel(f => Math.abs(f) <= 3),
+        binnen5: deel(f => Math.abs(f) <= 5),
+        binnen10: deel(f => Math.abs(f) <= 10),
+        teLaat10: deel(f => f > 10),
+        teVroeg10: deel(f => f < -10)
+    };
+}
+
+function groepeer(paren, sleutelVan) {
+    const groepen = {};
+    for (const paar of paren) {
+        const sleutel = sleutelVan(paar);
+        (groepen[sleutel] ||= []).push(paar.fout);
+    }
+    const uit = {};
+    for (const sleutel of Object.keys(groepen).sort()) uit[sleutel] = kengetallen(groepen[sleutel]);
+    return uit;
+}
+
+/**
+ * Vergelijkt per keten de voorspelling vanuit de eerste waarneming met de
+ * werkelijk gemelde tijd op elk later station dat op de voorspelde reis
+ * ligt. Eén paar per (anker, later station): de vroegste melding daar.
+ */
+export function meetNauwkeurigheid(ketens, { maxMinuten = MAX_KETEN_MIN, indeling = null } = {}) {
+    const deIndeling = indeling || maakIndeling();
+    const paren = [];
+    const uitgesloten = { geenReis: 0, nietOpReis: 0, voorEerste: 0, teLaat: 0, dubbel: 0 };
+    const gezien = new Set();
+
+    for (const keten of ketens) {
+        const { eerste, latere } = keten;
+        if (!eerste.reis) {
+            uitgesloten.geenReis += latere.length;
+            continue;
+        }
+        for (const later of latere) {
+            const sleutel = `${eerste.id}>${later.station}`;
+            if (gezien.has(sleutel)) {
+                uitgesloten.dubbel++;
+                continue;
+            }
+            const minutenLater = later.tijdMin - eerste.tijdMin;
+            if (minutenLater < 0) { uitgesloten.voorEerste++; continue; }
+            if (minutenLater > maxMinuten) { uitgesloten.teLaat++; continue; }
+            const punt = eerste.reis.find((s, i) => i > 0 && s.code === later.station);
+            if (!punt) { uitgesloten.nietOpReis++; continue; }
+            gezien.add(sleutel);
+
+            const van = eerste.reis[0].code;
+            const naar = later.station;
+            const opAs = deIndeling.positie.has(van) && deIndeling.positie.has(naar);
+            paren.push({
+                anker: eerste.id,
+                van,
+                naar,
+                corridor: opAs ? 'Bentheimroute + Gooilijn' : 'overig',
+                richting: richtingTussen(van, naar, deIndeling),
+                baanvak: opAs ? `${deIndeling.groep.get(van)} > ${deIndeling.groep.get(naar)}` : 'overig',
+                minutenLater,
+                fout: punt.verstreken - minutenLater
+            });
+        }
+    }
+
+    return {
+        ...kengetallen(paren.map(p => p.fout)),
+        ketens: ketens.length,
+        ketensMetPaar: new Set(paren.map(p => p.anker)).size,
+        uitgesloten,
+        perCorridor: groepeer(paren, p => p.corridor),
+        perRichting: groepeer(paren, p => p.richting),
+        perCorridorEnRichting: groepeer(paren, p => `${p.corridor} | ${p.richting}`),
+        perBaanvak: groepeer(paren.filter(p => p.corridor !== 'overig'), p => `${p.baanvak} (${p.richting})`),
+        paren
+    };
+}
+
+/**
+ * Placebocontrole voor de ketenbouw: dezelfde koppelregel, maar tegen
+ * waarnemingen van dezelfde loc op een andere dag. Bij een strikte regel
+ * hoort dat weinig op te leveren t.o.v. de echte ketens.
+ */
+export function meetPlacebo(waarnemingen, { dagen = PLACEBO_DAGEN, echt = null, indeling = null } = {}) {
+    const basis = echt || meetNauwkeurigheid(bouwKetens(waarnemingen), { indeling });
+    const rij = (label, meting) => ({
+        label,
+        ketens: meting.ketens,
+        paren: meting.n,
+        binnen10: meting.n ? Math.round(meting.binnen10 * meting.n) : 0,
+        ketensTovEcht: aandeel(meting.ketens, basis.ketens),
+        parenTovEcht: aandeel(meting.n, basis.n),
+        binnen10TovEcht: basis.n && basis.binnen10 ? aandeel(meting.n ? meting.binnen10 * meting.n : 0, basis.binnen10 * basis.n) : null
+    });
+    return [
+        rij('echt (zelfde dag)', basis),
+        ...dagen.map(d => rij(`placebo dag ${d > 0 ? '+' : '−'} ${Math.abs(d)}`,
+            meetNauwkeurigheid(bouwKetens(waarnemingen, { dagVerschuiving: d }), { indeling })))
+    ];
+}
+
+// --- e. Padminuten -----------------------------------------------------------
+
+/**
+ * Per station op de as en per rijrichting: aantal waarnemingen en de drie
+ * meest gemelde minuten van het uur. De richting komt uit de voorspelde
+ * reis (het eerstvolgende station op de as).
+ */
+export function meetPadminuten(waarnemingen, { minimum = MIN_PADWAARNEMINGEN, indeling = null } = {}) {
+    const { positie } = indeling || maakIndeling();
+    const histogrammen = new Map();
+    for (const w of waarnemingen) {
+        if (!w.reis || w.meerdereTreinen) continue;
+        const start = w.reis[0].code;
+        if (!positie.has(start)) continue;
+        const volgend = w.reis.find((s, i) => i > 0 && positie.has(s.code) && positie.get(s.code) !== positie.get(start));
+        if (!volgend) continue;
+        const richting = positie.get(volgend.code) > positie.get(start) ? 'oost' : 'west';
+        const sleutel = `${start}|${richting}`;
+        if (!histogrammen.has(sleutel)) histogrammen.set(sleutel, new Array(60).fill(0));
+        histogrammen.get(sleutel)[w.tijdMin % 60]++;
+    }
+
+    const rijen = [];
+    for (const [sleutel, hist] of histogrammen) {
+        const n = hist.reduce((a, b) => a + b, 0);
+        if (n < minimum) continue;
+        const [station, richting] = sleutel.split('|');
+        const top = hist.map((aantal, minuut) => ({ minuut, aantal }))
+            .sort((a, b) => b.aantal - a.aantal || a.minuut - b.minuut)
+            .slice(0, 3);
+        rijen.push({ station, richting, n, top });
+    }
+    // Van oost naar west langs de as, per station eerst oost dan west
+    rijen.sort((a, b) => positie.get(b.station) - positie.get(a.station)
+        || a.station.localeCompare(b.station) || a.richting.localeCompare(b.richting));
+    return rijen;
+}
+
+// --- Alles bij elkaar --------------------------------------------------------
+
+/**
+ * Draait de hele meting op de tekst van een export. Het resultaat bevat
+ * alleen aggregaten. Met van/tot ('jjjj-mm-dd') wordt op verzenddatum gefilterd.
+ */
+export function backtest(tekst, { van = null, tot = null } = {}) {
+    laadData();
+    const indeling = maakIndeling();
+    let berichten = leesExport(tekst);
+    if (van) berichten = berichten.filter(b => b.datum >= van);
+    if (tot) berichten = berichten.filter(b => b.datum <= tot);
+
+    const records = verwerkBerichten(berichten);
+    const waarnemingen = waarnemingenUit(records);
+    const ketens = bouwKetens(waarnemingen);
+    const { paren, ...nauwkeurigheid } = meetNauwkeurigheid(ketens, { indeling });
+    const echt = { ...nauwkeurigheid, paren };
+
+    const metTijdEnStation = records.filter(r => r.tijdMin !== null && r.station);
+    return {
+        periode: berichten.length ? { van: berichten[0].datum, tot: berichten[berichten.length - 1].datum } : null,
+        berichten: {
+            totaal: berichten.length,
+            systeemOfMedia: berichten.filter(b => b.systeem).length,
+            bruikbaar: records.length
+        },
+        dekking: meetDekking(records),
+        waarnemingen: {
+            metTijdEnStation: metTijdEnStation.length,
+            plausibeleTijd: waarnemingen.length,
+            tijdNietPlausibel: metTijdEnStation.length - waarnemingen.length,
+            metVolledigLocnummer: waarnemingen.filter(w => w.locs.length).length,
+            lijstMetMeerdereTreinen: waarnemingen.filter(w => w.meerdereTreinen).length
+        },
+        nauwkeurigheid,
+        placebo: meetPlacebo(waarnemingen, { echt, indeling }),
+        padminuten: meetPadminuten(waarnemingen, { indeling })
+    };
+}
+
+// --- Tekstuitvoer ------------------------------------------------------------
+
+function pct(waarde) {
+    return waarde === null || waarde === undefined ? '   –' : `${Math.round(waarde * 100)}%`.padStart(4);
+}
+
+function getal(waarde) {
+    if (waarde === null || waarde === undefined) return '–';
+    return Number.isInteger(waarde) ? String(waarde) : waarde.toFixed(1);
+}
+
+function meetRegel(label, k) {
+    return `  ${label.padEnd(44)} ${String(k.n).padStart(5)} ${getal(k.mediaanAbs).padStart(8)} ${pct(k.binnen3).padStart(6)} `
+        + `${pct(k.binnen5).padStart(6)} ${pct(k.binnen10).padStart(6)} ${pct(k.teLaat10).padStart(9)} ${pct(k.teVroeg10).padStart(10)}`;
+}
+
+/** Leesbaar overzicht van het resultaat van backtest(). */
+export function samenvatting(resultaat) {
+    const r = resultaat;
+    const d = r.dekking;
+    const n = r.nauwkeurigheid;
+    const regels = [];
+    const kop = titel => { regels.push('', titel, '-'.repeat(titel.length)); };
+
+    regels.push('Backtest voorspelmotor (parser.js + routing.js) op een groepsexport');
+    if (r.periode) regels.push(`Periode: ${r.periode.van} t/m ${r.periode.tot}`);
+    regels.push(`Berichten: ${r.berichten.totaal} (waarvan ${r.berichten.systeemOfMedia} systeem/media/verwijderd, ${r.berichten.bruikbaar} bruikbaar)`);
+
+    kop('a. Parserdekking');
+    regels.push(`  spot-achtig (tijd en/of station herkend)   ${d.spotAchtig}`);
+    regels.push(`    met tijd                                 ${d.metTijd}`);
+    regels.push(`    met station                              ${d.metStation}`);
+    regels.push(`    met tijd én station                      ${d.metTijdEnStation}`);
+    regels.push(`    met tijd én twee of meer stations        ${d.metTijdEnTweeStations}`);
+    regels.push(`  levert een reis op                         ${d.reizen}`);
+    regels.push(`    van de spot-achtige berichten            ${pct(d.aandeelReisVanSpotAchtig)}`);
+    regels.push(`    van de berichten met een tijd            ${pct(d.aandeelReisVanMetTijd)}`);
+    regels.push(`    van tijd én station                      ${pct(d.aandeelReisVanTijdEnStation)}`);
+    regels.push(`    van tijd én twee of meer stations        ${pct(d.aandeelReisVanTijdEnTweeStations)}`);
+    regels.push('  zonder reis, naar reden (aandeel van spot-achtig):');
+    for (const [reden, aantal] of Object.entries(d.redenenZonderReis).sort((a, b) => b[1] - a[1])) {
+        regels.push(`    ${reden.padEnd(40)} ${String(aantal).padStart(6)} ${pct(aandeel(aantal, d.spotAchtig))}`);
+    }
+
+    kop('b. Lussen');
+    regels.push(`  reizen met een station dat twee keer voorkomt: ${d.lussen.n} van ${d.reizen} (${pct(d.lussen.aandeel).trim()})`);
+
+    kop('c. Nauwkeurigheid op strikte locketens (zelfde loc, zelfde dag)');
+    const w = r.waarnemingen;
+    regels.push(`  waarnemingen met tijd en station: ${w.metTijdEnStation}; plausibele spottijd: ${w.plausibeleTijd}; met volledig locnummer: ${w.metVolledigLocnummer}`);
+    regels.push(`  ketens: ${n.ketens} (waarvan ${n.ketensMetPaar} met minstens één meetbaar paar); paren: ${n.n}`);
+    const u = n.uitgesloten;
+    regels.push(`  niet meegeteld: station niet op voorspelde reis ${u.nietOpReis}, eerste melding zonder reis ${u.geenReis}, `
+        + `meer dan ${MAX_KETEN_MIN / 60} uur later ${u.teLaat}, tweede melding op hetzelfde station ${u.dubbel}`);
+    regels.push('');
+    regels.push(`  ${''.padEnd(44)} ${'n'.padStart(5)} ${'mediaan'.padStart(8)} ${'≤3'.padStart(6)} ${'≤5'.padStart(6)} ${'≤10'.padStart(6)} ${'laat>10'.padStart(9)} ${'vroeg>10'.padStart(10)}`);
+    regels.push(meetRegel('totaal', n));
+    for (const [naam, k] of Object.entries(n.perCorridor)) regels.push(meetRegel(naam, k));
+    for (const [naam, k] of Object.entries(n.perRichting)) regels.push(meetRegel(`richting ${naam}`, k));
+    for (const [naam, k] of Object.entries(n.perCorridorEnRichting)) regels.push(meetRegel(naam, k));
+    regels.push('  per baanvakgroep op de as (n ≥ 10):');
+    for (const [naam, k] of Object.entries(n.perBaanvak)) {
+        if (k.n >= 10) regels.push(meetRegel(`  ${naam}`, k));
+    }
+    regels.push('  mediaan = mediane absolute fout in minuten; laat>10 = meer dan 10 min te laat voorspeld (trein al voorbij).');
+    regels.push(`  mediane fout met teken (voorspeld − werkelijk): ${getal(n.mediaanFout)} min`);
+
+    kop('d. Placebo: dezelfde koppelregel tegen een andere dag');
+    regels.push(`  ${''.padEnd(22)} ${'ketens'.padStart(7)} ${'paren'.padStart(7)} ${'≤10 min'.padStart(8)}   t.o.v. echt (ketens / paren / ≤10 min)`);
+    for (const rij of r.placebo) {
+        regels.push(`  ${rij.label.padEnd(22)} ${String(rij.ketens).padStart(7)} ${String(rij.paren).padStart(7)} ${String(rij.binnen10).padStart(8)}   `
+            + `${pct(rij.ketensTovEcht)} / ${pct(rij.parenTovEcht)} / ${pct(rij.binnen10TovEcht)}`);
+    }
+
+    kop(`e. Padminuten per station en richting op de as (n ≥ ${MIN_PADWAARNEMINGEN})`);
+    for (const rij of r.padminuten) {
+        const top = rij.top.map(t => `.${String(t.minuut).padStart(2, '0')} (${t.aantal})`).join('  ');
+        regels.push(`  ${rij.station.padEnd(7)} ${rij.richting.padEnd(5)} n=${String(rij.n).padStart(4)}   ${top}`);
+    }
+    return regels.join('\n');
+}
+
+// --- Opdrachtregel -----------------------------------------------------------
+
+function main() {
+    const args = process.argv.slice(2);
+    const pad = args.find(a => !a.startsWith('--'));
+    const optie = naam => args.find(a => a.startsWith(`--${naam}=`))?.split('=')[1] || null;
+    if (!pad) {
+        console.error('Gebruik: node chatmining/backtest.mjs /pad/naar/_chat.txt [--json] [--van=jjjj-mm-dd] [--tot=jjjj-mm-dd]');
+        process.exit(1);
+    }
+    const start = Date.now();
+    const resultaat = backtest(readFileSync(pad, 'utf8'), { van: optie('van'), tot: optie('tot') });
+    if (args.includes('--json')) {
+        console.log(JSON.stringify(resultaat, null, 1));
+    } else {
+        console.log(samenvatting(resultaat));
+        console.log(`\nVerwerkt in ${((Date.now() - start) / 1000).toFixed(1)} s.`);
+    }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+    main();
+}

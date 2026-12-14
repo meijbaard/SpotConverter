@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { updateState } from '../../assets/js/state.js';
+import { normaliseerProfielen } from '../../assets/js/paden.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -60,4 +61,7 @@ export function laadTestData() {
     updateState('bannedTurns', overgangen.verboden || []);
     updateState('reversalTurns', overgangen.kopmaken || []);
     updateState('avoidTrajecten', overgangen.mijden || []);
+    updateState('corridors', Array.isArray(overgangen.corridors) ? overgangen.corridors : null);
+
+    updateState('pathProfiles', normaliseerProfielen(JSON.parse(readFileSync(join(root, 'paden.json'), 'utf8'))));
 }

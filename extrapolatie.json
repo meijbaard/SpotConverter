@@ -1,6 +1,13 @@
 {
-  "_comment": "Regels voor automatische route-extrapolatie. Regels worden in volgorde geëvalueerd; de eerste match wint. 'anyOf' = minstens één term in het bericht, 'allOf' = uit elke groep minstens één term, 'cargoAnyOf' = herkende ladingcategorie, 'via' = tussenstations die vóór de bestemming worden toegevoegd.",
-  "east": { "append": "BH" },
+  "_comment": "Regels voor automatische route-extrapolatie. Regels worden in volgorde geëvalueerd; de eerste match wint. 'anyOf' = minstens één term in het bericht, 'allOf' = uit elke groep minstens één term, 'cargoAnyOf' = herkende ladingcategorie, 'via' = tussenstations die vóór de bestemming worden toegevoegd (via-punten waar de trein al langs is vervallen). Korte termen (t/m vier tekens) matchen alleen aan het begin van een woord. 'alleenOp' = trajecten waarop zonder naam wordt doorgetrokken: voor de oostregel en voor een westregel die alleen op de ladingsoort matcht moet het laatste baanvak van de route op een van deze trajecten liggen, tenzij het bericht zelf om doortrekken vraagt (e.v.). Een westregel die op een naam in het bericht matcht geldt overal. De rijrichting volgt uit het netwerk: komt de trein dichter bij 'east.voorbij' (het punt voorbij het oostelijke eindpunt), dan geldt de oostregel, anders de eerste westregel die matcht. Een verlengde route die een station twee keer aandoet wordt niet gebruikt.",
+  "alleenOp": [
+    "Bentheimroute",
+    "Gooilijn-Amsterdam",
+    "Gooilijn-Beverwijk",
+    "Gooilijn-Rotterdam Haven (Havens in passeervolgorde)",
+    "Gooilijn-Kijfhoek (noord)"
+  ],
+  "east": { "append": "BH", "voorbij": "RHEINE" },
   "west": [
     { "label": "UC Onnen (DBC keteltrein)",        "anyOf": ["onnen"],                                                  "dest": "HRN", "via": ["ZL"] },
     { "label": "Praag-shuttle (Metrans)",          "anyOf": ["praag", "praha", "melnik", "mělník"],                     "dest": "RWHV" },
@@ -12,7 +19,7 @@
     { "label": "KLK Kolb naar Delden",             "anyOf": ["klk", "servo"],                                           "dest": "DDN" },
     { "label": "Malmö shuttle naar Coevorden",     "anyOf": ["malmö", "malmo"],                                         "dest": "COV" },
     { "label": "Tilburg shuttles",                 "anyOf": ["rzepin", "chengdu", "nanjing", "tilburg"],                "dest": "TB" },
-    { "label": "Sloehaven (kolen/erts/Nosta)",     "anyOf": ["kolen", "erts", "nosta", "nostra", "sloe"],               "dest": "SLOE", "via": ["TB"] },
+    { "label": "Sloehaven (kolen/erts/Nosta)",     "anyOf": ["kolen", "erts", "ijzererts", "nosta", "nostra", "sloe"],  "dest": "SLOE", "via": ["TB"] },
     { "label": "Europoort shuttles",               "anyOf": ["lovosice", "poznań", "poznan"],                           "dest": "ERP" },
     { "label": "Maasvlakte shuttles",              "anyOf": ["magdeburg", "pcc"],                                       "dest": "MVT" },
     { "label": "Overige vloeistoffen/containers",  "anyOf": ["zonnebloem", "biodiesel", "lotos", "brwinów", "brwinow", "brinow"], "cargoAnyOf": ["container", "trailer"], "dest": "KFH" }

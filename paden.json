@@ -1,0 +1,20 @@
+{
+  "_comment": "Goederenpaden als profiel: een geordende rij punten met het aantal minuten na het eerste punt, plus de minuten waarop het pad daar elk uur begint. De rijrichting volgt uit de volgorde van de punten; de tegenrichting is een eigen profiel. Binnen een profiel rekent de app met deze rijtijden in plaats van met afstand en snelheid. 'standaardVenster': hoeveel minuten vóór (vroeg) of ná (laat) de padtijd een trein nog op het pad rijdt. 'regelpunten': stations waar een trein die buiten het venster rijdt op het volgende pad wacht. 'bron': opgegeven (aangeleverd pad) of afgeleid (uit waarnemingen). 'geldig': periode als JJJJ-MM-DD of null; daarbuiten blijft het profiel werken met het label 'mogelijk verouderd'. Een punt is [code, minuten] of [code, aankomst, vertrek] bij een geplande stop.",
+  "versie": 1,
+  "standaardVenster": { "vroeg": 2, "laat": 5 },
+  "profielen": [
+    {
+      "id": "vl-ehv",
+      "naam": "Venlo → Eindhoven",
+      "bron": "opgegeven",
+      "geldig": { "van": null, "tot": null },
+      "interval": 60,
+      "startminuten": [8, 12, 23, 38, 42, 53],
+      "punten": [
+        ["VL", 0], ["BR", 4], ["GKGF", 10], ["HRT", 12], ["DN", 23], ["HMBH", 27],
+        ["HM", 29], ["HMH", 30], ["HMBV", 31], ["TGRA", 36], ["EHV", 38]
+      ],
+      "regelpunten": []
+    }
+  ]
+}
