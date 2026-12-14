@@ -15,6 +15,10 @@ FROM nginx:1.30.4-alpine
 # Eigen serverblok in plaats van de standaard default.conf van het image.
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 
+# Gedeelde instellingen voor de OV-fietsroute (/ns-ovfiets/); de sleutel zelf
+# zit niet in het image maar wordt op de server in /etc/nginx/geheim/ gekoppeld.
+COPY docker/ns-ovfiets.conf /etc/nginx/snippets/ns-ovfiets.conf
+
 # De site zelf. docker/ komt hier onvermijdelijk in mee (die map moet in de
 # buildcontext blijven voor de COPY hierboven); nginx.conf weert hem met een
 # deny-regel uit de uitlevering.

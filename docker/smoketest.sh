@@ -167,6 +167,22 @@ header / referrer-policy        strict-origin
 # Zonder (self) weigert de browser de locatie voor de onderschepping (issue #15).
 header / permissions-policy     "geolocation=(self)"
 
+echo; echo "OV-fiets-doorgeefroute"
+# Zonder sleutelbestand (zoals hier) moet de route wél naar NS doorsturen:
+# 401/403 van NS, of 502/504 als de rooktest geen internet heeft. Een 404 of
+# 500 betekent dat de route zelf stuk is. Alles buiten de twee toegestane
+# paden is 404, en alleen GET/HEAD mag.
+code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$BASIS/ns-ovfiets/locations?name=Amersfoort")
+case "$code" in
+    401|403|502|504) goed "/ns-ovfiets/locations → $code (doorgestuurd, geen sleutel)" ;;
+    *)               fout "/ns-ovfiets/locations → $code, verwacht 401/403/502/504" ;;
+esac
+status /ns-ovfiets/cards/123/hasSubscription 404
+status /ns-ovfiets/locations/x/y             404
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASIS/ns-ovfiets/locations")
+if [ "$code" = "405" ]; then goed "POST /ns-ovfiets/locations → 405"; else fout "POST /ns-ovfiets/locations → $code, verwacht 405"; fi
+status /docker/ns-ovfiets.conf 403
+
 echo; echo "Webroot"
 for pad in .git .github .dockerignore Dockerfile README.md roadmap.md \
            HOMESERVER-MIGRATIE.md CNAME tests package.json \
