@@ -142,7 +142,7 @@ done
 echo; echo "Data"
 for bestand in stations.csv afstanden.csv goederenpaden.csv \
                trajecten.json materieel.json overgangen.json snelheden.json \
-               treinpatronen.json heatmap_treinpassages.json extrapolatie.json \
+               treinpatronen.json heatmap_treinpassages.json extrapolatie.json paden.json \
                nl_omtrek.json spoorkaart.json werkzaamheden.json; do
     status "/$bestand" 200
 done
@@ -164,6 +164,8 @@ status /docker/           403
 header / x-content-type-options nosniff
 header / x-frame-options        SAMEORIGIN
 header / referrer-policy        strict-origin
+# Zonder (self) weigert de browser de locatie voor de onderschepping (issue #15).
+header / permissions-policy     "geolocation=(self)"
 
 echo; echo "Webroot"
 for pad in .git .github .dockerignore Dockerfile README.md roadmap.md \

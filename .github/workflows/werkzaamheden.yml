@@ -1,9 +1,11 @@
 name: Werkzaamheden verversen
 
 # Haalt geplande werkzaamheden op uit de NS-opendata en commit
-# werkzaamheden.json als er iets veranderd is. De push triggert daarna
-# vanzelf de Pages-deploy. Vereist het repo-secret NS_API_KEY
-# (gratis sleutel via https://apiportal.ns.nl, product "Reisinformatie API").
+# werkzaamheden.json als er iets veranderd is. Een push met GITHUB_TOKEN start
+# zelf geen andere workflows; de deploy (pages.yml) luistert daarom via
+# workflow_run naar de naam hieronder en publiceert na een geslaagde run.
+# Hernoem je deze workflow, pas dan ook pages.yml aan. Vereist het repo-secret
+# NS_API_KEY (gratis sleutel via https://apiportal.ns.nl, product "Reisinformatie API").
 
 on:
   schedule:

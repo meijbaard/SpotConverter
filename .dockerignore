@@ -38,6 +38,8 @@ tests
 # laadt daar de stationscoördinaten uit. De CSV's ernaast zijn bijvangst van de
 # OSM-controle en horen niet op de site.
 chatmining/
+# Beheerscripts voor de homeserver (bezoekerstelling uit de proxylogs)
+beheer/
 spoorkaart/
 werkzaamheden/
 afstanden_check/*.py

@@ -97,23 +97,6 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
   color: var(--groen-donker); letter-spacing: -0.01em;
 }
 
-/* Aankondiging onder de header (tijdelijk, tot de nieuwe versie live staat) */
-.aankondiging {
-  background: var(--amber-zacht);
-  border-bottom: 1px solid rgba(233, 162, 59, 0.45);
-  color: var(--inkt);
-}
-.aankondiging[hidden] { display: none; }
-.aankondiging-inner { display: flex; align-items: center; gap: 0.75rem; padding-top: 0.4rem; padding-bottom: 0.4rem; }
-.aankondiging p { margin: 0; flex: 1; font-size: 0.95rem; line-height: 1.4; }
-.aankondiging strong { color: var(--groen-donker); }
-.aankondiging-sluit {
-  flex-shrink: 0; width: 44px; height: 44px;
-  border: 0; border-radius: 50%; background: transparent;
-  color: var(--groen-donker); font-size: 1.6rem; line-height: 1; cursor: pointer;
-}
-.aankondiging-sluit:hover, .aankondiging-sluit:focus-visible { background: rgba(43, 92, 69, 0.1); }
-
 #tab-container { display: flex; align-items: center; gap: 0.3rem; }
 .tab-btn {
   display: flex; align-items: center; gap: 0.4rem;
@@ -311,8 +294,19 @@ select.input { appearance: auto; }
 }
 .badge-pad { background: var(--waas); color: var(--groen); }
 .badge-schatting { background: transparent; color: var(--gedimd); box-shadow: inset 0 0 0 1px var(--waas-diep); }
-.timeline-station:first-of-type .badge { background: var(--amber); color: #4b3200; box-shadow: none; }
-.reliability-legend { font-size: 0.75rem; color: var(--gedimd); margin-top: 0.85rem; }
+.badge-gespot { background: var(--amber); color: #4b3200; box-shadow: none; }
+/* Pad uit een afgeleid of mogelijk verouderd profiel: zelfde vorm, minder stellig */
+.badge-pad-zwak { background: transparent; color: var(--groen); box-shadow: inset 0 0 0 1px var(--waas-diep); font-weight: 600; }
+.reliability-legend { font-size: 0.75rem; color: var(--gedimd); margin-top: 0.85rem; line-height: 1.9; }
+.route-notitie {
+  font-size: 0.8rem; color: var(--inkt); background: var(--amber-zacht);
+  border-radius: 10px; padding: 0.4rem 0.75rem; margin: 0 0 0.6rem;
+}
+.aanname { color: var(--gedimd); }
+
+/* Geen route: gerichte uitleg in plaats van een losse grijze regel */
+.geen-route .segment-titel { color: var(--danger); }
+.geen-route p { margin: 0; line-height: 1.5; }
 
 /* --------------------------------------------------------------------------
    Dienstregeling (doorkomststaat in Courier, met kader en logo erboven)
@@ -478,6 +472,8 @@ select.input { appearance: auto; }
 .radar-kaart { padding: 1rem 1.15rem; }
 .radar-titel { font-size: 1rem; color: var(--groen-donker); }
 .radar-meta { margin-top: 0.15rem; font-size: 0.82rem; color: var(--gedimd); }
+.radar-pad { color: var(--groen); font-weight: 600; }
+.radar-pad-zwak { color: var(--gedimd); font-weight: 500; }
 .radar-spoor { margin-top: 0.45rem; font-size: 0.85rem; color: var(--gedimd); font-variant-numeric: tabular-nums; }
 .radar-komend { list-style: none; margin: 0.65rem 0 0; padding: 0; }
 .radar-komend li { padding: 0.28rem 0; border-top: 1px solid var(--waas); font-size: 0.92rem; }

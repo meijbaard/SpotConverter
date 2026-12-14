@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.7.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.8.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -41,7 +41,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 - 🚉 **Doelstation-info** — live OV-fietsaantallen en voorzieningen (koffie, winkels, toilet, kluizen, lift) van je doelstation, via de publieke NS places-dienst — geen sleutel nodig
 - 🚧 **Werkzaamheden-waarschuwing** — loopt de berekende route door een werkgebied (NS-opendata), dan waarschuwen analyse, radar en verwachtingsbord dat omleiding of uitval waarschijnlijk is
 - 🛤️ **Landelijke routeherkenning** — de trajecten vormen samen een spoorweggraaf die heel Nederland dekt (70 baanvakken, van Roodeschool tot Vlissingen). Benoemde goederencorridors winnen waar ze de rit dekken; daarbuiten zoekt een kortste-padalgoritme de route over willekeurig veel trajecten (bijv. Leeuwarden → Den Haag)
-- ⏱️ **Doorkomsttijden** — berekend uit afstanden (80 km/u) en waar beschikbaar uitgelijnd op vaste goederenpaden, inclusief wachttijden; elke tijd toont ✓ pad of ± schatting
+- ⏱️ **Doorkomsttijden** — berekend uit afstanden (75 km/u, per traject anders), rijtijden van vaste goederenpaden en uitlijning op padminuten, inclusief wachttijden; elke tijd toont ✓ pad of ± schatting
 - 🧭 **Route-extrapolatie** — voorspelt de eindbestemming uit lading of shuttlenaam, ook zonder `e.v.` in het bericht
 - 💬 **Groepsbericht-generator** — bouwt een bericht volgens de Gouden Formule, optioneel met verwachte doorkomst; kopieer met één tik of deel direct via WhatsApp
 - 🚂 **Materieelvisualisatie** — loc- en wagonafbeeldingen op basis van het herkende materieel, met directe links naar treinposities.nl
@@ -112,6 +112,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
        stations.csv   trajecten.json   materieel.json
        (tokenizer +   (spoorweggraaf)  (visualisatie)
         opzoektabel)  afstanden.csv
+                      paden.json
                       goederenpaden.csv
                       extrapolatie.json
 ```
@@ -160,11 +161,12 @@ Alle kennis zit in data, niet in code:
 |---|---|
 | `stations.csv` | Stationscodes en namen (NL + DE), incl. aansluitingen en emplacementen |
 | `trajecten.json` | Baanvakken/corridors als geordende stationscodelijsten — samen de landelijke spoorweggraaf; elk gedeeld station is automatisch een knooppunt |
-| `overgangen.json` | Verboden doorrijverbindingen (vervallen bogen/aansluitingen), bijv. Blauwkapel → Hollandsche Rading vanaf de museumlijn |
+| `overgangen.json` | Verboden doorrijverbindingen (vervallen of nog niet gebruikte bogen), bijv. Blauwkapel → Hollandsche Rading en de boog bij Meteren; plus `corridors`: trajectcombinaties die bij de routekeuze voorrang krijgen boven het kortste pad |
 | `afstanden.csv` | Afstandsmatrix in km — grotendeels gegenereerd, zie [Datascripts](#datascripts) |
+| `paden.json` | Goederenpaden als profiel: geordende punten met rijtijden en de startminuten per uur, plus geldigheid. Binnen een profiel rekent de app met deze rijtijden in plaats van met afstand en snelheid (nu: Venlo → Eindhoven) |
 | `goederenpaden.csv` | Vaste passage-minuten per station en rijrichting (Gooilijn + hele Bentheimroute, afgeleid uit 14 maanden groepsspots) |
-| `snelheden.json` | Rekensnelheid per traject (Bentheimroute 60 km/u) en grensoponthoud (BH 15 min), gekalibreerd op de kettinganalyse |
-| `extrapolatie.json` | Regels lading/shuttle → voorspelde bestemming |
+| `snelheden.json` | Rekensnelheid per traject (Bentheimroute 70 km/u, Venlo – Eindhoven 82 km/u) en grensoponthoud (BH 15 min), gekalibreerd op de kettinganalyse |
+| `extrapolatie.json` | Regels lading/shuttle → voorspelde bestemming; `alleenOp` beperkt het doortrekken tot de Bentheimroute en de Gooilijn |
 | `heatmap_treinpassages.json` | Passages per station/dag/uur — gegenereerd uit de groepschat via `chatmining/` |
 | `treinpatronen.json` | Bekende systemen met dagen, tijdvensters en frequentie (basis voor het verwachtingsbord) |
 | `werkzaamheden.json` | Geplande werkzaamheden (NS-opendata) — automatisch ververst door de werkzaamheden-workflow |
@@ -187,6 +189,12 @@ Alle kennis zit in data, niet in code:
 
 ```bash
 python3 chatmining/analyse_chat.py /pad/naar/_chat.txt
+```
+
+**`chatmining/backtest.mjs`** — de meetlat voor de rekenmotor. Haalt een groepsexport door de echte app-code en meet parserdekking, lussen en de nauwkeurigheid op strikte locketens (dezelfde loc later op dezelfde dag elders gemeld), met een placebocontrole. Alleen aggregaten; afzenders worden bij het inlezen weggegooid. Draai hem vóór en na elke wijziging aan `routing.js` of de datasets.
+
+```bash
+node chatmining/backtest.mjs /pad/naar/_chat.txt
 ```
 
 In `afstanden_check/` (allemaal zonder externe dependencies, tenzij vermeld):
@@ -285,6 +293,47 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.8.0 — Goederenpaden als profiel & Venlo–Eindhoven
+
+Naar aanleiding van een melding van een gebruiker over de lijn Venlo–Eindhoven, en geijkt op een nieuwe groepsexport (19.938 berichten, sep 2025 – dec 2026).
+
+- **Padprofielen** (`paden.json`, `assets/js/paden.js`): een goederenpad is nu een rij punten met rijtijden en startminuten per uur. Binnen een profiel rekent de app met die rijtijden; een trein die 2 min achter zijn slot rijdt, blijft 2 min achter. Eerste profiel: **Venlo → Eindhoven** (vertrek .08/.12/.23/.38/.42/.53, 38 min), geldig in dienstregeling 2027. 13:08 Vl → Ehv geeft nu 13:46 in plaats van 13:59
+- **Venlo – Eindhoven compleet**: Gekkengraaf (Gkgf, aansluiting railterminal Greenport), Helmond Brouwhuis (Hmbh), **Helmond 't Hout (Hmh)** en Tongelre aansluiting (Tgra) in het netwerk; afstanden langs het spoor (52 km); tegenrichting Ehv → Vl op 82 km/u
+- **Badge met pad**: "✓ pad .08 +2" (slot en afwijking); afgeleide of mogelijk verouderde paden krijgen een lichtere badge. Ook in de radar ("loopt +2 op pad .08"), de dienstregeling en de PDF
+- **Routekeuze**: de nog niet gebruikte boog bij Meteren is verboden — Venlo → Kijfhoek gaat via Eindhoven, Tilburg, Breda, Dordrecht en de zuidkant van Kijfhoek (nieuw: Zwijndrecht – Kijfhoek aansluiting zuid). Voorrang voor de bekende corridors staat nu als data in `overgangen.json`; andere reizen nemen het kortste pad, zonder lussen
+- **Doortrekken alleen waar het hoort**: extrapolatieregels gelden op de Bentheimroute en de Gooilijn (`alleenOp`), korte termen matchen alleen aan een woordbegin, via-punten achter de trein of met een grote omweg vervallen. Nieuwe regels: PCC → Pernis, Volvo → Roosendaal, Brwinów → Botlek
+- **Bentheimroute 70 km/u** in plaats van 60 (dat getal was inclusief wachten); het wachten op Amersfoort (west) en Stroe (oost) geldt alleen als de trein daarna de corridor volgt
+- **Gerichte foutmelding** per oorzaak (geen tijd, één station, buiten het netwerk, geen verbinding) in plaats van één algemene melding; een doorgetrokken route staat er als "doorgetrokken naar … (aanname)"
+- **Groepsbericht** schrijft stations zoals de groep: "Bh ri Asd"; wachtstations alleen tot het doelstation; "(volgens goederenpad)" alleen als de doeltijd echt uit een pad komt
+- **Deploy na databot-commits**: de site wordt weer bijgewerkt als de werkzaamheden of de spoorkaart ververst zijn, en alleen als de tests slagen
+- **Locatie op de homeserver**: "Check vanaf mijn locatie" werkt weer (Permissions-Policy `geolocation=(self)`)
+- **Meetlat** `chatmining/backtest.mjs`, datavalidatie voor paden/corridors/extrapolatie (strikt in CI), release-test op gelijke versienummers en volledige precache; 152 tests
+- De aankondigingsbanner uit 5.7.6 is weg
+
+### v5.7.6 — Aankondiging nieuwe versie
+
+- Tijdelijke banner onder de kop: er komt een verbeterde versie, verwacht vóór de kerst
+
+### v5.7.5 — Paduitlijning alleen op de regelstations
+
+- Wachttijden voor een goederenpad vallen alleen nog op Amersfoort (westwaarts) en Stroe (oostwaarts), plus het grensoponthoud in Bad Bentheim
+
+### v5.7.4 — Padwachttijd op grens-, regel- of spotstation
+
+- De wachttijd valt op het eerste echte wachtpunt, niet midden op de corridor; het spotstation houdt zijn gespotte tijd
+
+### v5.7.3 — Herpadering op Amersfoort en Stroe
+
+- Een doorgaande trein pakt bij Amersfoort (west) of Stroe (oost) een nieuw pad, met extra wachttijd als hij buiten de marge valt
+
+### v5.7.2 — Paduitlijning onafhankelijk van het doelstation
+
+- Het gekozen doelstation verandert de tijden niet meer; binnen 7 min achter een padminuut geldt als hetzelfde pad
+
+### v5.7.1 — Somda-staat vergroten
+
+- Een tik op de doorkomststaat opent hem schermvullend; tik of Esc sluit weer
 
 ### v5.7.0 — Landingspagina, volledige footer & informatiepagina's
 

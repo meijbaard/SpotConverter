@@ -3,7 +3,8 @@ import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
 import { kaartSegmentHtml } from './kaart.js';
 import { renderStationInfo } from './stationinfo.js';
-import { buildGroupMessage } from './message.js';
+import { buildGroupMessage, foutUitleg } from './message.js';
+import { padLabel } from './paden.js';
 import { buildDienstregeling, dienstregelingTekst } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
 
@@ -42,6 +43,80 @@ export function werkzaamhedenTot(iso) {
 const escHtml = s => String(s).replace(/[&<>"']/g, c => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
+
+/**
+ * Betrouwbaarheidsbadge voor een station in de tijdlijn (niet het spotstation):
+ * - op een padprofiel binnen het venster: "✓ pad .08 +2"; een afgeleid of
+ *   mogelijk verouderd profiel krijgt een zwakkere variant
+ * - oude uitlijning op goederenpaden.csv (alleen viaPad): "✓ pad"
+ * - anders "±" (berekend op afstand en snelheid)
+ */
+export function padBadgeHtml(station) {
+    const pad = station.pad;
+    if (pad && pad.opSlot) {
+        const zwak = pad.bron === 'afgeleid' || pad.verouderd;
+        const titel = pad.verouderd
+            ? `mogelijk verouderd · ${pad.naam}`
+            : (pad.bron === 'afgeleid' ? `afgeleid pad · ${pad.naam}` : pad.naam);
+        return `<span class="badge badge-pad${zwak ? ' badge-pad-zwak' : ''}" title="${escHtml(titel)}">✓ ${escHtml(padLabel(pad))}</span>`;
+    }
+    if (!pad && station.viaPad) return '<span class="badge badge-pad">✓ pad</span>';
+    const titel = pad ? ` title="${escHtml(`${padLabel(pad)} · ${pad.naam}`)}"` : '';
+    return `<span class="badge badge-schatting"${titel}>±</span>`;
+}
+
+/**
+ * Badge van een station in de tijdlijn. Op het spotstation staat "gespot" en
+ * daarnaast het pad waarop hij reed; buiten het venster geen ±, want de spot
+ * zelf is een waarneming en geen berekening.
+ */
+export function tijdlijnBadgeHtml(station, isSpot) {
+    if (!isSpot) return padBadgeHtml(station);
+    return '<span class="badge badge-gespot">gespot</span>' + (station.pad?.opSlot ? padBadgeHtml(station) : '');
+}
+
+/** Legenda onder de tijdlijn; noemt alleen de soorten die in deze reis voorkomen. */
+export function legendaHtml(journey) {
+    const metProfiel = journey.some(s => s.pad?.opSlot);
+    const zwak = journey.some(s => s.pad?.opSlot && (s.pad.bron === 'afgeleid' || s.pad.verouderd));
+    // Het spotstation (index 0) toont alleen "gespot", plus het pad als hij
+    // erop reed; de overige stations tonen ✓ of ±
+    const oud = journey.some((s, i) => i > 0 && !s.pad && s.viaPad);
+    const schatting = journey.some((s, i) => i > 0 && !s.pad?.opSlot && !(!s.pad && s.viaPad));
+    const delen = [];
+    if (metProfiel) delen.push('<span class="badge badge-pad">✓ pad .08 +2</span> = op het vaste goederenpad (bv. pad van minuut .08, trein 2 min erachter)');
+    if (zwak) delen.push('<span class="badge badge-pad badge-pad-zwak">✓ pad</span> = pad afgeleid uit spots of mogelijk verouderd');
+    if (oud) delen.push('<span class="badge badge-pad">✓ pad</span> = uitgelijnd op vaste goederenpaden');
+    if (schatting) delen.push('<span class="badge badge-schatting">±</span> = berekend op afstand/snelheid');
+    if (!delen.length) return '';
+    return `<p class="reliability-legend">${delen.join(' · ')}</p>`;
+}
+
+/** Uitleg bij een route zonder resultaat, gericht op de `reden` uit de analyse. */
+export function geenRouteHtml(analysis) {
+    const { titel, tekst } = foutUitleg(analysis?.reden, analysis?.parsedMessage);
+    return `
+      <div class="segment segment-wit geen-route" role="status">
+        <h2 class="segment-titel">${escHtml(titel)}</h2>
+        <p>${escHtml(tekst)}</p>
+      </div>`;
+}
+
+/** Naam van een station voor de weergave (lange naam, anders de code). */
+const stationNaam = code => getStationByCode(code)?.name_long || code;
+
+/** Kanttekeningen bij de route: doorgetrokken eindpunt, vervallen via-punt. */
+export function routeNotitiesHtml(analysis) {
+    const notities = [];
+    if (analysis.doorgetrokkenNaar) {
+        notities.push(`doorgetrokken naar <strong>${escHtml(stationNaam(analysis.doorgetrokkenNaar))}</strong> (aanname)`);
+    }
+    if ((analysis.opmerkingen || []).includes('via-punt-vervallen')) {
+        notities.push('een via-station uit je bericht is weggelaten, omdat de route er anders twee keer langs komt');
+    }
+    if (!notities.length) return '';
+    return `<p class="route-notitie">${notities.map(n => n.charAt(0).toUpperCase() + n.slice(1)).join('<br>')}</p>`;
+}
 
 /** Waarschuwingsblokje voor werkzaamheden die een route of dag raken. */
 export function werkzaamhedenHtml(lijst, { context = 'route' } = {}) {
@@ -332,7 +407,7 @@ export function displayResults(analysis) {
 
     const journeyOutput = document.getElementById('journey-output');
     if (!analysis.journey || analysis.journey.length === 0) {
-        journeyOutput.innerHTML = '<p class="muted">Geen geldig traject gevonden. Controleer de stationsvolgorde in je bericht.</p>';
+        journeyOutput.innerHTML = geenRouteHtml(analysis);
         return;
     }
 
@@ -384,13 +459,21 @@ export function displayResults(analysis) {
         ? `<p class="external-links">${carrierLinkHtml}${locoLinkHtml}${arthurLinkHtml}</p>`
         : '';
 
+    // Bij een doorgetrokken route is de gemelde richting de feitelijke; het
+    // verlengde eindpunt is een aanname en wordt ook zo genoemd
+    const gemeld = analysis.parsedMessage.routeCodes?.at(-1);
+    const richtingNaam = (analysis.doorgetrokkenNaar && analysis.journey.find((s, i) => i > 0 && s.code === gemeld)?.name)
+        || analysis.journey[analysis.journey.length - 1].name;
+    const doorgetrokkenKop = analysis.doorgetrokkenNaar
+        ? ` · <span class="aanname">doorgetrokken naar ${escHtml(stationNaam(analysis.doorgetrokkenNaar))} (aanname)</span>` : '';
+
     const headerHtml = `
       <div class="segment segment-wit journey-header">
         <div class="train-info-container">
             <div class="train-visualization">${imagesHtml}</div>
             <div class="train-details">
                 <p><strong>${carrier ? `${carrier} ${cargoText}` : (analysis.parsedMessage.stock ? 'Treinstel' : `Onbekende ${cargoText}`)}</strong></p>
-                <p>${analysis.parsedMessage.stock ? 'Materieel' : 'Locomotief'}: <strong>${locomotive || analysis.parsedMessage.stock || "Onbekend"}</strong> · richting ${analysis.journey[analysis.journey.length - 1].name}</p>
+                <p>${analysis.parsedMessage.stock ? 'Materieel' : 'Locomotief'}: <strong>${escHtml(locomotive || analysis.parsedMessage.stock || "Onbekend")}</strong> · richting ${escHtml(richtingNaam)}${doorgetrokkenKop}</p>
                 ${externalLinksHtml}
             </div>
         </div>
@@ -402,7 +485,8 @@ export function displayResults(analysis) {
     const laatste = analysis.journey.length - 1;
     const isKern = (station, index) =>
         index === 0 || index === laatste || station.code === targetCode
-        || station.waitTime > 0 || station.kopmaken;
+        || station.waitTime > 0 || station.kopmaken
+        || (analysis.doorgetrokkenNaar && index > 0 && station.code === gemeld);
     const aantalTussen = analysis.journey.filter((s, i) => !isKern(s, i)).length;
     const inklappen = aantalTussen >= 4;
 
@@ -426,11 +510,7 @@ export function displayResults(analysis) {
         const kopmakenHtml = station.kopmaken
             ? '<div class="timeline-wait">maakt hier kop</div>' : '';
         const isSpot = index === 0;
-        const badge = isSpot
-            ? '<span class="badge badge-pad">gespot</span>'
-            : (station.viaPad
-                ? '<span class="badge badge-pad">✓ pad</span>'
-                : '<span class="badge badge-schatting">±</span>');
+        const badge = tijdlijnBadgeHtml(station, isSpot);
         const overMin = (isLive && index > 0 && station.finalTime > nu)
             ? Math.round((station.finalTime - nu) / 60000) : null;
         const countdownHtml = overMin !== null
@@ -444,7 +524,7 @@ export function displayResults(analysis) {
                     <div class="timeline-marker ${markerClass}"></div>
                 </div>
                 <div class="timeline-station-name-col">
-                    <span>${station.name}</span>${badge}${countdownHtml}
+                    <span>${escHtml(station.name)}</span>${badge}${countdownHtml}
                     ${waitTimeHtml}${kopmakenHtml}
                 </div>
             </div>`;
@@ -456,8 +536,9 @@ export function displayResults(analysis) {
     const timelineSegment = `
       <div class="segment segment-wit timeline-block">
         <h2 class="segment-titel">Verwachte doorkomst</h2>
+        ${routeNotitiesHtml(analysis)}
         ${timelineHtml}
-        <p class="reliability-legend"><span class="badge badge-pad">✓ pad</span> = uitgelijnd op vaste goederenpaden · <span class="badge badge-schatting">±</span> = berekend op afstand/snelheid</p>
+        ${legendaHtml(analysis.journey)}
       </div>
     `;
 
@@ -473,7 +554,7 @@ export function displayResults(analysis) {
     const somdaHtml = buildSomdaBlock(analysis, targetCode);
 
     // Dienstregeling in doorkomststaat-stijl (Courier, kader, logo erboven)
-    const staat = buildDienstregeling(analysis);
+    const staat = buildDienstregeling(analysis, new Date(), { targetCode });
     const staatHtml = staat ? `
       <div class="segment segment-wit staat-block">
         <h2 class="segment-titel">Dienstregeling</h2>
@@ -503,7 +584,7 @@ export function displayResults(analysis) {
         <h3>Bericht voor de groep</h3>
         <label class="wa-option">
           <input type="checkbox" id="wa-include-eta" checked />
-          Verwachte doorkomst meenemen (pad via SpotConverter)
+          Verwachte doorkomst meenemen (berekend via SpotConverter)
         </label>
         <pre id="wa-msg" class="wa-msg"></pre>
         <div class="wa-actions">

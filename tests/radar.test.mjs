@@ -88,3 +88,30 @@ test('projectie: UC Onnen westwaarts zou naar Onnen extrapoleren, oostwaarts naa
     assert.ok(uc, 'UC Onnen herkend');
     assert.equal(uc.journey.at(-1).code, 'BH', 'oostwaarts naar Bad Bentheim');
 });
+
+test('radar: laatste melding op een padprofiel toont het pad', async () => {
+    const { radarPadTekst } = await import('../assets/js/radar.js');
+    const nu = new Date(2027, 2, 10, 13, 15);
+    const [trein] = analyseRadar('13:10 Vl ri Ehv RFO 193 150 met containers', nu);
+    assert.equal(trein.pad?.id, 'vl-ehv');
+    assert.equal(trein.pad.start, 8);
+    assert.equal(radarPadTekst(trein.pad), 'loopt +2 op pad .08');
+    assert.ok(trein.komend.every(s => s.pad?.id === 'vl-ehv'), 'komende stations dragen het pad');
+
+    assert.equal(radarPadTekst({ start: 8, afwijking: 0, opSlot: true }), 'op pad .08');
+    assert.equal(radarPadTekst({ start: 38, afwijking: -7, opSlot: false }), 'buiten pad (.38 -7)');
+    assert.equal(radarPadTekst({ start: 8, afwijking: 3, opSlot: true, verouderd: true }), 'loopt +3 op pad .08 (mogelijk verouderd)');
+    assert.equal(radarPadTekst(null), '');
+    // Afgeleid pad: zelfde voorbehoud als de staat, en de zwakke stijl
+    assert.equal(radarPadTekst({ start: 8, afwijking: 0, opSlot: true, bron: 'afgeleid' }), 'op pad .08 (afgeleid)');
+    const { radarPadZwak } = await import('../assets/js/radar.js');
+    assert.equal(radarPadZwak({ opSlot: true, bron: 'afgeleid' }), true);
+    assert.equal(radarPadZwak({ opSlot: true, bron: 'opgegeven', verouderd: false }), false);
+    assert.equal(radarPadZwak({ opSlot: false, bron: 'opgegeven' }), true);
+});
+
+test('radar: buiten een profiel geen pad', () => {
+    const nu = new Date(2027, 2, 10, 13, 15);
+    const [trein] = analyseRadar('13:07 Bh ri Asd RFO 193 150 met keteltrein', nu);
+    assert.equal(trein.pad, null);
+});

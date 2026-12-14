@@ -8,6 +8,7 @@ import { parseMessage } from './parser.js';
 import { analyzeTrajectory, werkzaamhedenOpRoute } from './routing.js';
 import { getStationByCode } from './state.js';
 import { shortCode } from './message.js';
+import { padLabel } from './paden.js';
 
 // WhatsApp-exportkop: [29-08-2026, 11:55:35] Naam: bericht  (seconden optioneel)
 const HEADER_RE = /\[(\d{1,2})-(\d{1,2})-(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\]\s*[^:\n]*:\s*/g;
@@ -181,16 +182,17 @@ export function groupTrains(observaties) {
 /**
  * Projecteert een trein vanaf de laatste waarneming: route + verwachte
  * doorkomsten, plus (bij meerdere meldingen) de afwijking van het model.
+ * `pad` is het padprofiel-pad van de laatste melding (null buiten een profiel).
  */
 export function projectTrain(trein, nu = new Date()) {
-    const analysis = analyzeTrajectory(trein.laatste.parsed, null);
+    const analysis = analyzeTrajectory(trein.laatste.parsed, { nu });
     const journey = analysis.journey;
 
     // Afwijking t.o.v. het model: waar had de vórige waarneming de trein nu voorspeld?
     let driftMinuten = null;
     if (trein.observaties.length >= 2 && journey) {
         const vorige = trein.observaties[trein.observaties.length - 2];
-        const modelVanVorige = analyzeTrajectory(vorige.parsed, null).journey;
+        const modelVanVorige = analyzeTrajectory(vorige.parsed, { nu }).journey;
         const voorspeld = modelVanVorige?.find(s => s.code === trein.laatste.station);
         if (voorspeld) {
             driftMinuten = minuten(trein.laatste.tijd) - minuten(voorspeld.time);
@@ -206,10 +208,12 @@ export function projectTrain(trein, nu = new Date()) {
             name: s.name,
             time: s.time,
             overMinuten: Math.round((s.finalTime - nu) / 60000),
-            viaPad: s.viaPad
+            viaPad: s.viaPad,
+            pad: s.pad || null
         }));
 
-    return { journey, komend, driftMinuten };
+    const pad = journey?.[0]?.pad || null;
+    return { journey, komend, driftMinuten, pad };
 }
 
 /** Volledige radaranalyse: van geplakte tekst naar geprojecteerde treinen. */
@@ -223,6 +227,26 @@ export function analyseRadar(raw, nu = new Date()) {
 const esc = s => String(s).replace(/[&<>"']/g, c => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
+
+/**
+ * Hoe de laatste melding op het padprofiel ligt: "loopt +3 op pad .08",
+ * "op pad .08" of "buiten pad (.08 +12)", met "(mogelijk verouderd)" of
+ * "(afgeleid)" als voorbehoud. Leeg buiten een profiel.
+ */
+export function radarPadTekst(pad) {
+    if (!pad) return '';
+    let tekst;
+    if (!pad.opSlot) tekst = padLabel(pad);
+    else if (pad.afwijking) tekst = `loopt ${pad.afwijking > 0 ? '+' : ''}${pad.afwijking} op ${padLabel({ ...pad, afwijking: 0 })}`;
+    else tekst = `op ${padLabel(pad)}`;
+    // Zelfde voorbehoud als de staat en de tijdlijn (zwakke padbadge)
+    if (pad.verouderd) tekst += ' (mogelijk verouderd)';
+    else if (pad.bron === 'afgeleid') tekst += ' (afgeleid)';
+    return tekst;
+}
+
+/** Is het pad onzeker (buiten het venster, verouderd of afgeleid)? Dan de zwakke stijl. */
+export const radarPadZwak = pad => !pad.opSlot || !!pad.verouderd || pad.bron === 'afgeleid';
 
 export function renderRadar(raw, containerId = 'radar-output') {
     const container = document.getElementById(containerId);
@@ -253,6 +277,11 @@ export function renderRadar(raw, containerId = 'radar-output') {
         const drift = (trein.driftMinuten !== null && Math.abs(trein.driftMinuten) >= 3)
             ? ` · loopt ${trein.driftMinuten > 0 ? '+' : ''}${trein.driftMinuten} min op het model` : '';
 
+        const padTekst = radarPadTekst(trein.pad);
+        const padHtml = padTekst
+            ? ` · <span class="radar-pad${radarPadZwak(trein.pad) ? ' radar-pad-zwak' : ''}" title="${esc(trein.pad.naam)}">${esc(padTekst)}</span>`
+            : '';
+
         const spoor = trein.observaties
             .map(o => `${o.tijd} ${shortCode(o.station)}`)
             .join(' → ');
@@ -277,7 +306,7 @@ export function renderRadar(raw, containerId = 'radar-output') {
         return `
           <div class="segment segment-wit radar-kaart">
             <div class="radar-titel"><strong>${esc(titelDelen.join(' · '))}</strong>${esc(doel)}</div>
-            <div class="radar-meta">${meldingen}${drift ? esc(drift) : ''}</div>
+            <div class="radar-meta">${meldingen}${drift ? esc(drift) : ''}${padHtml}</div>
             <div class="radar-spoor">${esc(spoor)}</div>
             ${werkHtml}
             ${komendHtml}

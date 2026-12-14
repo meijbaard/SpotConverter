@@ -1,5 +1,6 @@
 // routing.js
 import { getState, getStationByCode } from './state.js';
+import { padSegmenten, dichtstbijzijndPad, wachtTotVolgendPad, isVerouderd } from './paden.js';
 
 // --- Spoorweggraaf -----------------------------------------------------------
 // De trajecten in trajecten.json worden bij het eerste gebruik omgezet naar een
@@ -91,42 +92,79 @@ function heeftVerbodenOvergang(stations, verboden) {
     return false;
 }
 
-/** Dijkstra: kortste pad (in km) tussen twee stationscodes, of null. */
+/**
+ * Kortste pad (in km) tussen twee stationscodes, of null.
+ *
+ * Zoekt over baanvakken (vorige en huidige code) in plaats van over stations,
+ * zodat een verboden doorrijverbinding een station niet voor de hele zoektocht
+ * afsluit: KFHAZ is vanaf Zwijndrecht niet door te rijden naar de
+ * Betuweroute, maar vanaf het emplacement (KFH) wel. Elk deelpad doet geen
+ * station twee keer aan; per baanvak worden de PAD_LABELS kortste deelpaden
+ * bewaard, zodat een lus-vrij alternatief overblijft als het kortste deelpad
+ * verderop alleen met een lus (keren bij Utrecht) verder zou kunnen.
+ */
+const PAD_LABELS = 4;
+
 function shortestPath(adj, from, to) {
     if (from === to) return [from];
+    if (!adj.has(from) || !adj.has(to)) return null;
     const verboden = verbodenSet();
-    const dist = new Map([[from, 0]]);
-    const prev = new Map();
-    const todo = new Set([from]);
-    const done = new Set();
 
-    while (todo.size) {
-        let current = null, best = Infinity;
-        for (const node of todo) {
-            const d = dist.get(node);
-            if (d < best) { best = d; current = node; }
+    // label: { station, km, vorig } — vorig is het label ervoor (deelpad)
+    const heap = [{ station: from, km: 0, vorig: null }];
+    const push = label => {
+        heap.push(label);
+        for (let i = heap.length - 1; i > 0;) {
+            const ouder = (i - 1) >> 1;
+            if (heap[ouder].km <= heap[i].km) break;
+            [heap[ouder], heap[i]] = [heap[i], heap[ouder]];
+            i = ouder;
         }
-        todo.delete(current);
-        if (current === to) break;
-        done.add(current);
-
-        for (const [buur, w] of adj.get(current) || []) {
-            if (done.has(buur)) continue;
-            const vorige = prev.get(current);
-            if (vorige && verboden.has(`${vorige}|${current}|${buur}`)) continue;
-            const d = dist.get(current) + w;
-            if (d < (dist.get(buur) ?? Infinity)) {
-                dist.set(buur, d);
-                prev.set(buur, current);
-                todo.add(buur);
+    };
+    const pop = () => {
+        const top = heap[0];
+        const laatste = heap.pop();
+        if (heap.length) {
+            heap[0] = laatste;
+            for (let i = 0; ;) {
+                const l = 2 * i + 1, r = l + 1;
+                let k = i;
+                if (l < heap.length && heap[l].km < heap[k].km) k = l;
+                if (r < heap.length && heap[r].km < heap[k].km) k = r;
+                if (k === i) break;
+                [heap[k], heap[i]] = [heap[i], heap[k]];
+                i = k;
             }
         }
-    }
+        return top;
+    };
+    const opPad = (label, code) => {
+        for (let l = label; l; l = l.vorig) if (l.station === code) return true;
+        return false;
+    };
 
-    if (!prev.has(to)) return null;
-    const pad = [to];
-    while (pad[0] !== from) pad.unshift(prev.get(pad[0]));
-    return pad;
+    const afgehandeld = new Map(); // "vorige|station" -> aantal afgehandelde deelpaden
+    while (heap.length) {
+        const label = pop();
+        if (label.station === to) {
+            const pad = [];
+            for (let l = label; l; l = l.vorig) pad.unshift(l.station);
+            return pad;
+        }
+        const vorige = label.vorig?.station ?? '';
+        const sleutel = `${vorige}|${label.station}`;
+        const aantal = afgehandeld.get(sleutel) || 0;
+        if (aantal >= PAD_LABELS) continue;
+        afgehandeld.set(sleutel, aantal + 1);
+
+        for (const [buur, w] of adj.get(label.station) || []) {
+            if (vorige && verboden.has(`${vorige}|${label.station}|${buur}`)) continue;
+            if ((afgehandeld.get(`${label.station}|${buur}`) || 0) >= PAD_LABELS) continue;
+            if (opPad(label, buur)) continue;
+            push({ station: buur, km: label.km + w, vorig: label });
+        }
+    }
+    return null;
 }
 
 /**
@@ -170,15 +208,21 @@ function sliceBinnen(route, a, b) {
 }
 
 /**
- * Route over precies twee benoemde trajecten met een gedeeld overstapstation.
- * Alle kandidaat-knooppunten worden op totale kilometers gescoord, zodat bijv.
- * Bad Bentheim -> Amsterdam netjes de Bentheimroute + Gooilijn volgt en een
- * museumrit naar Hilversum de fysiek kortere lijn via Hollandsche Rading kiest.
+ * Route over precies twee benoemde trajecten met een gedeeld overstapstation,
+ * voor trajectparen die samen een corridor vormen (overgangen.json). Alle
+ * kandidaat-knooppunten worden op totale kilometers gescoord, zodat bijv.
+ * Bad Bentheim -> Amsterdam netjes de Bentheimroute + Gooilijn volgt. Alle
+ * andere reizen nemen het kortste pad door het netwerk.
  */
 function tweeTrajectRoute(a, b, mijdenActief = true) {
-    const { trajectories, avoidTrajecten } = getState();
+    const { trajectories, avoidTrajecten, corridors } = getState();
     const verboden = verbodenSet();
     const mijden = new Set(mijdenActief ? (avoidTrajecten || []) : []);
+    // Alleen trajectparen die in overgangen.json als corridor staan krijgen
+    // voorrang op het kortste pad (bijv. Bentheimroute + Gooilijn). Zonder die
+    // lijst telt elk paar mee, zoals vroeger.
+    const isCorridor = (n1, n2) => !Array.isArray(corridors)
+        || corridors.some(groep => groep.includes(n1) && groep.includes(n2));
     let beste = null;
 
     for (const n1 in trajectories) {
@@ -186,7 +230,7 @@ function tweeTrajectRoute(a, b, mijdenActief = true) {
         if (!r1.includes(a)) continue;
         const factor1 = mijden.has(n1) ? MIJDEN_FACTOR : 1;
         for (const n2 in trajectories) {
-            if (n2 === n1) continue;
+            if (n2 === n1 || !isCorridor(n1, n2)) continue;
             const r2 = trajectories[n2];
             if (!r2.includes(b)) continue;
             const factor2 = mijden.has(n2) ? MIJDEN_FACTOR : 1;
@@ -287,88 +331,233 @@ export function werkzaamhedenOpRoute(journey) {
  * - anyOf: minstens één term komt voor in het bericht
  * - allOf: uit élke groep komt minstens één term voor
  * - cargoAnyOf: de herkende ladingcategorie zit in de lijst
+ * Het resultaat zegt waarop de regel matchte: 'term' (een naam in het bericht,
+ * sterk) of 'lading' (alleen de ladingsoort, zwak), of false.
  */
 function matchesRule(rule, msg, cargo) {
-    if (rule.anyOf && rule.anyOf.some(term => msg.includes(term))) return true;
-    if (rule.cargoAnyOf && cargo && rule.cargoAnyOf.includes(cargo)) return true;
-    if (rule.allOf && rule.allOf.every(group => group.some(term => msg.includes(term)))) return true;
+    if (rule.anyOf && rule.anyOf.some(term => bevatTerm(msg, term))) return 'term';
+    if (rule.allOf && rule.allOf.every(group => group.some(term => bevatTerm(msg, term)))) return 'term';
+    if (rule.cargoAnyOf && cargo && rule.cargoAnyOf.includes(cargo)) return 'lading';
     return false;
 }
 
 /**
- * Analyseert de route, berekent de rijrichting en voorspelt het traject.
+ * Komt de term voor in het bericht? Korte termen (t/m vier tekens: pon, auto,
+ * erts, pcc) moeten aan het begin van een woord staan, anders matcht 'erts'
+ * op Bertschi en 'pon' midden in een ander woord. Langere termen mogen ook
+ * binnen een samenstelling voorkomen (staaltrein, kolentrein).
  */
-export function analyzeTrajectory(parsedData, targetStationCode) {
-    if (!parsedData.routeCodes.length || !parsedData.timestamp) {
-        return { journey: null, parsedMessage: parsedData };
+export function bevatTerm(msg, term) {
+    if (term.length > 4) return msg.includes(term);
+    let van = 0;
+    for (;;) {
+        const pos = msg.indexOf(term, van);
+        if (pos === -1) return false;
+        if (pos === 0 || !/[\p{L}\p{N}]/u.test(msg[pos - 1])) return true;
+        van = pos + 1;
+    }
+}
+
+const heeftDubbel = stations => new Set(stations).size !== stations.length;
+
+/** Ligt het baanvak a-b (twee buurstations) op een van de genoemde trajecten? */
+function baanvakOpTrajecten(a, b, namen) {
+    const { trajectories } = getState();
+    return namen.some(naam => {
+        const route = trajectories[naam];
+        if (!route) return false;
+        const ia = route.indexOf(a);
+        return ia !== -1 && (route[ia + 1] === b || route[ia - 1] === b);
+    });
+}
+
+/** Kilometers over het kortste pad in het netwerk, of Infinity zonder verbinding. */
+function netwerkKm(adj, a, b) {
+    const pad = shortestPath(adj, a, b);
+    return pad ? padKm(pad) : Infinity;
+}
+
+/**
+ * Bepaalt welke codes de regels uit extrapolatie.json achter de route plakken.
+ * De rijrichting volgt uit het netwerk (komt de trein dichter bij het punt
+ * voorbij het oostelijke eindpunt of niet), niet uit de lengtegraad.
+ * De oostregel en westregels die alleen op de ladingsoort matchen gelden
+ * alleen als het laatste baanvak op een traject uit 'alleenOp' ligt, of als
+ * het bericht er zelf om vraagt (e.v.). Een westregel die op een naam in het
+ * bericht matcht (Kąty, Rzepin, Pon) geldt overal.
+ * Resultaat: lijst kandidaten, elk een rij extra codes; de eerste die een
+ * route zonder lus oplevert wordt gebruikt.
+ */
+// Een route via de via-punten van een extrapolatieregel mag hooguit zoveel
+// langer zijn dan het kortste pad naar de bestemming
+const VIA_OMWEG_FACTOR = 1.3;
+
+function extrapolatieKandidaten(parsedData, basis, adj) {
+    const regels = getState().extrapolationRules;
+    const stations = basis.stations;
+    if (!regels || stations.length < 2) return [];
+
+    const laatste = stations[stations.length - 1];
+    const voorlaatste = stations[stations.length - 2];
+    const oostDoel = regels.east?.append;
+
+    const opCorridor = namen => !Array.isArray(namen) || parsedData.extrapolate
+        || baanvakOpTrajecten(voorlaatste, laatste, namen);
+
+    // Richtpunt ligt voorbij het oostelijke eindpunt, zodat ook een trein die
+    // van de andere kant op dat eindpunt af rijdt (Sbg ri Bh) westwaarts telt
+    const richtpunt = adj.has(regels.east?.voorbij) ? regels.east.voorbij : oostDoel;
+    const oostwaarts = oostDoel && adj.has(richtpunt)
+        && netwerkKm(adj, laatste, richtpunt) < netwerkKm(adj, voorlaatste, richtpunt);
+
+    if (oostwaarts) {
+        if (stations.includes(oostDoel) || !opCorridor(regels.east.alleenOp ?? regels.alleenOp)) return [];
+        return [[oostDoel]];
     }
 
-    const { distanceMatrix, pathData, stationCoords, extrapolationRules } = getState();
-    let routeCodes = [...parsedData.routeCodes];
+    const msg = parsedData.originalMessage.toLowerCase();
+    let soort = false;
+    const regel = (regels.west || []).find(r => (soort = matchesRule(r, msg, parsedData.cargo)));
+    if (!regel || !regel.dest || stations.includes(regel.dest)) return [];
+    if (soort === 'lading' && !opCorridor(regel.alleenOp ?? regels.alleenOp)) return [];
 
-    // --- Route-extrapolatie op basis van regels in extrapolatie.json ---
-    const isCargoTrain = parsedData.cargo !== null;
-    const shouldExtrapolate = (parsedData.extrapolate || isCargoTrain) && extrapolationRules;
-
-    if (shouldExtrapolate && routeCodes.length >= 2) {
-        const startCode = routeCodes[0];
-        const endCode = routeCodes[routeCodes.length - 1];
-        const msg = parsedData.originalMessage.toLowerCase();
-
-        const startCoord = stationCoords[startCode];
-        const endCoord = stationCoords[endCode];
-
-        if (startCoord && endCoord && startCoord.lon !== undefined && endCoord.lon !== undefined) {
-            if (Number(endCoord.lon) > Number(startCoord.lon)) {
-                // OOSTWAARTS
-                const eastDest = extrapolationRules.east?.append;
-                if (eastDest && !routeCodes.includes(eastDest)) routeCodes.push(eastDest);
-            } else {
-                // WESTWAARTS: eerste regel die matcht bepaalt de bestemming
-                const rule = (extrapolationRules.west || []).find(r => matchesRule(r, msg, parsedData.cargo));
-                if (rule) {
-                    (rule.via || []).forEach(code => {
-                        if (!routeCodes.includes(code)) routeCodes.push(code);
-                    });
-                    if (rule.dest && !routeCodes.includes(rule.dest)) routeCodes.push(rule.dest);
-                }
-            }
+    // Via-punten waar de trein al langs is tellen niet meer mee, en ook niet
+    // als ze een flinke omweg zijn: de via-punten zeggen hoe de trein vanuit
+    // het oosten rijdt (Volvo via Utrecht), niet dat een trein die al ten
+    // zuiden of westen ervan rijdt terug moet (Tb ri ... volvo: direct naar Rsd)
+    const via = (regel.via || []).filter(code => !stations.includes(code));
+    const kandidaten = [];
+    if (via.length) {
+        const punten = [laatste, ...via, regel.dest];
+        let viaKm = 0;
+        for (let i = 0; i < punten.length - 1; i++) viaKm += netwerkKm(adj, punten[i], punten[i + 1]);
+        if (viaKm <= netwerkKm(adj, laatste, regel.dest) * VIA_OMWEG_FACTOR) {
+            kandidaten.push([...via, regel.dest]);
         }
     }
+    kandidaten.push([regel.dest]);
+    return kandidaten;
+}
+
+/**
+ * Het moment van de spot. Met een datum (uit de WhatsApp-kop) is het exact;
+ * zonder datum is het vandaag, of gisteren als de tijd anders meer dan twaalf
+ * uur in de toekomst zou liggen (een spot van 23:50, bekeken om 00:10).
+ */
+export function spotMoment(timestamp, nu = new Date(), spotDatum = null) {
+    const [uren, minuten] = String(timestamp).split(':').map(Number);
+    const moment = new Date(spotDatum || nu);
+    moment.setHours(uren, minuten, 0, 0);
+    if (!spotDatum && moment.getTime() - nu.getTime() > 12 * 3600000) {
+        moment.setDate(moment.getDate() - 1);
+    }
+    return moment;
+}
+
+/**
+ * Rijrichting voor de padminuten uit goederenpaden.csv: WEST of OOST langs de
+ * Bentheimroute of de Gooilijn, afgeleid uit de volgorde van het traject. Ligt
+ * het station niet op die corridor, dan is er geen padminuut van toepassing.
+ */
+function csvRichting(journeyStations, i) {
+    const { trajectories } = getState();
+    const code = journeyStations[i];
+    const buren = [[journeyStations[i + 1], 1], [journeyStations[i - 1], -1]];
+    for (const [buur, stap] of buren) {
+        if (!buur) continue;
+        for (const naam in trajectories) {
+            if (naam !== 'Bentheimroute' && !naam.startsWith('Gooilijn')) continue;
+            const route = trajectories[naam];
+            const ic = route.indexOf(code);
+            if (ic === -1) continue;
+            const ib = route.indexOf(buur);
+            if (ib === -1 || Math.abs(ib - ic) !== 1) continue;
+            // Beide trajecten zijn van oost naar west opgeschreven
+            return ((ib - ic) * stap > 0) ? 'WEST' : 'OOST';
+        }
+    }
+    return null;
+}
+
+/**
+ * Analyseert de route en voorspelt de doorkomsttijden.
+ *
+ * opties.nu        het huidige moment (standaard: nu); maakt de berekening testbaar
+ * opties.spotDatum de datum van de spot, als die uit de WhatsApp-kop bekend is
+ *
+ * De tweede parameter was vroeger de code van het doelstation; een tekst of
+ * null wordt genegeerd, want de berekening hangt niet van het doelstation af.
+ *
+ * Zonder route bevat het resultaat een `reden`: geen-tijd, een-station,
+ * buiten-netwerk of geen-verbinding.
+ */
+export function analyzeTrajectory(parsedData, opties = {}) {
+    const { nu = new Date(), spotDatum = null } =
+        (opties && typeof opties === 'object') ? opties : {};
+    const geenRoute = reden => ({ journey: null, parsedMessage: parsedData, reden });
+
+    if (!parsedData.timestamp) return geenRoute('geen-tijd');
+    if (parsedData.routeCodes.length < 2) return geenRoute('een-station');
+
+    const { distanceMatrix, pathData, pathProfiles } = getState();
 
     // Museumritten (herkend materieel) mogen de kortste route nemen;
     // de mijden-lijst geldt alleen voor doorgaand goederenverkeer
     const routeOpties = { negeerMijden: !!parsedData.stock };
+    const { adj, edgeTraject } = buildGraph(!routeOpties.negeerMijden);
+
+    // Elke code telt één keer (eerste vermelding) en alleen als hij in het
+    // netwerk ligt: "Sto ri Bh ... geen stop te Sto" is gewoon Sto -> Bh
+    const uniek = [...new Set(parsedData.routeCodes)];
+    if (uniek.length < 2) return geenRoute('een-station');
+    let routeCodes = uniek.filter(code => adj.has(code));
+    if (routeCodes.length < 2) return geenRoute('buiten-netwerk');
+
+    const opmerkingen = [];
     let trajectoryInfo = findFullTrajectory(routeCodes, routeOpties);
 
-    // --- Veiligheids-fallback: geruisloze terugval als de traject-lijn mist ---
-    if (!trajectoryInfo && routeCodes.length > parsedData.routeCodes.length) {
-        routeCodes = [...parsedData.routeCodes];
-        trajectoryInfo = findFullTrajectory(routeCodes, routeOpties);
-    }
-
-    if (!trajectoryInfo) {
-        return { journey: null, parsedMessage: parsedData };
-    }
-
-    const { name, direction, stations: journeyStations } = trajectoryInfo;
-    const [startHours, startMinutes] = parsedData.timestamp.split(':').map(Number);
-    const startDate = new Date();
-    startDate.setHours(startHours, startMinutes, 0, 0);
-
-    let directionKey = 'WEST';
-    const finalStartCoord = stationCoords[journeyStations[0]];
-    const finalEndCoord = stationCoords[journeyStations[journeyStations.length - 1]];
-
-    if (finalStartCoord && finalEndCoord && finalStartCoord.lon !== undefined && finalEndCoord.lon !== undefined) {
-        directionKey = (Number(finalEndCoord.lon) > Number(finalStartCoord.lon)) ? 'OOST' : 'WEST';
-    } else {
-        if (name.includes('Bentheimroute')) {
-            directionKey = (direction === 'forward') ? 'WEST' : 'OOST';
-        } else {
-            directionKey = (journeyStations.indexOf('AMF') > 0) ? 'OOST' : 'WEST';
+    // Via-punten die de route een station twee keer laten aandoen (een lus)
+    // vallen weg: eerst één via-punt proberen, anders blijven alleen het
+    // spotstation en het doel over
+    if (trajectoryInfo && heeftDubbel(trajectoryInfo.stations) && routeCodes.length > 2) {
+        const pogingen = [];
+        for (let k = 1; k < routeCodes.length - 1; k++) {
+            pogingen.push(routeCodes.filter((_, i) => i !== k));
+        }
+        pogingen.push([routeCodes[0], routeCodes[routeCodes.length - 1]]);
+        for (const codes of pogingen) {
+            const poging = findFullTrajectory(codes, routeOpties);
+            if (poging && !heeftDubbel(poging.stations)) {
+                // Alleen melden als een via-punt echt niet meer op de route
+                // ligt; vaak loopt de lus-vrije route er gewoon nog langs
+                // (Zwd ri Kfh ri Gdm: via de noordkant door het emplacement)
+                if (routeCodes.some(code => !poging.stations.includes(code))) {
+                    opmerkingen.push('via-punt-vervallen');
+                }
+                routeCodes = codes;
+                trajectoryInfo = poging;
+                break;
+            }
         }
     }
+    if (!trajectoryInfo) return geenRoute('geen-verbinding');
+
+    // --- Route doortrekken op basis van de regels in extrapolatie.json ---
+    // De verlengde route telt alleen als hij geen station twee keer aandoet
+    let doorgetrokkenNaar = null;
+    if ((parsedData.extrapolate || parsedData.cargo !== null) && !heeftDubbel(trajectoryInfo.stations)) {
+        for (const extra of extrapolatieKandidaten(parsedData, trajectoryInfo, adj)) {
+            const verlengd = findFullTrajectory([...routeCodes, ...extra], routeOpties);
+            if (verlengd && !heeftDubbel(verlengd.stations)) {
+                trajectoryInfo = verlengd;
+                doorgetrokkenNaar = extra[extra.length - 1];
+                break;
+            }
+        }
+    }
+
+    const { stations: journeyStations } = trajectoryInfo;
+    const startDate = spotMoment(parsedData.timestamp, nu, spotDatum);
 
     // Kopmaak-stations op deze route (uit overgangen.json): daar keert de
     // trein van rijrichting, wat extra tijd kost en in de tijdlijn zichtbaar is
@@ -378,87 +567,168 @@ export function analyzeTrajectory(parsedData, targetStationCode) {
         reversals.add(`${c}|${b}|${a}`);
     }
 
-    // Snelheid per baanvak: zoek het traject van elke kant op in de graaf
-    const { edgeTraject } = buildGraph(!routeOpties.negeerMijden);
     const grensoponthoud = getState().speedProfile?.grensoponthoud || {};
+    const kmTussen = (a, b) => distanceMatrix[a]?.[b] || distanceMatrix[b]?.[a] || 0;
+
+    // Stukken van de reis die een padprofiel volgen (paden.json): daar komt
+    // de rijtijd uit het profiel in plaats van uit afstand en snelheid
+    const segmenten = padSegmenten(journeyStations, pathProfiles || [], kmTussen);
+    const segmentVanBaanvak = i => segmenten.find(seg => seg.van < i && i <= seg.tot);
+    const segmentVanStation = i => segmenten.find(seg => seg.van <= i && i <= seg.tot);
+
+    // Tijden worden exact doorgerekend en pas bij het tonen op hele minuten
+    // afgerond; afronden per baanvak telt over een lange reis op tot minuten
+    const MINUUT = 60000;
+    const opMinuut = ms => new Date(Math.round(ms / MINUUT) * MINUUT);
 
     let journey = [];
-    let lastTime = new Date(startDate.getTime());
-    let lastStationCode = journeyStations[0];
+    const exactMs = [];   // getoonde tijd per station, nog niet afgerond
+    let vertrekMs = startDate.getTime();
     let totaalKm = 0;
 
     for (let i = 0; i < journeyStations.length; i++) {
         const stationCode = journeyStations[i];
-        let idealTime = new Date(lastTime.getTime());
+        let aankomstMs = vertrekMs;
+        let wachtMinuten = 0;
+        const segment = i > 0 ? segmentVanBaanvak(i) : null;
 
         if (i > 0) {
-            const distance = distanceMatrix[lastStationCode]?.[stationCode]
-                || distanceMatrix[stationCode]?.[lastStationCode] || 0;
-            const trajectNaam = edgeTraject.get(`${lastStationCode}|${stationCode}`);
-            const snelheid = snelheidVoorTraject(trajectNaam);
-            const travelMinutes = distance ? Math.round((distance / snelheid) * 60) : 5;
-            idealTime.setMinutes(idealTime.getMinutes() + travelMinutes);
+            const vorige = journeyStations[i - 1];
+            const distance = kmTussen(vorige, stationCode);
+            if (segment) {
+                const hier = segment.minuten.get(i);
+                aankomstMs += (hier.aankomst - segment.minuten.get(i - 1).vertrek) * MINUUT;
+            } else {
+                const snelheid = snelheidVoorTraject(edgeTraject.get(`${vorige}|${stationCode}`));
+                aankomstMs += (distance ? (distance / snelheid) * 60 : 5) * MINUUT;
+            }
             totaalKm += distance;
+
+            // Geplande stop in het profiel ([code, aankomst, vertrek]), ook op
+            // het eerste profielpunt als de trein van buiten het profiel komt.
+            // Op het spotstation en het eindpunt van de reis telt hij niet.
+            const inProfiel = segment || segmentVanStation(i);
+            if (inProfiel && i < journeyStations.length - 1) {
+                const hier = inProfiel.minuten.get(i);
+                wachtMinuten += hier.vertrek - hier.aankomst;
+            }
         }
 
-        const maaktKop = i > 0 && i < journeyStations.length - 1
+        const doorgaand = i > 0 && i < journeyStations.length - 1;
+        const maaktKop = doorgaand
             && reversals.has(`${journeyStations[i - 1]}|${stationCode}|${journeyStations[i + 1]}`);
 
         // Grensoponthoud (bijv. Bad Bentheim): vaste wachttijd bij doorgaande
         // passage; de getoonde tijd is het vertrek, de aankomst ligt ervoor
-        const grensMinuten = (i > 0 && i < journeyStations.length - 1)
-            ? (grensoponthoud[stationCode] || 0) : 0;
-        if (grensMinuten) idealTime.setMinutes(idealTime.getMinutes() + grensMinuten);
+        const grensMinuten = doorgaand ? (grensoponthoud[stationCode] || 0) : 0;
+        wachtMinuten += grensMinuten;
 
+        exactMs.push(aankomstMs + wachtMinuten * MINUUT);
+        const tijd = opMinuut(exactMs[i]);
         journey.push({
             code: stationCode,
             name: getStationByCode(stationCode)?.name_long || stationCode,
-            idealTime: idealTime,
-            finalTime: idealTime,
-            waitTime: grensMinuten,
+            idealTime: tijd,
+            finalTime: tijd,
+            waitTime: wachtMinuten,
             grens: grensMinuten > 0,
             kopmaken: maaktKop,
-            viaPad: false // wordt true als de tijd op een goederenpad is uitgelijnd
+            viaPad: false, // true als de tijd op een goederenpad valt
+            pad: null      // { id, naam, bron, start, afwijking, opSlot, verouderd, tussenpunt } binnen een profiel
         });
 
-        lastTime = new Date(idealTime.getTime());
-        if (maaktKop) lastTime.setMinutes(lastTime.getMinutes() + KOPMAAK_MINUTEN);
-        lastStationCode = stationCode;
+        vertrekMs = aankomstMs + wachtMinuten * MINUUT + (maaktKop ? KOPMAAK_MINUTEN * MINUUT : 0);
     }
 
-    // --- Uitlijnen op goederenpaden (goederenpaden.csv) ---
-    // Goederentreinen rijden de corridor gewoon door; het pad wordt gepakt
-    // op de regelstations — Amersfoort westwaarts (overgang naar de
-    // Gooilijnpaden), Stroe oostwaarts. Valt de berekende tijd daar buiten
-    // de marge, dan wacht de trein er tot de volgende padminuut. De
-    // uitlijning is bewust onafhankelijk van het gekozen doelstation.
+    const schuifOp = (vanaf, minuten) => {
+        journey[vanaf].waitTime += minuten;
+        for (let i = vanaf; i < journey.length; i++) {
+            exactMs[i] += minuten * MINUUT;
+            journey[i].finalTime = new Date(journey[i].finalTime.getTime() + minuten * MINUUT);
+        }
+    };
+
+    // Startminuut van het pad volgens station i: de (exacte) getoonde tijd min
+    // de profieltijd die daarbij hoort. Getoond wordt het vertrek, behalve op
+    // het eindpunt van de reis (aankomst). Afgerond op duizendsten, zodat
+    // rekenruis tussen stations van één stuk geen ander pad oplevert.
+    const startMinuut = (segment, i) => {
+        const t = new Date(exactMs[i]);
+        const p = segment.minuten.get(i);
+        const profielTijd = i === journey.length - 1 ? p.aankomst : p.vertrek;
+        const minuut = t.getHours() * 60 + t.getMinutes() + t.getSeconds() / 60 + t.getMilliseconds() / MINUUT;
+        return Math.round((minuut - profielTijd) * 1000) / 1000;
+    };
+
+    // --- Wachten op regelpunten, in rijvolgorde ---
+    // Padprofielen: op een regelpunt wacht een trein die buiten het venster
+    // rijdt op het volgende pad; elders rijdt hij met dezelfde afwijking door.
+    // Padminuten uit goederenpaden.csv (Bentheimroute en Gooilijn), voor
+    // stations buiten een profiel: het pad wordt gepakt op de regelstations —
+    // Amersfoort westwaarts als de trein daarna de Gooilijn op gaat, Stroe
+    // oostwaarts. Valt de berekende tijd daar buiten de marge, dan wacht de
+    // trein er tot de volgende padminuut. De uitlijning is bewust
+    // onafhankelijk van het gekozen doelstation. Alles in één doorgang, zodat
+    // een wachttijd vooraan in de reis meetelt bij een regelpunt verderop.
     const PAD_MARGE = 7; // minuten "achterop" die nog als hetzelfde pad tellen
-    const regelStations = directionKey === 'WEST' ? ['AMF'] : ['STO'];
-    for (const code of regelStations) {
-        const idx = journey.findIndex(s => s.code === code);
-        if (idx <= 0 || idx >= journey.length - 1) continue;
-        const pathInfo = pathData[code]?.[directionKey];
+    const REGELSTATIONS = { AMF: 'WEST', STO: 'OOST' };
+    const richtingen = journeyStations.map((_, i) => csvRichting(journeyStations, i));
+
+    for (let idx = 1; idx < journey.length - 1; idx++) {
+        const code = journey[idx].code;
+
+        const segment = segmenten.find(seg => seg.van <= idx && idx < seg.tot);
+        if (segment) {
+            const { profiel } = segment;
+            if (!profiel.regelpunten.has(code)) continue;
+            if (dichtstbijzijndPad(profiel, startMinuut(segment, idx)).opSlot) continue;
+            const wacht = wachtTotVolgendPad(profiel, startMinuut(segment, idx));
+            if (wacht > 0) schuifOp(idx, wacht);
+            continue;
+        }
+
+        const richting = REGELSTATIONS[code];
+        if (!richting || segmentVanStation(idx)) continue;
+        // De trein moet de corridor ná het regelstation ook echt volgen
+        if (csvRichting(journeyStations.slice(idx), 0) !== richting) continue;
+        const pathInfo = pathData[code]?.[richting];
         if (!pathInfo?.length) continue;
         const minuut = journey[idx].finalTime.getMinutes();
         const naarVoren = Math.min(...pathInfo.map(m => (m - minuut + 60) % 60));
         const naarAchteren = Math.min(...pathInfo.map(m => (minuut - m + 60) % 60));
         if (naarAchteren <= PAD_MARGE || naarVoren === 0) continue;
-        journey[idx].waitTime += naarVoren;
-        for (let i = idx; i < journey.length; i++) {
-            journey[i].finalTime = new Date(journey[i].finalTime.getTime() + naarVoren * 60000);
+        schuifOp(idx, naarVoren);
+    }
+
+    // --- Padprofielen: op welk pad rijdt de trein, en hoeveel wijkt hij af ---
+    for (const segment of segmenten) {
+        const { profiel } = segment;
+        // Geldigheid volgens de dag waarop de trein het profiel in rijdt, niet
+        // de spotdag: een spot van 23:40 kan na middernacht in een nieuwe
+        // dienstregeling op het pad komen
+        const verouderd = isVerouderd(profiel, new Date(exactMs[segment.van]));
+        for (let i = segment.van; i <= segment.tot; i++) {
+            const pad = dichtstbijzijndPad(profiel, startMinuut(segment, i));
+            journey[i].pad = {
+                id: profiel.id, naam: profiel.naam, bron: profiel.bron,
+                start: pad.start, afwijking: pad.afwijking, opSlot: pad.opSlot,
+                verouderd, tussenpunt: !segment.profielPunt.has(i)
+            };
+            journey[i].viaPad = pad.opSlot;
         }
     }
 
-    // ✓ pad voor elk station waarvan de (verschoven) tijd op een padminuut
-    // valt, binnen dezelfde marge
-    for (const station of journey) {
-        const pathInfo = pathData[station.code]?.[directionKey];
-        if (!pathInfo?.length) continue;
+    // ✓ pad voor elk station buiten een profiel waarvan de (verschoven) tijd
+    // op een padminuut uit goederenpaden.csv valt, binnen dezelfde marge
+    journey.forEach((station, i) => {
+        if (segmentVanStation(i) || !richtingen[i]) return;
+        const pathInfo = pathData[station.code]?.[richtingen[i]];
+        if (!pathInfo?.length) return;
         const minuut = station.finalTime.getMinutes();
         const afwijking = Math.min(...pathInfo.map(m =>
             Math.min((m - minuut + 60) % 60, (minuut - m + 60) % 60)));
         if (afwijking <= PAD_MARGE) station.viaPad = true;
-    }
+    });
 
     const finalJourney = journey.map(s => ({
         ...s,
@@ -470,5 +740,12 @@ export function analyzeTrajectory(parsedData, targetStationCode) {
     const avgSpeedKmu = (totaalKm > 0 && totaalMinuten > 0)
         ? Math.round((totaalKm / totaalMinuten) * 60) : REKEN_SNELHEID_KMU;
 
-    return { journey: finalJourney, parsedMessage: parsedData, avgSpeedKmu };
+    return {
+        journey: finalJourney,
+        parsedMessage: parsedData,
+        avgSpeedKmu,
+        routeNaam: trajectoryInfo.name,
+        doorgetrokkenNaar,
+        opmerkingen
+    };
 }

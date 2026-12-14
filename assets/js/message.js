@@ -2,11 +2,13 @@
 //
 // Groepsregels waar dit bericht aan voldoet:
 // - Gouden Formule: [Tijd] [Station] [Richting] [Vervoerder] [Tractie] [Lading]
-// - Afkortingen van plaatsnamen hebben de voorkeur
+// - Afkortingen van plaatsnamen hebben de voorkeur, geschreven zoals in de
+//   groep: hoofdletter en de rest klein ("Bh ri Asd", "Hmh")
 // - "tractie onbekend" als er geen loc herkend is
 // - "llt" voor een losse lok, badl/ladl bij containertreinen indien gemeld
 // - Geen emoji's, geen aannames in de kernmelding
-// - Verwachte doorkomst is optioneel en expliciet gemarkeerd als pad-berekening
+// - Verwachte doorkomst is optioneel; "volgens goederenpad" alleen als de
+//   doeltijd echt op een pad valt, anders "berekend"
 
 const SITE = 'spotconverter.markeijbaard.nl';
 
@@ -15,8 +17,69 @@ const DISPLAY_ALIASES = { 'RHEINE': 'RH', 'SALZBERGEN': 'SBG', 'HSAL': 'SBG', 'H
 export const shortCode = code => DISPLAY_ALIASES[code] || code;
 
 /**
+ * Afkorting zoals spotters hem in de groep typen: "BH" -> "Bh", "HMH" -> "Hmh".
+ * Elk woord krijgt een hoofdletter: "BLP BNK" -> "Blp Bnk", "HRIJ (HRY)" -> "Hrij (Hry)".
+ */
+export function berichtCode(code) {
+    const kort = shortCode(String(code || ''));
+    return kort.replace(/\p{L}+/gu, woord => woord.charAt(0).toUpperCase() + woord.slice(1).toLowerCase());
+}
+
+/**
+ * Valt de tijd op dit station op een goederenpad? Binnen een padprofiel telt
+ * alleen een actueel pad waar de trein binnen het venster rijdt; daarbuiten
+ * de oude uitlijning op goederenpaden.csv (viaPad).
+ */
+export function tijdVolgensPad(station) {
+    if (!station) return false;
+    if (station.pad) return !!station.pad.opSlot && !station.pad.verouderd;
+    return !!station.viaPad;
+}
+
+/**
+ * Korte, behulpzame uitleg waarom er geen route is, per `reden` uit
+ * analyzeTrajectory. Geeft { titel, tekst } terug (platte tekst).
+ */
+export function foutUitleg(reden, parsed = null) {
+    const voorbeeld = '„13:07 Bh ri Asd RFO 193 150”';
+    switch (reden) {
+        case 'geen-tijd':
+            return {
+                titel: 'Geen tijd gevonden',
+                tekst: `Zet de spottijd in het bericht, bijvoorbeeld ${voorbeeld}. Zonder tijd kan er geen doorkomst berekend worden.`
+            };
+        case 'een-station':
+            if (parsed && Array.isArray(parsed.routeCodes) && parsed.routeCodes.length === 0) {
+                return {
+                    titel: 'Geen station herkend',
+                    tekst: `Gebruik de stationsafkorting waar je hem zag en de richting, bijvoorbeeld ${voorbeeld}. Twijfel je over een afkorting? Zoek hem op in het tabblad Stations.`
+                };
+            }
+            return {
+                titel: 'Maar één station herkend',
+                tekst: `Voor een route zijn twee stations nodig: waar je hem zag en de richting met „ri”, bijvoorbeeld ${voorbeeld}. Klopt de afkorting van het tweede station? Controleer hem in het tabblad Stations.`
+            };
+        case 'buiten-netwerk':
+            return {
+                titel: 'Station buiten het goederennetwerk',
+                tekst: 'De herkende stations liggen niet op het netwerk dat SpotConverter doorrekent. Gebruik een station op de route zelf, bijvoorbeeld het dichtstbijzijnde knooppunt.'
+            };
+        case 'geen-verbinding':
+            return {
+                titel: 'Geen route tussen deze stations',
+                tekst: 'De stations liggen in het netwerk, maar er is geen goederenroute in deze volgorde. Zet eerst waar je hem zag, dan „ri” en de richting, en laat tussenstations weg die niet op de route liggen.'
+            };
+        default:
+            return {
+                titel: 'Geen route gevonden',
+                tekst: `Controleer de tijd en de stationsvolgorde in je bericht, bijvoorbeeld ${voorbeeld}.`
+            };
+    }
+}
+
+/**
  * Bouwt het spotbericht. `includeEta` voegt een tweede regel toe met de
- * verwachte doorkomst volgens het berekende goederenpad.
+ * verwachte doorkomst op het doelstation (of het eindpunt van de reis).
  */
 export function buildGroupMessage(analysis, { includeEta = true, targetCode = null } = {}) {
     const p = analysis.parsedMessage;
@@ -24,8 +87,8 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
 
     const parts = [];
     if (p.timestamp) parts.push(p.timestamp);
-    if (p.spotLocation?.code) parts.push(shortCode(p.spotLocation.code));
-    if (p.routeCodes.length > 1) parts.push(`ri ${shortCode(p.routeCodes[1])}`);
+    if (p.spotLocation?.code) parts.push(berichtCode(p.spotLocation.code));
+    if (p.routeCodes.length > 1) parts.push(`ri ${berichtCode(p.routeCodes[1])}`);
     if (p.carrier) parts.push(p.carrier);
     parts.push(p.locomotive || p.stock || 'tractie onbekend');
 
@@ -41,16 +104,30 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
 
     if (includeEta && analysis.journey?.length > 1) {
         const journey = analysis.journey;
-        const target = (targetCode && journey.find(s => s.code === targetCode && s.code !== journey[0].code))
-            || journey[journey.length - 1];
+        let doelIndex = targetCode ? journey.findIndex((s, i) => i > 0 && s.code === targetCode) : -1;
+        // Zonder (bruikbaar) doelstation: de gemelde richting. Een doorgetrokken
+        // eindpunt is een aanname en hoort niet in het groepsbericht.
+        if (doelIndex < 1 && analysis.doorgetrokkenNaar) {
+            const gemeld = p.routeCodes[p.routeCodes.length - 1];
+            doelIndex = journey.findIndex((s, i) => i > 0 && s.code === gemeld);
+        }
+        if (doelIndex < 1) doelIndex = journey.length - 1;
+        const target = journey[doelIndex];
 
         if (target && target.code !== journey[0].code) {
-            let etaLine = `Verwacht ${shortCode(target.code)} ±${target.time}`;
-            const waitStation = journey.find(s => s.waitTime > 0);
-            if (waitStation) {
-                etaLine += `, na ±${waitStation.waitTime} min wachttijd ${shortCode(waitStation.code)}`;
+            let etaLine = `Verwacht ${berichtCode(target.code)} ±${target.time}`;
+            // Alleen oponthoud vóór of op het doelstation telt voor deze tijd
+            const onderweg = journey.slice(1, doelIndex + 1);
+            for (const s of onderweg) {
+                if (s.waitTime > 0) {
+                    const soort = s.grens ? 'grensoponthoud' : 'wachttijd';
+                    etaLine += `, na ±${s.waitTime} min ${soort} ${berichtCode(s.code)}`;
+                }
+                if (s.kopmaken) etaLine += `, kop maken ${berichtCode(s.code)}`;
             }
-            etaLine += ` (pad via ${SITE})`;
+            etaLine += tijdVolgensPad(target)
+                ? ` (volgens goederenpad, via ${SITE})`
+                : ` (berekend via ${SITE})`;
             message += `\n${etaLine}`;
         }
     }

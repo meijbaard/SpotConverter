@@ -193,6 +193,11 @@
 		"KFHAN",
 		"KFH"
 	],
+	"Zwijndrecht - Kijfhoek (zuid)": [
+		"ZWD",
+		"KFHAZ",
+		"KFH"
+	],
 	"Betuweroute-aanvoer Kijfhoek (zuid)": [
 		"MBTWAN",
 		"BRGRO",
@@ -788,10 +793,14 @@
 	"Venlo - Eindhoven": [
 		"VL",
 		"BR",
+		"GKGF",
 		"HRT",
 		"DN",
+		"HMBH",
 		"HM",
+		"HMH",
 		"HMBV",
+		"TGRA",
 		"EHV"
 	],
 	"Venlo - Roermond": [

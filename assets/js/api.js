@@ -1,5 +1,6 @@
 // api.js
 import { updateState } from './state.js';
+import { normaliseerProfielen } from './paden.js';
 
 // We gebruiken een relatief pad ('.') zodat hij altijd lokaal zoekt 
 // tijdens het ontwikkelen, en later ook correct werkt op GitHub Pages.
@@ -11,6 +12,7 @@ export async function initializeData() {
             loadStations(),
             loadAfstanden(),
             loadGoederenpaden(),
+            loadPaden(),
             loadHeatmap(),
             loadPatterns(),
             loadTrajectories(),
@@ -100,6 +102,15 @@ async function loadGoederenpaden() {
     updateState('pathData', pathData);
 }
 
+async function loadPaden() {
+    try {
+        const data = await fetchJSON(`${BASE_URL}/paden.json`);
+        updateState('pathProfiles', normaliseerProfielen(data));
+    } catch (error) {
+        console.warn("Kon paden.json niet laden; er wordt zonder padprofielen gerekend.", error);
+    }
+}
+
 async function loadHeatmap() {
     const data = await fetchJSON(`${BASE_URL}/heatmap_treinpassages.json`);
     updateState('heatmapData', data);
@@ -167,6 +178,7 @@ async function loadOvergangen() {
         if (Array.isArray(data.verboden)) updateState('bannedTurns', data.verboden);
         if (Array.isArray(data.kopmaken)) updateState('reversalTurns', data.kopmaken);
         if (Array.isArray(data.mijden)) updateState('avoidTrajecten', data.mijden);
+        if (Array.isArray(data.corridors)) updateState('corridors', data.corridors);
     } catch (error) {
         console.warn("Kon overgangen.json niet laden; alle overgangen worden toegestaan.", error);
     }
