@@ -8,7 +8,10 @@ before(() => laadTestData());
 
 function route(msg) {
     const analysis = analyzeTrajectory(parseMessage(msg), null);
-    return analysis.journey ? analysis.journey.map(s => s.code) : null;
+    if (!analysis.journey) return null;
+    const codes = analysis.journey.map(s => s.code);
+    assert.equal(new Set(codes).size, codes.length, `${msg}: geen station dubbel (${codes.join(' ')})`);
+    return codes;
 }
 
 test('enkel traject: Amf richting Maasvlakte via de Gooilijn', () => {

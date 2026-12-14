@@ -8,16 +8,27 @@ Checks:
   - elk trajectstation heeft coördinaten (waarschuwing) en elke
     opeenvolgende afstand is ingevuld (waarschuwing)
   - overige JSON-databestanden zijn geldige JSON
+  - overgangen.json: trajectnamen in 'corridors' en 'mijden' bestaan
+  - extrapolatie.json: trajectnamen in 'alleenOp' (globaal en per regel) bestaan
+  - paden.json: codes liggen in het netwerk, opeenvolgende profielpunten liggen
+    op één traject (fout) en direct naast elkaar (waarschuwing), minuten niet
+    dalend, startminuten 0-59, 'geldig' als JJJJ-MM-DD of null, en de
+    impliciete snelheid volgens afstanden.csv ligt tussen 20 en 130 km/u
+    (waarschuwing)
 
 Gebruik: python3 afstanden_check/valideer_data.py [--strikt]
   --strikt maakt van waarschuwingen fouten (voor CI).
 """
-import csv, json, os, sys
+import csv, datetime, json, os, re, sys
 
 BASIS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BASIS)
 
 fouten, waarschuwingen = [], []
+
+# Grenzen voor de snelheid die een padprofiel impliciet opgeeft (km/u)
+PAD_MIN_KMH, PAD_MAX_KMH = 20, 130
+DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def laad_json(pad):
@@ -27,6 +38,127 @@ def laad_json(pad):
     except Exception as e:
         fouten.append(f"{os.path.basename(pad)}: ongeldige JSON ({e})")
         return None
+
+
+def km_tussen(matrix, a, b):
+    km = matrix.get(a, {}).get(b) or matrix.get(b, {}).get(a) or "0"
+    try:
+        return int(float(km)) if km.strip() else 0
+    except ValueError:
+        return 0
+
+
+def stuk_op_traject(trajecten, a, b):
+    """Kortste stuk van een traject dat a en b verbindt, als rij codes; None
+    als geen enkel traject ze allebei bevat."""
+    beste = None
+    for route in trajecten.values():
+        if a in route and b in route:
+            i, j = route.index(a), route.index(b)
+            stuk = route[min(i, j):max(i, j) + 1]
+            if beste is None or len(stuk) < len(beste):
+                beste = stuk
+    return beste
+
+
+def controleer_paden(trajecten, matrix, netwerk):
+    pad = os.path.join(ROOT, "paden.json")
+    if not os.path.exists(pad):
+        return
+    paden = laad_json(pad)
+    if paden is None:
+        return
+    profielen = paden.get("profielen")
+    if not isinstance(profielen, list):
+        fouten.append("paden.json: 'profielen' ontbreekt of is geen lijst")
+        return
+
+    ids = set()
+    for nr, prof in enumerate(profielen):
+        pid = prof.get("id") or f"#{nr}"
+        tag = f"paden.json [{pid}]"
+        if pid in ids:
+            fouten.append(f"{tag}: dubbel id")
+        ids.add(pid)
+
+        geldig = prof.get("geldig") or {}
+        for sleutel in ("van", "tot"):
+            waarde = geldig.get(sleutel)
+            if waarde is None:
+                continue
+            if not isinstance(waarde, str) or not DATUM.match(waarde):
+                fouten.append(f"{tag}: geldig.{sleutel} '{waarde}' is geen JJJJ-MM-DD")
+                continue
+            try:
+                datetime.date.fromisoformat(waarde)
+            except ValueError:
+                fouten.append(f"{tag}: geldig.{sleutel} '{waarde}' is geen bestaande datum")
+        if isinstance(geldig.get("van"), str) and isinstance(geldig.get("tot"), str) \
+                and geldig["van"] > geldig["tot"]:
+            fouten.append(f"{tag}: geldig.van ligt na geldig.tot")
+
+        interval = prof.get("interval", 60)
+        if not isinstance(interval, int) or interval <= 0 or 60 % interval:
+            fouten.append(f"{tag}: interval {interval} is geen deler van 60")
+        startminuten = prof.get("startminuten") or []
+        if not startminuten:
+            fouten.append(f"{tag}: geen startminuten")
+        for m in startminuten:
+            if not isinstance(m, int) or not 0 <= m <= 59:
+                fouten.append(f"{tag}: startminuut {m} ligt niet tussen 0 en 59")
+
+        # Net als de app (paden.js) hoofdletterongevoelig
+        for code in prof.get("regelpunten") or []:
+            code = str(code).upper()
+            if code not in netwerk:
+                fouten.append(f"{tag}: regelpunt {code} ligt op geen enkel traject")
+
+        punten = prof.get("punten") or []
+        if len(punten) < 2:
+            fouten.append(f"{tag}: minder dan twee punten")
+            continue
+        # [code, minuten] of [code, aankomst, vertrek]
+        rij = []
+        for p in punten:
+            if not isinstance(p, list) or len(p) not in (2, 3) \
+                    or not all(isinstance(x, (int, float)) for x in p[1:]):
+                fouten.append(f"{tag}: ongeldig punt {p}")
+                rij = None
+                break
+            code = str(p[0]).upper()
+            aankomst, vertrek = p[1], p[-1]
+            if code not in netwerk:
+                fouten.append(f"{tag}: {code} ligt op geen enkel traject")
+            if vertrek < aankomst:
+                fouten.append(f"{tag}: {code} vertrekt ({vertrek}) vóór aankomst ({aankomst})")
+            rij.append((code, aankomst, vertrek))
+        if rij is None:
+            continue
+        if len({c for c, _, _ in rij}) != len(rij):
+            fouten.append(f"{tag}: dubbele codes in de punten")
+
+        for (a, _, vertrek_a), (b, aankomst_b, _) in zip(rij, rij[1:]):
+            minuten = aankomst_b - vertrek_a
+            if minuten < 0:
+                fouten.append(f"{tag} {a}-{b}: minuten dalen ({vertrek_a} -> {aankomst_b})")
+                continue
+            stuk = stuk_op_traject(trajecten, a, b)
+            if stuk is None:
+                fouten.append(f"{tag} {a}-{b}: liggen niet samen op één traject")
+                continue
+            if len(stuk) > 2:
+                waarschuwingen.append(f"{tag} {a}-{b}: niet aaneengesloten, ertussen "
+                                      f"{', '.join(stuk[1:-1])}")
+            km = sum(km_tussen(matrix, x, y) for x, y in zip(stuk, stuk[1:]))
+            if km == 0:
+                waarschuwingen.append(f"{tag} {a}-{b}: geen afstand, snelheid niet te controleren")
+            elif minuten == 0:
+                waarschuwingen.append(f"{tag} {a}-{b}: {km} km in 0 minuten")
+            else:
+                kmh = km * 60 / minuten
+                if not PAD_MIN_KMH <= kmh <= PAD_MAX_KMH:
+                    waarschuwingen.append(f"{tag} {a}-{b}: {km} km in {minuten} min = "
+                                          f"{kmh:.0f} km/u (buiten {PAD_MIN_KMH}-{PAD_MAX_KMH})")
 
 
 def main():
@@ -79,6 +211,27 @@ def main():
         for code in drietal:
             if code not in alle_traject_codes:
                 waarschuwingen.append(f"overgangen.json: {code} ligt op geen enkel traject")
+
+    namen = set(trajecten)
+    for i, groep in enumerate(overgangen.get("corridors", [])):
+        for naam in groep:
+            if naam not in namen:
+                fouten.append(f"overgangen.json corridors[{i}]: traject '{naam}' bestaat niet")
+    for naam in overgangen.get("mijden", []):
+        if naam not in namen:
+            fouten.append(f"overgangen.json mijden: traject '{naam}' bestaat niet")
+
+    extrapolatie = laad_json(os.path.join(ROOT, "extrapolatie.json")) or {}
+    alleen_op = [("alleenOp", extrapolatie.get("alleenOp"))]
+    alleen_op.append(("east.alleenOp", (extrapolatie.get("east") or {}).get("alleenOp")))
+    for regel in extrapolatie.get("west", []):
+        alleen_op.append((f"west [{regel.get('label', '?')}].alleenOp", regel.get("alleenOp")))
+    for plek, lijst in alleen_op:
+        for naam in lijst or []:
+            if naam not in namen:
+                fouten.append(f"extrapolatie.json {plek}: traject '{naam}' bestaat niet")
+
+    controleer_paden(trajecten, matrix, alle_traject_codes)
 
     for w in waarschuwingen:
         print(f"WAARSCHUWING: {w}")

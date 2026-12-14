@@ -5,7 +5,7 @@
 //   beschikbaar blijft maar online altijd vers is.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.7.6';
+const VERSION = 'v5.8.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   'assets/js/api.js',
   'assets/js/parser.js',
   'assets/js/routing.js',
+  'assets/js/paden.js',
   'assets/js/message.js',
   'assets/js/radar.js',
   'assets/js/kaart.js',
@@ -71,8 +72,12 @@ self.addEventListener('fetch', event => {
       // no-cache: altijd bij de server valideren zodat data echt vers is
       fetch(request, { cache: 'no-cache' })
         .then(response => {
-          const copy = response.clone();
-          caches.open(DATA_CACHE).then(cache => cache.put(request, copy));
+          // Alleen goede antwoorden bewaren: een 404 of 500 zou anders de
+          // werkende offline-kopie overschrijven.
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(DATA_CACHE).then(cache => cache.put(request, copy));
+          }
           return response;
         })
         .catch(() => caches.match(request))

@@ -8,3 +8,7 @@ graphify-out/
 # Chatmining: de WhatsApp-export en afgeleide output blijven lokaal (privacy)
 _chat*.txt
 chatmining/out/
+
+# Python-bijvangst
+__pycache__/
+*.pyc

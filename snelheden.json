@@ -1,5 +1,5 @@
 {
-  "_comment": "Rekensnelheid per traject in km/u voor baanvakken zonder padprofiel (paden.json). 'Bentheimroute' is geijkt op treinen die later dezelfde dag met hetzelfde locnummer opnieuw gemeld zijn (chatmining/backtest.mjs): doorrijdende goederentreinen halen daar ongeveer 70 km/u; het eerdere getal van 50-60 km/u was het gemiddelde inclusief wachten. 'standaard' geldt voor trajecten die hier niet staan. 'grensoponthoud' is de vaste wachttijd in minuten bij passage van een grensstation.",
+  "_comment": "Rekensnelheid per traject in km/u voor baanvakken zonder padprofiel (paden.json). 'Bentheimroute' is geijkt op treinen die later dezelfde dag met hetzelfde locnummer opnieuw gemeld zijn (chatmining/backtest.mjs): doorrijdende goederentreinen halen daar ongeveer 70 km/u; het eerdere getal van 50-60 km/u was het gemiddelde inclusief wachten. 'Venlo - Eindhoven' geldt alleen in de tegenrichting (Eindhoven -> Venlo): de heenrichting rekent met het padprofiel uit paden.json (52 km in 38 min, ongeveer 82 km/u). 'standaard' geldt voor trajecten die hier niet staan. 'grensoponthoud' is de vaste wachttijd in minuten bij passage van een grensstation.",
   "standaard": 75,
   "trajecten": {
     "Bentheimroute": 70,
@@ -8,7 +8,8 @@
     "Gooilijn-Rotterdam Haven (Havens in passeervolgorde)": 70,
     "Gooilijn-Kijfhoek (noord)": 70,
     "Spoorwegmuseum-route (Amersfoort)": 40,
-    "Spoorwegmuseum-route (Utrecht)": 40
+    "Spoorwegmuseum-route (Utrecht)": 40,
+    "Venlo - Eindhoven": 82
   },
   "grensoponthoud": {
     "BH": 15

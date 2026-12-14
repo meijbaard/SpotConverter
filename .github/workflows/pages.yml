@@ -15,13 +15,39 @@
 # Pages-artefact; de job 'image' doet zijn eigen checkout.
 #
 # Na de overstap kunnen de jobs 'build' en 'deploy' weg, samen met het
-# CNAME-bestand, .nojekyll en Pages in de repo-instellingen. Haal dan ook
-# `needs: build` uit de job 'image', want die job blijft als enige over.
+# CNAME-bestand, .nojekyll en Pages in de repo-instellingen. Zet dan in de job
+# 'image' `needs: tests` en de `if:` van 'build' in plaats van `needs: [tests, build]`,
+# want die job blijft als enige publicatie over.
 # Zolang alles blijft staan, is terugvallen op Pages één DNS-wijziging.
+#
+# Datacommits van de workflows 'Werkzaamheden verversen' en 'Spoorkaart
+# verversen' gaan met GITHUB_TOKEN, en zo'n push start bewust géén nieuwe
+# workflow (GitHub voorkomt daarmee lussen). Zonder de workflow_run-trigger
+# hieronder kwam ververste data dus pas bij de volgende handmatige commit
+# online (issue #14). Die trigger start alleen na een geslaagde run op main;
+# de job 'tests' haalt dan de nieuwste main op en slaat de publicatie over als
+# de datarun niets heeft gecommit.
+#
+# Alles hangt aan 'tests': falen de testsuite of de datavalidatie, dan wordt
+# er niets gepubliceerd. 'build' en 'image' checken precies de commit uit die
+# 'tests' heeft getest (output 'sha'), niet opnieuw 'main': anders kan er
+# tussen de jobs een ongeteste commit insluipen, en kunnen Pages en het image
+# op verschillende commits uitkomen.
+#
+# Concurrency staat per publicatiejob, niet op workflowniveau. Een datarun
+# zonder wijzigingen (elk uur zolang NS_API_KEY ontbreekt) mocht anders een
+# lopende deploy van een verse push afbreken en zelf niets publiceren — dan
+# kwam die push nooit online. Nu komt alleen een run die echt publiceert in de
+# wachtrij, en wordt een lopende publicatie niet afgebroken maar afgewacht.
 name: Deploy SpotConverter
 
 on:
   push:
+    branches: [ main ]
+  workflow_run:
+    # Moeten exact gelijk zijn aan de 'name:' van die workflows.
+    workflows: [ "Werkzaamheden verversen", "Spoorkaart verversen" ]
+    types: [ completed ]
     branches: [ main ]
   workflow_dispatch:   # ← hiermee kun je 'm handmatig starten
 
@@ -31,17 +57,57 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: "pages"
-  cancel-in-progress: true
-
 jobs:
+  # --- poortwachter: tests en datavalidatie ----------------------------------
+  tests:
+    # Na een datarun alleen als die geslaagd is; bij push en handmatig altijd.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      publiceren: ${{ steps.nieuw.outputs.publiceren }}
+      sha: ${{ steps.nieuw.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Bij workflow_run staat de checkout standaard op de commit waarop de
+          # datarun begon, dus vóór de datacommit. 'main' pakt de nieuwste stand.
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || '' }}
+
+      - name: Is er na de datarun iets nieuws op main?
+        id: nieuw
+        # Een datarun zonder wijzigingen is ook 'success'; dan staat main nog
+        # op de commit waarop die run begon en valt er niets te publiceren.
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_run" ] \
+             && [ "$(git rev-parse HEAD)" = "${{ github.event.workflow_run.head_sha }}" ]; then
+            echo "::notice::Geen nieuwe commit op main sinds de datarun; publicatie overgeslagen."
+            echo "publiceren=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publiceren=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testsuite
+        run: npm test
+      - name: Datavalidatie
+        run: python3 afstanden_check/valideer_data.py --strikt
+
   build:
+    needs: tests
+    if: needs.tests.outputs.publiceren == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Precies de commit die 'tests' heeft getest
+          ref: ${{ needs.tests.outputs.sha }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./
@@ -50,6 +116,11 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    # Eén Pages-deploy tegelijk; een nieuwere wacht, een lopende wordt niet
+    # afgebroken (van wachtende runs blijft alleen de nieuwste over)
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
@@ -62,14 +133,20 @@ jobs:
 
   # --- publicatiedoel 2: image voor de homeserver ---------------------------
   image:
-    needs: build
+    needs: [tests, build]
     runs-on: ubuntu-latest
+    concurrency:
+      group: image
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Dezelfde commit als 'tests' en 'build', niet opnieuw 'main'
+          ref: ${{ needs.tests.outputs.sha }}
 
       - name: Nginx-configuratie controleren
         # Native op de runner, dus zonder emulatie. Vangt een tikfout in

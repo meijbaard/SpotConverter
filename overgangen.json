@@ -1,8 +1,9 @@
 {
-	"uitleg": "verboden: een route mag deze drie stations niet in deze volgorde (of omgekeerd) passeren — voor verbindingsbogen die vervallen zijn of nog niet in gebruik. [MBTWAZ, MBTWAN, BRGRO] is de zuidwestboog bij Meteren (Den Bosch <-> Betuweroute richting Kijfhoek): in aanbouw, regel vervalt bij ingebruikname. kopmaken: deze doorgang kan wel, maar de trein moet op het middelste station kopmaken; de tijdlijn toont dit en rekent extra tijd. mijden: trajectnamen die doorgaand verkeer vermijdt (diesel-/regionaallijnen zonder goederenpad) — spots op de lijn zelf blijven gewoon werken. corridors: groepen trajecten die samen één doorgaande goederencorridor vormen; een route over twee trajecten uit dezelfde groep krijgt voorrang op het kortste pad door het netwerk. Alle andere reizen nemen het kortste pad.",
+	"uitleg": "verboden: een route mag deze drie stations niet in deze volgorde (of omgekeerd) passeren — voor verbindingsbogen die vervallen zijn of nog niet in gebruik. [MBTWAZ, MBTWAN, BRGRO] is de zuidwestboog bij Meteren (Den Bosch <-> Betuweroute richting Kijfhoek): in aanbouw, regel vervalt bij ingebruikname. [BRPPD, KFHAZ, ZWD]: de Betuweroute en de lijn uit Zwijndrecht komen allebei op de zuidkant van Kijfhoek binnen; doorrijden van de een naar de ander zonder het emplacement is geen route. kopmaken: deze doorgang kan wel, maar de trein moet op het middelste station kopmaken; de tijdlijn toont dit en rekent extra tijd. mijden: trajectnamen die doorgaand verkeer vermijdt (diesel-/regionaallijnen zonder goederenpad) — spots op de lijn zelf blijven gewoon werken. corridors: groepen trajecten die samen één doorgaande goederencorridor vormen; een route over twee trajecten uit dezelfde groep krijgt voorrang op het kortste pad door het netwerk. Alle andere reizen nemen het kortste pad.",
 	"verboden": [
 		["BLOA", "UTO", "HOR"],
-		["MBTWAZ", "MBTWAN", "BRGRO"]
+		["MBTWAZ", "MBTWAN", "BRGRO"],
+		["BRPPD", "KFHAZ", "ZWD"]
 	],
 	"kopmaken": [
 		["UTM", "BLOA", "UTO"]

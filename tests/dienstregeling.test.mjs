@@ -79,3 +79,25 @@ test('pdf: lange route wordt over meerdere pagina\'s verdeeld', () => {
     assert.ok(paginas >= 1);
     assert.equal((inhoud.match(/\/Type \/Page[^s]/g) || []).length, paginas);
 });
+
+test('doorkomststaat: kopregel noemt het pad als de reis op een profiel ligt', () => {
+    const analysis = analyzeTrajectory(parseMessage('13:10 Vl ri Ehv'), { nu: new Date(2027, 2, 10, 13, 30) });
+    const staat = buildDienstregeling(analysis, new Date(2027, 2, 10));
+    assert.equal(staat.padRegel, 'PAD         : Venlo → Eindhoven, pad .08 +2');
+    assert.match(dienstregelingTekst(staat), /^PAD {9}: Venlo → Eindhoven, pad \.08 \+2$/m);
+    // Ook in de PDF, met de pijl als "->" (Courier/WinAnsi kent geen →)
+    const pdf = Buffer.from(dienstregelingPdf(staat)).toString('latin1');
+    assert.ok(pdf.includes('(PAD         : Venlo -> Eindhoven, pad .08 +2) Tj'), 'padregel in de PDF');
+});
+
+test('doorkomststaat: zonder profiel geen padregel', () => {
+    const { staat } = staatVan('13:07 Bh ri Asd RFO 193 150 met keteltrein');
+    assert.equal(staat.padRegel, null);
+    assert.doesNotMatch(dienstregelingTekst(staat), /^PAD/m);
+});
+
+test('doorkomststaat: verouderd profiel wordt zo genoemd', () => {
+    const analysis = analyzeTrajectory(parseMessage('13:10 Vl ri Ehv'), { nu: new Date(2029, 0, 10, 13, 30) });
+    const staat = buildDienstregeling(analysis, new Date(2029, 0, 10), { targetCode: 'HMH' });
+    assert.match(staat.padRegel, /pad \.08 \+2 \(mogelijk verouderd\)$/);
+});

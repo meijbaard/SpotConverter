@@ -11,6 +11,7 @@
   "west": [
     { "label": "UC Onnen (DBC keteltrein)",        "anyOf": ["onnen"],                                                  "dest": "HRN", "via": ["ZL"] },
     { "label": "Praag-shuttle (Metrans)",          "anyOf": ["praag", "praha", "melnik", "mělník"],                     "dest": "RWHV" },
+    { "label": "Volvo autotrein naar Roosendaal",  "anyOf": ["volvo"],                                          "dest": "RSD", "via": ["UT"] },
     { "label": "Pon autotrein",                    "anyOf": ["pon", "auto"],                                            "dest": "AMF" },
     { "label": "CD Cargo staal naar Westhaven",    "allOf": [["staal"], ["cd cargo", "cd-cargo"]],                      "dest": "AWH" },
     { "label": "Schroot / CD Cargo",               "anyOf": ["schroot", "cd-cargo"],                                    "dest": "AWH" },
@@ -21,7 +22,9 @@
     { "label": "Tilburg shuttles",                 "anyOf": ["rzepin", "chengdu", "nanjing", "tilburg"],                "dest": "TB" },
     { "label": "Sloehaven (kolen/erts/Nosta)",     "anyOf": ["kolen", "erts", "ijzererts", "nosta", "nostra", "sloe"],  "dest": "SLOE", "via": ["TB"] },
     { "label": "Europoort shuttles",               "anyOf": ["lovosice", "poznań", "poznan"],                           "dest": "ERP" },
-    { "label": "Maasvlakte shuttles",              "anyOf": ["magdeburg", "pcc"],                                       "dest": "MVT" },
-    { "label": "Overige vloeistoffen/containers",  "anyOf": ["zonnebloem", "biodiesel", "lotos", "brwinów", "brwinow", "brinow"], "cargoAnyOf": ["container", "trailer"], "dest": "KFH" }
+    { "label": "PCC shuttle naar Pernis",          "anyOf": ["pcc"],                                                    "dest": "PS" },
+    { "label": "Brwinów shuttle naar Botlek",      "anyOf": ["brwinów", "brwinow", "brinow"],                           "dest": "BOT" },
+    { "label": "Maasvlakte shuttles",              "anyOf": ["magdeburg"],                                              "dest": "MVT" },
+    { "label": "Overige vloeistoffen/containers",  "anyOf": ["zonnebloem", "biodiesel", "lotos"], "cargoAnyOf": ["container", "trailer"], "dest": "KFH" }
   ]
 }

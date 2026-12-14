@@ -2,6 +2,8 @@ name: Spoorkaart verversen
 
 # Haalt de spoorgeometrie op uit de NS Spoorkaart-API (verandert zelden;
 # maandelijks is ruim voldoende) en commit spoorkaart.json bij wijziging.
+# De deploy (pages.yml) start daarna via workflow_run op de naam hieronder;
+# hernoem je deze workflow, pas dan ook pages.yml aan.
 # Vereist het repo-secret NS_API_KEY met een abonnement op "Spoorkaart-API".
 
 on:

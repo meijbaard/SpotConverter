@@ -92,42 +92,79 @@ function heeftVerbodenOvergang(stations, verboden) {
     return false;
 }
 
-/** Dijkstra: kortste pad (in km) tussen twee stationscodes, of null. */
+/**
+ * Kortste pad (in km) tussen twee stationscodes, of null.
+ *
+ * Zoekt over baanvakken (vorige en huidige code) in plaats van over stations,
+ * zodat een verboden doorrijverbinding een station niet voor de hele zoektocht
+ * afsluit: KFHAZ is vanaf Zwijndrecht niet door te rijden naar de
+ * Betuweroute, maar vanaf het emplacement (KFH) wel. Elk deelpad doet geen
+ * station twee keer aan; per baanvak worden de PAD_LABELS kortste deelpaden
+ * bewaard, zodat een lus-vrij alternatief overblijft als het kortste deelpad
+ * verderop alleen met een lus (keren bij Utrecht) verder zou kunnen.
+ */
+const PAD_LABELS = 4;
+
 function shortestPath(adj, from, to) {
     if (from === to) return [from];
+    if (!adj.has(from) || !adj.has(to)) return null;
     const verboden = verbodenSet();
-    const dist = new Map([[from, 0]]);
-    const prev = new Map();
-    const todo = new Set([from]);
-    const done = new Set();
 
-    while (todo.size) {
-        let current = null, best = Infinity;
-        for (const node of todo) {
-            const d = dist.get(node);
-            if (d < best) { best = d; current = node; }
+    // label: { station, km, vorig } — vorig is het label ervoor (deelpad)
+    const heap = [{ station: from, km: 0, vorig: null }];
+    const push = label => {
+        heap.push(label);
+        for (let i = heap.length - 1; i > 0;) {
+            const ouder = (i - 1) >> 1;
+            if (heap[ouder].km <= heap[i].km) break;
+            [heap[ouder], heap[i]] = [heap[i], heap[ouder]];
+            i = ouder;
         }
-        todo.delete(current);
-        if (current === to) break;
-        done.add(current);
-
-        for (const [buur, w] of adj.get(current) || []) {
-            if (done.has(buur)) continue;
-            const vorige = prev.get(current);
-            if (vorige && verboden.has(`${vorige}|${current}|${buur}`)) continue;
-            const d = dist.get(current) + w;
-            if (d < (dist.get(buur) ?? Infinity)) {
-                dist.set(buur, d);
-                prev.set(buur, current);
-                todo.add(buur);
+    };
+    const pop = () => {
+        const top = heap[0];
+        const laatste = heap.pop();
+        if (heap.length) {
+            heap[0] = laatste;
+            for (let i = 0; ;) {
+                const l = 2 * i + 1, r = l + 1;
+                let k = i;
+                if (l < heap.length && heap[l].km < heap[k].km) k = l;
+                if (r < heap.length && heap[r].km < heap[k].km) k = r;
+                if (k === i) break;
+                [heap[k], heap[i]] = [heap[i], heap[k]];
+                i = k;
             }
         }
-    }
+        return top;
+    };
+    const opPad = (label, code) => {
+        for (let l = label; l; l = l.vorig) if (l.station === code) return true;
+        return false;
+    };
 
-    if (!prev.has(to)) return null;
-    const pad = [to];
-    while (pad[0] !== from) pad.unshift(prev.get(pad[0]));
-    return pad;
+    const afgehandeld = new Map(); // "vorige|station" -> aantal afgehandelde deelpaden
+    while (heap.length) {
+        const label = pop();
+        if (label.station === to) {
+            const pad = [];
+            for (let l = label; l; l = l.vorig) pad.unshift(l.station);
+            return pad;
+        }
+        const vorige = label.vorig?.station ?? '';
+        const sleutel = `${vorige}|${label.station}`;
+        const aantal = afgehandeld.get(sleutel) || 0;
+        if (aantal >= PAD_LABELS) continue;
+        afgehandeld.set(sleutel, aantal + 1);
+
+        for (const [buur, w] of adj.get(label.station) || []) {
+            if (vorige && verboden.has(`${vorige}|${label.station}|${buur}`)) continue;
+            if ((afgehandeld.get(`${label.station}|${buur}`) || 0) >= PAD_LABELS) continue;
+            if (opPad(label, buur)) continue;
+            push({ station: buur, km: label.km + w, vorig: label });
+        }
+    }
+    return null;
 }
 
 /**
@@ -351,6 +388,10 @@ function netwerkKm(adj, a, b) {
  * Resultaat: lijst kandidaten, elk een rij extra codes; de eerste die een
  * route zonder lus oplevert wordt gebruikt.
  */
+// Een route via de via-punten van een extrapolatieregel mag hooguit zoveel
+// langer zijn dan het kortste pad naar de bestemming
+const VIA_OMWEG_FACTOR = 1.3;
+
 function extrapolatieKandidaten(parsedData, basis, adj) {
     const regels = getState().extrapolationRules;
     const stations = basis.stations;
@@ -380,10 +421,20 @@ function extrapolatieKandidaten(parsedData, basis, adj) {
     if (!regel || !regel.dest || stations.includes(regel.dest)) return [];
     if (soort === 'lading' && !opCorridor(regel.alleenOp ?? regels.alleenOp)) return [];
 
-    // Via-punten waar de trein al langs is tellen niet meer mee
+    // Via-punten waar de trein al langs is tellen niet meer mee, en ook niet
+    // als ze een flinke omweg zijn: de via-punten zeggen hoe de trein vanuit
+    // het oosten rijdt (Volvo via Utrecht), niet dat een trein die al ten
+    // zuiden of westen ervan rijdt terug moet (Tb ri ... volvo: direct naar Rsd)
     const via = (regel.via || []).filter(code => !stations.includes(code));
     const kandidaten = [];
-    if (via.length) kandidaten.push([...via, regel.dest]);
+    if (via.length) {
+        const punten = [laatste, ...via, regel.dest];
+        let viaKm = 0;
+        for (let i = 0; i < punten.length - 1; i++) viaKm += netwerkKm(adj, punten[i], punten[i + 1]);
+        if (viaKm <= netwerkKm(adj, laatste, regel.dest) * VIA_OMWEG_FACTOR) {
+            kandidaten.push([...via, regel.dest]);
+        }
+    }
     kandidaten.push([regel.dest]);
     return kandidaten;
 }
@@ -477,9 +528,14 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         for (const codes of pogingen) {
             const poging = findFullTrajectory(codes, routeOpties);
             if (poging && !heeftDubbel(poging.stations)) {
+                // Alleen melden als een via-punt echt niet meer op de route
+                // ligt; vaak loopt de lus-vrije route er gewoon nog langs
+                // (Zwd ri Kfh ri Gdm: via de noordkant door het emplacement)
+                if (routeCodes.some(code => !poging.stations.includes(code))) {
+                    opmerkingen.push('via-punt-vervallen');
+                }
                 routeCodes = codes;
                 trajectoryInfo = poging;
-                opmerkingen.push('via-punt-vervallen');
                 break;
             }
         }
@@ -526,6 +582,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     const opMinuut = ms => new Date(Math.round(ms / MINUUT) * MINUUT);
 
     let journey = [];
+    const exactMs = [];   // getoonde tijd per station, nog niet afgerond
     let vertrekMs = startDate.getTime();
     let totaalKm = 0;
 
@@ -541,13 +598,20 @@ export function analyzeTrajectory(parsedData, opties = {}) {
             if (segment) {
                 const hier = segment.minuten.get(i);
                 aankomstMs += (hier.aankomst - segment.minuten.get(i - 1).vertrek) * MINUUT;
-                // Geplande stop in het profiel ([code, aankomst, vertrek])
-                if (i < journeyStations.length - 1) wachtMinuten += hier.vertrek - hier.aankomst;
             } else {
                 const snelheid = snelheidVoorTraject(edgeTraject.get(`${vorige}|${stationCode}`));
                 aankomstMs += (distance ? (distance / snelheid) * 60 : 5) * MINUUT;
             }
             totaalKm += distance;
+
+            // Geplande stop in het profiel ([code, aankomst, vertrek]), ook op
+            // het eerste profielpunt als de trein van buiten het profiel komt.
+            // Op het spotstation en het eindpunt van de reis telt hij niet.
+            const inProfiel = segment || segmentVanStation(i);
+            if (inProfiel && i < journeyStations.length - 1) {
+                const hier = inProfiel.minuten.get(i);
+                wachtMinuten += hier.vertrek - hier.aankomst;
+            }
         }
 
         const doorgaand = i > 0 && i < journeyStations.length - 1;
@@ -559,7 +623,8 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         const grensMinuten = doorgaand ? (grensoponthoud[stationCode] || 0) : 0;
         wachtMinuten += grensMinuten;
 
-        const tijd = opMinuut(aankomstMs + wachtMinuten * MINUUT);
+        exactMs.push(aankomstMs + wachtMinuten * MINUUT);
+        const tijd = opMinuut(exactMs[i]);
         journey.push({
             code: stationCode,
             name: getStationByCode(stationCode)?.name_long || stationCode,
@@ -569,7 +634,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
             grens: grensMinuten > 0,
             kopmaken: maaktKop,
             viaPad: false, // true als de tijd op een goederenpad valt
-            pad: null      // { id, naam, start, afwijking, opSlot, bron, verouderd } binnen een profiel
+            pad: null      // { id, naam, bron, start, afwijking, opSlot, verouderd, tussenpunt } binnen een profiel
         });
 
         vertrekMs = aankomstMs + wachtMinuten * MINUUT + (maaktKop ? KOPMAAK_MINUTEN * MINUUT : 0);
@@ -578,51 +643,50 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     const schuifOp = (vanaf, minuten) => {
         journey[vanaf].waitTime += minuten;
         for (let i = vanaf; i < journey.length; i++) {
+            exactMs[i] += minuten * MINUUT;
             journey[i].finalTime = new Date(journey[i].finalTime.getTime() + minuten * MINUUT);
         }
     };
 
-    // --- Padprofielen: op welk pad rijdt de trein, en hoeveel wijkt hij af ---
-    // De startminuut van het pad is de tijd op dit station min de profieltijd.
-    // Op een regelpunt wacht een trein die buiten het venster rijdt op het
-    // volgende pad; elders rijdt hij met dezelfde afwijking door.
-    for (const segment of segmenten) {
-        const { profiel } = segment;
-        const startMinuut = i => {
-            const t = journey[i].finalTime;
-            const profielTijd = i < segment.tot ? segment.minuten.get(i).vertrek : segment.minuten.get(i).aankomst;
-            return t.getHours() * 60 + t.getMinutes() - profielTijd;
-        };
-        for (let i = segment.van; i < segment.tot; i++) {
-            if (i === 0 || !profiel.regelpunten.has(journey[i].code)) continue;
-            if (dichtstbijzijndPad(profiel, startMinuut(i)).opSlot) continue;
-            const wacht = wachtTotVolgendPad(profiel, startMinuut(i));
-            if (wacht > 0) schuifOp(i, wacht);
-        }
-        const verouderd = isVerouderd(profiel, startDate);
-        for (let i = segment.van; i <= segment.tot; i++) {
-            const pad = dichtstbijzijndPad(profiel, startMinuut(i));
-            journey[i].pad = {
-                id: profiel.id, naam: profiel.naam, bron: profiel.bron,
-                start: pad.start, afwijking: pad.afwijking, opSlot: pad.opSlot,
-                verouderd, tussenpunt: !segment.profielPunt.has(i)
-            };
-            journey[i].viaPad = pad.opSlot;
-        }
-    }
+    // Startminuut van het pad volgens station i: de (exacte) getoonde tijd min
+    // de profieltijd die daarbij hoort. Getoond wordt het vertrek, behalve op
+    // het eindpunt van de reis (aankomst). Afgerond op duizendsten, zodat
+    // rekenruis tussen stations van één stuk geen ander pad oplevert.
+    const startMinuut = (segment, i) => {
+        const t = new Date(exactMs[i]);
+        const p = segment.minuten.get(i);
+        const profielTijd = i === journey.length - 1 ? p.aankomst : p.vertrek;
+        const minuut = t.getHours() * 60 + t.getMinutes() + t.getSeconds() / 60 + t.getMilliseconds() / MINUUT;
+        return Math.round((minuut - profielTijd) * 1000) / 1000;
+    };
 
-    // --- Padminuten uit goederenpaden.csv (Bentheimroute en Gooilijn) ---
-    // Voor stations buiten een profiel. Het pad wordt gepakt op de
-    // regelstations — Amersfoort westwaarts als de trein daarna de Gooilijn op
-    // gaat, Stroe oostwaarts. Valt de berekende tijd daar buiten de marge, dan
-    // wacht de trein er tot de volgende padminuut. De uitlijning is bewust
-    // onafhankelijk van het gekozen doelstation.
+    // --- Wachten op regelpunten, in rijvolgorde ---
+    // Padprofielen: op een regelpunt wacht een trein die buiten het venster
+    // rijdt op het volgende pad; elders rijdt hij met dezelfde afwijking door.
+    // Padminuten uit goederenpaden.csv (Bentheimroute en Gooilijn), voor
+    // stations buiten een profiel: het pad wordt gepakt op de regelstations —
+    // Amersfoort westwaarts als de trein daarna de Gooilijn op gaat, Stroe
+    // oostwaarts. Valt de berekende tijd daar buiten de marge, dan wacht de
+    // trein er tot de volgende padminuut. De uitlijning is bewust
+    // onafhankelijk van het gekozen doelstation. Alles in één doorgang, zodat
+    // een wachttijd vooraan in de reis meetelt bij een regelpunt verderop.
     const PAD_MARGE = 7; // minuten "achterop" die nog als hetzelfde pad tellen
     const REGELSTATIONS = { AMF: 'WEST', STO: 'OOST' };
     const richtingen = journeyStations.map((_, i) => csvRichting(journeyStations, i));
 
     for (let idx = 1; idx < journey.length - 1; idx++) {
         const code = journey[idx].code;
+
+        const segment = segmenten.find(seg => seg.van <= idx && idx < seg.tot);
+        if (segment) {
+            const { profiel } = segment;
+            if (!profiel.regelpunten.has(code)) continue;
+            if (dichtstbijzijndPad(profiel, startMinuut(segment, idx)).opSlot) continue;
+            const wacht = wachtTotVolgendPad(profiel, startMinuut(segment, idx));
+            if (wacht > 0) schuifOp(idx, wacht);
+            continue;
+        }
+
         const richting = REGELSTATIONS[code];
         if (!richting || segmentVanStation(idx)) continue;
         // De trein moet de corridor ná het regelstation ook echt volgen
@@ -636,8 +700,26 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         schuifOp(idx, naarVoren);
     }
 
-    // ✓ pad voor elk station waarvan de (verschoven) tijd op een padminuut
-    // valt, binnen dezelfde marge
+    // --- Padprofielen: op welk pad rijdt de trein, en hoeveel wijkt hij af ---
+    for (const segment of segmenten) {
+        const { profiel } = segment;
+        // Geldigheid volgens de dag waarop de trein het profiel in rijdt, niet
+        // de spotdag: een spot van 23:40 kan na middernacht in een nieuwe
+        // dienstregeling op het pad komen
+        const verouderd = isVerouderd(profiel, new Date(exactMs[segment.van]));
+        for (let i = segment.van; i <= segment.tot; i++) {
+            const pad = dichtstbijzijndPad(profiel, startMinuut(segment, i));
+            journey[i].pad = {
+                id: profiel.id, naam: profiel.naam, bron: profiel.bron,
+                start: pad.start, afwijking: pad.afwijking, opSlot: pad.opSlot,
+                verouderd, tussenpunt: !segment.profielPunt.has(i)
+            };
+            journey[i].viaPad = pad.opSlot;
+        }
+    }
+
+    // ✓ pad voor elk station buiten een profiel waarvan de (verschoven) tijd
+    // op een padminuut uit goederenpaden.csv valt, binnen dezelfde marge
     journey.forEach((station, i) => {
         if (segmentVanStation(i) || !richtingen[i]) return;
         const pathInfo = pathData[station.code]?.[richtingen[i]];

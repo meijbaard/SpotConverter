@@ -21,9 +21,14 @@ const GEDIMD = '0.482 0.525 0.494';
 
 const n2 = x => (Math.round(x * 100) / 100).toString();
 
+// Tekens buiten latin-1 die in de staat voorkomen (profielnaam "Venlo →
+// Eindhoven", gedachtestreepjes), vervangen door een leesbaar equivalent
+const VERVANGINGEN = { '→': '->', '←': '<-', '–': '-', '—': '-', '‘': "'", '’': "'", '“': '"', '”': '"', '…': '...' };
+
 /** Tekst veilig maken voor een PDF-string: escapes en WinAnsi (latin-1). */
-function pdfTekst(str) {
+export function pdfTekst(str) {
     return String(str)
+        .replace(/[→←–—‘’“”…]/g, ch => VERVANGINGEN[ch])
         .split('')
         .map(ch => (ch.charCodeAt(0) > 255 ? '?' : ch))
         .join('')
@@ -138,6 +143,7 @@ export function dienstregelingPdf(staat) {
         { t: staat.overzichtRegel },
         { t: staat.materieelRegel },
         { t: staat.snelheidRegel },
+        ...(staat.padRegel ? [{ t: staat.padRegel }] : []),
         { t: '' },
         ...dienstregelingRijRegels(staat).map(t => ({ t })),
         { t: '' },

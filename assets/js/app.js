@@ -215,25 +215,7 @@ function searchStations() {
     UI.renderSearchResults(results, true);
 }
 
-// Aankondiging van de nieuwe versie: wie hem wegklikt, ziet hem op dit
-// apparaat niet terug. Staat los van het laden van de data.
-const AANKONDIGING_SLEUTEL = 'aankondiging-gesloten-v1';
-
-function setupAankondiging() {
-    const blok = document.getElementById('aankondiging');
-    const knop = document.getElementById('aankondiging-sluit');
-    if (!blok || !knop) return;
-    try {
-        if (localStorage.getItem(AANKONDIGING_SLEUTEL)) blok.hidden = true;
-    } catch { /* geen opslag beschikbaar: blijft gewoon zichtbaar */ }
-    knop.addEventListener('click', () => {
-        blok.hidden = true;
-        try { localStorage.setItem(AANKONDIGING_SLEUTEL, '1'); } catch { /* niet erg */ }
-    });
-}
-
 // Initieer de applicatie zodra de pagina is geladen
 document.addEventListener('DOMContentLoaded', () => {
-    setupAankondiging();
     initApp();
 });

@@ -16,4 +16,4 @@ jobs:
       - name: Testsuite (parser & routering)
         run: npm test
       - name: Datavalidatie
-        run: python3 afstanden_check/valideer_data.py
+        run: python3 afstanden_check/valideer_data.py --strikt

@@ -5,6 +5,7 @@
 
 import { KOPMAAK_MINUTEN, REKEN_SNELHEID_KMU } from './routing.js';
 import { shortCode } from './message.js';
+import { padLabel } from './paden.js';
 
 const HHMM = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
@@ -30,10 +31,33 @@ export function materieelTekst(p) {
 }
 
 /**
- * Bouwt de doorkomststaat: kopregels plus rijen { code, naam, type, tijd }.
- * Geeft null terug als er geen berekende reis is.
+ * Het pad waar de staat naar verwijst: dat van het doelstation als dat in een
+ * padprofiel ligt, anders het eerste profielpad op de reis (bij voorkeur een
+ * waar de trein binnen het venster rijdt). Null als de reis geen profiel raakt.
  */
-export function buildDienstregeling(analysis, datum = new Date()) {
+export function padVanReis(journey, targetCode = null) {
+    if (!journey) return null;
+    const doel = targetCode ? journey.find((s, i) => i > 0 && s.code === targetCode) : null;
+    if (doel?.pad) return doel.pad;
+    const metPad = journey.filter(s => s.pad);
+    return (metPad.find(s => s.pad.opSlot) || metPad[0])?.pad || null;
+}
+
+/** Kopregel met het pad: "Venlo → Eindhoven, pad .08 +2". */
+export function padTekst(pad) {
+    if (!pad) return '';
+    let tekst = `${pad.naam}, ${padLabel(pad)}`;
+    if (pad.verouderd) tekst += ' (mogelijk verouderd)';
+    else if (pad.bron === 'afgeleid') tekst += ' (afgeleid)';
+    return tekst;
+}
+
+/**
+ * Bouwt de doorkomststaat: kopregels plus rijen { code, naam, type, tijd }.
+ * Geeft null terug als er geen berekende reis is. Met `targetCode` noemt de
+ * padregel bij voorkeur het pad van dat station.
+ */
+export function buildDienstregeling(analysis, datum = new Date(), { targetCode = null } = {}) {
     const journey = analysis.journey;
     if (!journey || journey.length < 2) return null;
 
@@ -69,12 +93,14 @@ export function buildDienstregeling(analysis, datum = new Date()) {
 
     const eerste = rijen[0];
     const eind = rijen[rijen.length - 1];
+    const pad = padVanReis(journey, targetCode);
 
     return {
         datumRegel: `DATUM: ${datumTekst(datum)}`,
         overzichtRegel: `(${eerste.code} V ${eerste.tijd} - ${eind.code} A ${eind.tijd})`,
         materieelRegel: `MATERIEEL   : ${materieelTekst(analysis.parsedMessage)}`,
         snelheidRegel: `RIJSNELHEID : ±${analysis.avgSpeedKmu || REKEN_SNELHEID_KMU} km/u (verwacht)`,
+        padRegel: pad ? `PAD         : ${padTekst(pad)}` : null,
         legendaRegel: 'V = vertrek · D = doorkomst · A = aankomst',
         bronRegel: 'Berekend door SpotConverter · spotconverter.markeijbaard.nl',
         rijen,
@@ -99,6 +125,7 @@ export function dienstregelingTekst(staat) {
         staat.overzichtRegel,
         staat.materieelRegel,
         staat.snelheidRegel,
+        ...(staat.padRegel ? [staat.padRegel] : []),
         '',
         ...dienstregelingRijRegels(staat),
         '',

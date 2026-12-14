@@ -56,13 +56,23 @@ const BAANVAKGROEPEN = [['Duitsland', 'BH'], ['Twente', 'HON'], ['IJssel-Veluwe'
 // --- Inlezen -----------------------------------------------------------------
 
 // [29-08-2026, 11:55:35] Afzender: tekst — seconden optioneel; de tekst kan
-// leeg zijn als het bericht op de volgende regel begint
-const KOP_RE = /^\[(\d{1,2})-(\d{1,2})-(\d{2,4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?\] [^:]+:\s?(.*)$/;
+// leeg zijn als het bericht op de volgende regel begint. De afzender loopt tot
+// de eerste dubbele punt met een spatie (of U+200E/U+200F, of het regeleinde)
+// erachter, zodat een dubbele punt ín de naam ("Ma:rk: tekst") niet als
+// scheiding telt en er geen naamfragment in de tekst belandt.
+const KOP_RE = /^\[(\d{1,2})-(\d{1,2})-(\d{2,4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?\] (?:[^:]|:(?![ \u200e\u200f]|$))+:\s?(.*)$/;
 
 // Onzichtbare stuurtekens die WhatsApp tussenvoegt (U+200E e.d.)
 const STUURTEKENS = /[​‎‏‪-‮⁦-⁩﻿]/g;
 const HARDE_SPATIES = /[  ]/g;
 const BEWERKT = /<Dit bericht is bewerkt>/g;
+// Een regel die als kop begint maar geen afzender heeft (een systeemregel
+// als "... heeft iemand toegevoegd"). Die wordt een eigen, leeg
+// systeembericht: anders zou de regel, met de naam erin, aan de tekst van het
+// vorige bericht vastgeplakt worden. Ligt het moment vóór het vorige bericht,
+// dan is het een geciteerde of doorgestuurde melding binnen dat bericht en
+// blijft het een vervolgregel (een export loopt op tijd).
+const KOP_ACHTIG_RE = /^\[(\d{1,2})-(\d{1,2})-(\d{2,4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?\]/;
 const MEDIA = /(?:^|\s)(?:afbeelding|video|sticker|gif|audio|document|contactkaart) weggelaten\s*$/i;
 const ALLEEN_SYSTEEM = /^(?:dit bericht is verwijderd|je hebt dit bericht verwijderd|<media weggelaten>|<bijlage: [^>]*>)\.?$/i;
 
@@ -86,20 +96,36 @@ export function leesExport(tekst) {
     let huidig = null;
     for (const ruw of tekst.split('\n')) {
         const regel = ruw.replace(/\r$/, '');
-        const kop = KOP_RE.exec(regel.replace(/^[‎‏﻿]+/, ''));
-        if (kop) {
-            const [, dag, maand, jaarRuw, uur, minuut, seconde, rest] = kop;
+        // Kopregel: stuurtekens vooraan weg en harde spaties (U+202F voor de
+        // tijd in sommige iOS-exports) als gewone spatie
+        const kopRegel = regel.replace(/^[‎‏﻿]+/, '').replace(HARDE_SPATIES, ' ');
+        const kop = KOP_RE.exec(kopRegel);
+        const kopAchtig = kop ? null : KOP_ACHTIG_RE.exec(kopRegel);
+        if (kop || kopAchtig) {
+            // Het afzenderdeel van de kop wordt niet eens gevangen
+            const [, dag, maand, jaarRuw, uur, minuut, seconde, rest] = kop || kopAchtig;
             const jaar = jaarRuw.length <= 2 ? 2000 + Number(jaarRuw) : Number(jaarRuw);
             const dagNr = dagnummer(jaar, Number(maand), Number(dag));
+            const verzonden = new Date(jaar, Number(maand) - 1, Number(dag), Number(uur), Number(minuut), Number(seconde || 0));
+            // Geciteerde melding zonder afzender, ouder dan het vorige bericht:
+            // gewoon een vervolgregel (de regel bevat geen afzendernaam)
+            const vorige = berichten[berichten.length - 1];
+            if (!kop && vorige && verzonden < vorige.verzonden) {
+                if (huidig) huidig.tekst += '\n' + regel;
+                continue;
+            }
             huidig = {
                 datum: datumVanDagnummer(dagNr),
                 dagNr,
                 verzendMin: Number(uur) * 60 + Number(minuut),
-                verzonden: new Date(jaar, Number(maand) - 1, Number(dag), Number(uur), Number(minuut), Number(seconde || 0)),
-                systeem: /^[‎‏]/.test(rest),
-                tekst: rest
+                verzonden,
+                // Onleesbare kop: alleen het moment blijft, de rest gaat weg
+                systeem: !kop || /^[‎‏]/.test(rest),
+                tekst: kop ? rest : ''
             };
             berichten.push(huidig);
+            // Vervolgregels van een onleesbare kop horen er ook niet bij
+            if (!kop) huidig = null;
         } else if (huidig) {
             huidig.tekst += '\n' + regel;
         }
@@ -272,7 +298,20 @@ export function plaatsSpottijd(tijdMin, verzendMin) {
 export function analyseerBericht(bericht, id = 0) {
     laadData();
     const indeling = maakIndeling();
-    const parsed = parseMessage(bericht.tekst);
+    let parsed;
+    try {
+        parsed = parseMessage(bericht.tekst);
+    } catch {
+        // Zie hieronder: geen foutmelding doorgeven, alleen tellen
+        parsed = null;
+    }
+    if (!parsed) {
+        return {
+            id, datum: bericht.datum, dagNr: bericht.dagNr, verzendMin: bericht.verzendMin,
+            heeftTijd: false, aantalStations: 0, spotAchtig: true, tijdMin: null, station: null,
+            locs: [], meerdereTreinen: false, plausibel: false, reis: null, lus: false, reden: 'fout-in-parser'
+        };
+    }
     const heeftTijd = !!parsed.timestamp;
     const heeftStation = parsed.routeCodes.length > 0;
 
@@ -307,15 +346,30 @@ export function analyseerBericht(bericht, id = 0) {
     // Meerdere locregels in één bericht = een lijstje treinen: de motor leest
     // dat als één trein, dus als ketenschakel is het onbruikbaar
     if (record.locs.length > 1 && bericht.tekst.includes('\n')) {
-        const locRegels = bericht.tekst.split('\n').filter(regel => parseMessage(regel).locomotive);
+        const locRegels = bericht.tekst.split('\n').filter(regel => {
+            try { return !!parseMessage(regel).locomotive; } catch { return false; }
+        });
         record.meerdereTreinen = locRegels.length > 1;
     }
 
-    const [jaar, maand, dag] = bericht.datum.split('-').map(Number);
-    const analyse = analyzeTrajectory(parsed, {
-        nu: bericht.verzonden || new Date(jaar, maand - 1, dag, Math.floor(bericht.verzendMin / 60), bericht.verzendMin % 60),
-        spotDatum: new Date(jaar, maand - 1, dag)
-    });
+    // nu = het verzendmoment; spotDatum = de dag van de spot zelf, dus ná
+    // de correctie rond middernacht (een spot van 23:58 die om 00:03 is
+    // verstuurd hoort bij gisteren). Met de verzenddatum zou de motor de spot
+    // een dag te laat plaatsen, wat telt voor regels die van de dag afhangen
+    // (dienstregelingsjaar van een pad, alleenOp in extrapolatie.json).
+    const [vJaar, vMaand, vDag] = bericht.datum.split('-').map(Number);
+    const [sJaar, sMaand, sDag] = record.datum.split('-').map(Number);
+    let analyse;
+    try {
+        analyse = analyzeTrajectory(parsed, {
+            nu: bericht.verzonden || new Date(vJaar, vMaand - 1, vDag, Math.floor(bericht.verzendMin / 60), bericht.verzendMin % 60),
+            spotDatum: new Date(sJaar, sMaand - 1, sDag)
+        });
+    } catch {
+        // Een fout in de motor telt als reden; de foutmelding zelf kan
+        // berichttekst bevatten en wordt dus niet doorgegeven
+        analyse = { journey: null, reden: 'fout-in-motor' };
+    }
 
     if (analyse && Array.isArray(analyse.journey) && analyse.journey.length) {
         const codes = analyse.journey.map(s => s.code);
@@ -366,8 +420,10 @@ export function meetDekking(records) {
         metTijdEnTweeStations: metTijdEnTwee.length,
         reizen: reizen.length,
         aandeelReisVanSpotAchtig: aandeel(reizen.length, spots.length),
-        aandeelReisVanMetTijd: aandeel(reizen.length, metTijd.length),
-        aandeelReisVanTijdEnStation: aandeel(reizen.length, metTijdEnStation.length),
+        // Teller en noemer uit dezelfde groep: een reis zonder tijd (als de
+        // motor die ooit geeft) hoort niet in het aandeel van 'met tijd'
+        aandeelReisVanMetTijd: aandeel(metTijd.filter(r => r.reis).length, metTijd.length),
+        aandeelReisVanTijdEnStation: aandeel(metTijdEnStation.filter(r => r.reis).length, metTijdEnStation.length),
         aandeelReisVanTijdEnTweeStations: aandeel(metTijdEnTwee.filter(r => r.reis).length, metTijdEnTwee.length),
         redenenZonderReis: redenen,
         lussen: { n: lussen, aandeel: aandeel(lussen, reizen.length) }
@@ -390,6 +446,12 @@ export function waarnemingenUit(records) {
  * Met dagVerschuiving ≠ 0 (placebo) wordt het anker gekoppeld aan de
  * waarnemingen van dezelfde loc op dag + verschuiving, alsof ze van dezelfde
  * dag waren. Wat dat oplevert is per definitie toeval.
+ *
+ * Dag = kalenderdag van de spot (na de correctie rond middernacht in
+ * plaatsSpottijd). Een trein die om 23:40 en 00:20 gemeld wordt valt dus in
+ * twee ketens; dat kost een handvol paren maar houdt de regel strikt. In de
+ * placebo met dag + 1 levert zo'n nachtrit hooguit een paar op dat vóór het
+ * anker ligt, en dat telt niet mee (voorEerste).
  */
 export function bouwKetens(waarnemingen, { dagVerschuiving = 0 } = {}) {
     const perLocDag = new Map();
@@ -467,7 +529,9 @@ function groepeer(paren, sleutelVan) {
 export function meetNauwkeurigheid(ketens, { maxMinuten = MAX_KETEN_MIN, indeling = null } = {}) {
     const deIndeling = indeling || maakIndeling();
     const paren = [];
-    const uitgesloten = { geenReis: 0, nietOpReis: 0, voorEerste: 0, teLaat: 0, dubbel: 0 };
+    // teLangNa = later dan maxMinuten na het anker (niet te verwarren met
+    // 'laat>10', dat over de voorspelfout gaat)
+    const uitgesloten = { geenReis: 0, nietOpReis: 0, voorEerste: 0, teLangNa: 0, dubbel: 0 };
     const gezien = new Set();
 
     for (const keten of ketens) {
@@ -484,7 +548,10 @@ export function meetNauwkeurigheid(ketens, { maxMinuten = MAX_KETEN_MIN, indelin
             }
             const minutenLater = later.tijdMin - eerste.tijdMin;
             if (minutenLater < 0) { uitgesloten.voorEerste++; continue; }
-            if (minutenLater > maxMinuten) { uitgesloten.teLaat++; continue; }
+            if (minutenLater > maxMinuten) { uitgesloten.teLangNa++; continue; }
+            // Fout = voorspeld − werkelijk, beide in minuten na de eerste
+            // melding. Positief: de motor zegt dat de trein later komt dan
+            // hij kwam, wie op de voorspelling afgaat is te laat (laat>10).
             const punt = eerste.reis.find((s, i) => i > 0 && s.code === later.station);
             if (!punt) { uitgesloten.nietOpReis++; continue; }
             gezien.add(sleutel);
@@ -673,7 +740,7 @@ export function samenvatting(resultaat) {
     regels.push(`  ketens: ${n.ketens} (waarvan ${n.ketensMetPaar} met minstens één meetbaar paar); paren: ${n.n}`);
     const u = n.uitgesloten;
     regels.push(`  niet meegeteld: station niet op voorspelde reis ${u.nietOpReis}, eerste melding zonder reis ${u.geenReis}, `
-        + `meer dan ${MAX_KETEN_MIN / 60} uur later ${u.teLaat}, tweede melding op hetzelfde station ${u.dubbel}`);
+        + `meer dan ${MAX_KETEN_MIN / 60} uur later ${u.teLangNa}, tweede melding op hetzelfde station ${u.dubbel}`);
     regels.push('');
     regels.push(`  ${''.padEnd(44)} ${'n'.padStart(5)} ${'mediaan'.padStart(8)} ${'≤3'.padStart(6)} ${'≤5'.padStart(6)} ${'≤10'.padStart(6)} ${'laat>10'.padStart(9)} ${'vroeg>10'.padStart(10)}`);
     regels.push(meetRegel('totaal', n));
@@ -713,7 +780,14 @@ function main() {
         process.exit(1);
     }
     const start = Date.now();
-    const resultaat = backtest(readFileSync(pad, 'utf8'), { van: optie('van'), tot: optie('tot') });
+    let resultaat;
+    try {
+        resultaat = backtest(readFileSync(pad, 'utf8'), { van: optie('van'), tot: optie('tot') });
+    } catch (fout) {
+        // Alleen de soort fout: een melding of stacktrace kan berichttekst bevatten
+        console.error(`Backtest mislukt (${fout?.code || fout?.name || 'onbekende fout'}).`);
+        process.exit(1);
+    }
     if (args.includes('--json')) {
         console.log(JSON.stringify(resultaat, null, 1));
     } else {
