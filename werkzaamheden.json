@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-16T09:30:39+00:00",
+ "opgehaald": "2026-12-16T22:39:17+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -52,6 +52,24 @@
     "WD"
    ],
    "gevolg": "geen treinen"
+  },
+  {
+   "id": "7008842",
+   "type": "MAINTENANCE",
+   "titel": "Zwolle - Groningen.",
+   "van": "2026-12-17T02:00:00+01:00",
+   "tot": "2026-12-17T06:30:00+01:00",
+   "stations": [
+    "ASN",
+    "BL",
+    "GERP",
+    "GN",
+    "HGV",
+    "HRN",
+    "MP",
+    "ZL"
+   ],
+   "gevolg": "er rijden bussen"
   },
   {
    "id": "7008590",
