@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-19T09:19:59+00:00",
+ "opgehaald": "2026-12-19T23:54:12+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -284,6 +284,21 @@
     "RTD",
     "RTN",
     "WD"
+   ],
+   "gevolg": "er rijden bussen"
+  },
+  {
+   "id": "7008723",
+   "type": "MAINTENANCE",
+   "titel": "Schiphol - Leiden.",
+   "van": "2027-01-10T00:45:00+01:00",
+   "tot": "2027-01-10T05:30:00+01:00",
+   "stations": [
+    "HFD",
+    "LEDN",
+    "NVP",
+    "SHL",
+    "SSH"
    ],
    "gevolg": "er rijden bussen"
   }
