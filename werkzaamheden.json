@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-20T09:28:46+00:00",
+ "opgehaald": "2026-12-21T10:44:33+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -68,32 +68,6 @@
     "ZTMO"
    ],
    "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008706",
-   "type": "MAINTENANCE",
-   "titel": "Rotterdam - Breda; Den Haag - Rotterdam - Dordrecht.",
-   "van": "2026-12-20T17:45:00+01:00",
-   "tot": "2026-12-21T10:30:00+01:00",
-   "stations": [
-    "BD",
-    "BDPB",
-    "BRD",
-    "DDR",
-    "DT",
-    "DTCP",
-    "GV",
-    "GVC",
-    "GVMW",
-    "RLB",
-    "RSW",
-    "RTB",
-    "RTD",
-    "RTZ",
-    "SDM",
-    "ZWD"
-   ],
-   "gevolg": "minder treinen"
   },
   {
    "id": "7008739",
