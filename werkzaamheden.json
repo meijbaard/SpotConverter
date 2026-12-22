@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-21T10:44:33+00:00",
+ "opgehaald": "2026-12-22T10:22:53+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -19,24 +19,6 @@
     "UTT",
     "VTN",
     "WD"
-   ],
-   "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008627",
-   "type": "MAINTENANCE",
-   "titel": "'s-Hertogenbosch - Eindhoven; Tilburg - Eindhoven.",
-   "van": "2026-12-19T01:25:00+01:00",
-   "tot": "2026-12-22T02:00:00+01:00",
-   "stations": [
-    "BET",
-    "BTL",
-    "EHS",
-    "EHV",
-    "HT",
-    "OT",
-    "TB",
-    "VG"
    ],
    "gevolg": "er rijden bussen"
   },
@@ -130,26 +112,6 @@
     "WP"
    ],
    "gevolg": "geen Intercity direct treinen"
-  },
-  {
-   "id": "7008717",
-   "type": "MAINTENANCE",
-   "titel": "Breda - Eindhoven.",
-   "van": "2026-12-22T05:00:00+01:00",
-   "tot": "2026-12-22T05:40:00+01:00",
-   "stations": [
-    "BD",
-    "BET",
-    "BTL",
-    "EHS",
-    "EHV",
-    "GZ",
-    "OT",
-    "TB",
-    "TBR",
-    "TBU"
-   ],
-   "gevolg": "geen Intercity's"
   },
   {
    "id": "7008720",
