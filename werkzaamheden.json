@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-24T01:30:45+00:00",
+ "opgehaald": "2026-12-24T10:31:43+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -21,27 +21,6 @@
     "WD"
    ],
    "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008852",
-   "type": "MAINTENANCE",
-   "titel": "Amsterdam - Utrecht.",
-   "van": "2026-12-24T01:00:00+01:00",
-   "tot": "2026-12-24T04:30:00+01:00",
-   "stations": [
-    "AC",
-    "ASA",
-    "ASB",
-    "ASD",
-    "ASDM",
-    "ASHD",
-    "BKL",
-    "DVD",
-    "MAS",
-    "UT",
-    "UTZL"
-   ],
-   "gevolg": "dienstregeling aangepast"
   },
   {
    "id": "7008720",
