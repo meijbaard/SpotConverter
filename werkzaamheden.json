@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-23T20:44:34+00:00",
+ "opgehaald": "2026-12-24T01:30:45+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -21,97 +21,6 @@
     "WD"
    ],
    "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008578",
-   "type": "MAINTENANCE",
-   "titel": "Utrecht - Rotterdam; Utrecht - Den Haag; Breukelen - Rotterdam.",
-   "van": "2026-12-19T05:30:00+01:00",
-   "tot": "2026-12-24T01:00:00+01:00",
-   "stations": [
-    "BKL",
-    "CPS",
-    "GD",
-    "GDG",
-    "GVC",
-    "LLZM",
-    "NWK",
-    "RTA",
-    "RTD",
-    "RTN",
-    "UT",
-    "UTLR",
-    "UTT",
-    "VB",
-    "VTN",
-    "WD",
-    "YPB",
-    "ZTM",
-    "ZTMO"
-   ],
-   "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008739",
-   "type": "MAINTENANCE",
-   "titel": "Schiphol - Rotterdam.",
-   "van": "2026-12-21T05:00:00+01:00",
-   "tot": "2026-12-24T01:00:00+01:00",
-   "stations": [
-    "HFD",
-    "RTD",
-    "SHL"
-   ],
-   "gevolg": "minder IC direct treinen"
-  },
-  {
-   "id": "7008741",
-   "type": "MAINTENANCE",
-   "titel": "Leiden - Rotterdam; Schiphol - Leiden.",
-   "van": "2026-12-21T05:00:00+01:00",
-   "tot": "2026-12-24T01:00:00+01:00",
-   "stations": [
-    "DT",
-    "DTCP",
-    "DVNK",
-    "GV",
-    "GVM",
-    "GVMW",
-    "HFD",
-    "LAA",
-    "LEDN",
-    "NVP",
-    "RSW",
-    "RTD",
-    "SDM",
-    "SHL",
-    "SSH",
-    "VST"
-   ],
-   "gevolg": "dienstregeling aangepast"
-  },
-  {
-   "id": "7008740",
-   "type": "MAINTENANCE",
-   "titel": "Schiphol - Lelystad.",
-   "van": "2026-12-21T06:00:00+01:00",
-   "tot": "2026-12-24T01:00:00+01:00",
-   "stations": [
-    "ALM",
-    "ALMB",
-    "ALMM",
-    "ALMO",
-    "ALMP",
-    "AMPO",
-    "ASDZ",
-    "DMNZ",
-    "DVD",
-    "LLS",
-    "RAI",
-    "SHL",
-    "WP"
-   ],
-   "gevolg": "geen Intercity direct treinen"
   },
   {
    "id": "7008852",
