@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-25T01:23:44+00:00",
+ "opgehaald": "2026-12-26T01:15:24+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -139,6 +139,27 @@
    "titel": "Groningen - Leer.",
    "van": "2027-01-14T22:00:00+01:00",
    "tot": "2027-01-15T05:00:00+01:00",
+   "stations": [
+    "GERP",
+    "GN",
+    "HGZ",
+    "KW",
+    "LEER",
+    "MTH",
+    "NSCH",
+    "SDA",
+    "WR",
+    "WS",
+    "ZB"
+   ],
+   "gevolg": "er rijden bussen"
+  },
+  {
+   "id": "7008848",
+   "type": "MAINTENANCE",
+   "titel": "Groningen - Leer.",
+   "van": "2027-01-15T22:00:00+01:00",
+   "tot": "2027-01-16T05:00:00+01:00",
    "stations": [
     "GERP",
     "GN",
