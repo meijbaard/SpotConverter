@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-28T01:15:38+00:00",
+ "opgehaald": "2026-12-28T11:42:05+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -51,6 +51,20 @@
     "LG"
    ],
    "gevolg": "er rijden bussen"
+  },
+  {
+   "id": "7008734",
+   "type": "MAINTENANCE",
+   "titel": "Utrecht - Breukelen.",
+   "van": "2027-01-07T21:30:00+01:00",
+   "tot": "2027-01-08T02:00:00+01:00",
+   "stations": [
+    "BKL",
+    "MAS",
+    "UT",
+    "UTZL"
+   ],
+   "gevolg": "geen Sprinters"
   },
   {
    "id": "7008728",
@@ -176,6 +190,23 @@
    "gevolg": "er rijden bussen"
   },
   {
+   "id": "7008733",
+   "type": "MAINTENANCE",
+   "titel": "'s-Hertogenbosch - Eindhoven; 's-Hertogenbosch - Tilburg.",
+   "van": "2027-01-16T01:00:00+01:00",
+   "tot": "2027-01-18T02:00:00+01:00",
+   "stations": [
+    "BET",
+    "BTL",
+    "EHS",
+    "EHV",
+    "HT",
+    "TB",
+    "VG"
+   ],
+   "gevolg": "er rijden bussen"
+  },
+  {
    "id": "7008834",
    "type": "MAINTENANCE",
    "titel": "Arnhem - Winterswijk.",
@@ -242,6 +273,25 @@
     "LW"
    ],
    "gevolg": "er rijden bussen"
+  },
+  {
+   "id": "7008845",
+   "type": "MAINTENANCE",
+   "titel": "Utrecht - 's-Hertogenbosch.",
+   "van": "2027-01-17T06:00:00+01:00",
+   "tot": "2027-01-18T02:00:00+01:00",
+   "stations": [
+    "CL",
+    "GDM",
+    "HT",
+    "HTN",
+    "HTNC",
+    "UT",
+    "UTLN",
+    "UTVR",
+    "ZBM"
+   ],
+   "gevolg": "geen Sprinters"
   },
   {
    "id": "7008849",
