@@ -135,7 +135,7 @@ emulatie. De controle op de nginx-configuratie verhuist naar de workflow.
 Variant A (Jekyll — Actions bouwt eerst `_site`):
 
 ```dockerfile
-FROM nginx:1.30.4-alpine
+FROM nginx:1.30.9-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY _site/ /usr/share/nginx/html/
 EXPOSE 80
@@ -144,7 +144,7 @@ EXPOSE 80
 Variant B (geen build — de repo is de site):
 
 ```dockerfile
-FROM nginx:1.30.4-alpine
+FROM nginx:1.30.9-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY . /usr/share/nginx/html/
 EXPOSE 80
@@ -242,7 +242,7 @@ jobs:
         run: |
           docker run --rm \
             -v "$PWD/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
-            nginx:1.30.4-alpine nginx -t
+            nginx:1.30.9-alpine nginx -t
 
       - name: Buildx klaarzetten
         uses: docker/setup-buildx-action@v3
