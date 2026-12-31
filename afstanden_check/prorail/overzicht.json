@@ -1,0 +1,72 @@
+{
+ "bron": "ProRail (maps.prorail.nl), vrij te gebruiken met bronvermelding",
+ "bewerking": "Omgezet naar WGS84 met zes decimalen; lege velden en namen van bewerkers weggelaten",
+ "lagen": {
+  "overwegen": {
+   "aantal": 3903,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/ProRail_basiskaart/FeatureServer/0",
+   "sha256": "79df823cafb2d8f156a66ec350f2400aea9acf401b538e6634e5a287be45e7df"
+  },
+  "stations": {
+   "aantal": 425,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/ProRail_basiskaart/FeatureServer/1",
+   "sha256": "e5b31790da3d39dfc5786dff6b7aa10bebbb4be27d2859505fe3eb2d83d657ab"
+  },
+  "dienstregelpunten": {
+   "aantal": 801,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/Gebiedsindelingen_ProRail/MapServer/20",
+   "sha256": "cfb7e0313c2b5fb38974336782b80673c80c09abe0043eda3f832f3c4c19cc23"
+  },
+  "dienstregelpunt_spoor": {
+   "aantal": 6874,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/Gebiedsindelingen_ProRail/MapServer/22",
+   "sha256": "2a8a1504d4abf9335d82efac0cad87a52592367c64c6da6ba51853ba93a530c2"
+  },
+  "hectometerpunten": {
+   "aantal": 34829,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/ProRail_basiskaart/FeatureServer/3",
+   "sha256": "22fe720aea76b86dad4e109206d561cc26fd2b8fef1a850a09c59e8a6d7e77e2"
+  },
+  "spoorhartlijnen": {
+   "aantal": 616,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/ProRail_basiskaart/FeatureServer/6",
+   "sha256": "a9608308fc688acfd20a6a297ac06777758be66d5e19f270753c5022233b2346"
+  },
+  "wissels": {
+   "aantal": 7291,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/ProRail_basiskaart/FeatureServer/7",
+   "sha256": "cd1d722206f9bb134f055814f7d509749468f322d2db2e78da57165ac0b8312e"
+  },
+  "kruisingen": {
+   "aantal": 194,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/ProRail_basiskaart/FeatureServer/8",
+   "sha256": "61f895a6f601ad465f6c048622d17b03eb600410b9f52d6270762c29b81ae5d4"
+  },
+  "spoortakdelen": {
+   "aantal": 10942,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/ProRail_basiskaart/FeatureServer/9",
+   "sha256": "692a34629003bc0817d461b516bd9f198ada97741e5997c48611b1f18afd2ba6"
+  },
+  "hoofdspoor_goederen": {
+   "aantal": 3,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/Gebiedsindelingen_ProRail/MapServer/42",
+   "sha256": "07eeb67a3205af9702c3600e35e301ea64b40bed0a13771fde09d4476735dbd1"
+  },
+  "goederenlijnen": {
+   "aantal": 362,
+   "opgehaald": "2026-12-31",
+   "bron": "https://maps.prorail.nl/arcgis/rest/services/Goederenlijnen/MapServer/11",
+   "sha256": "8bf194198c834c2191f15c3a444351af5601df20206109657e3659c654298f65"
+  }
+ }
+}

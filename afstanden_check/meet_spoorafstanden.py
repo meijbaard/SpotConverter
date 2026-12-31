@@ -12,7 +12,8 @@ dan 35%, bij havensporen 300%), dan wordt een geschatte waarde hemelsbreed x 1,0
 verhouding op de wel gemeten paren.
 
 Gebruik: python3 afstanden_check/meet_spoorafstanden.py [--dry-run]
-Heeft netwerktoegang tot maps.prorail.nl nodig; geen dependencies.
+Rekent met de bewaarde kopie in afstanden_check/prorail/ (verversen met
+bewaar_prorail.py), dus zonder netwerk; geen dependencies.
 Kortere of langere afstanden verschuiven de rijtijden: kijk daarna ook naar
 snelheden.json en draai chatmining/backtest.mjs.
 """
@@ -21,16 +22,14 @@ import heapq
 import json
 import math
 import sys
-import urllib.parse
-import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
+from bewaar_prorail import lees
 from genereer_afstanden import SPOORFACTOR, haversine_km
 
 BASIS = Path(__file__).resolve().parent
 ROOT = BASIS.parent
-DIENST = "https://maps.prorail.nl/arcgis/rest/services/"
 OUDE_FACTOR = 1.2
 MAX_OMWEG = 1.35
 MAX_OMWEG_HAVEN = 4  # havensporen (trajecten 'Haven ...') draaien vaak om
@@ -43,15 +42,6 @@ KOPPEL = 25       # lijnen die zo dicht bij elkaar komen sluiten op elkaar aan
 ZOEK = 250        # zo ver mag een station van het spoor liggen
 
 
-def haal(laag, velden):
-    vraag = urllib.parse.urlencode({"where": "1=1", "outFields": velden, "outSR": 28992, "f": "json"})
-    with urllib.request.urlopen(f"{DIENST}{laag}/query?{vraag}", timeout=120) as r:
-        data = json.load(r)
-    if data.get("error") or not data.get("features") or data.get("exceededTransferLimit"):
-        raise RuntimeError(f"Onvolledig antwoord van {laag}")
-    return data["features"]
-
-
 def naar_rd(lat, lon):
     """WGS84 naar Rijksdriehoek in meters (benadering, ruim binnen een meter)."""
     p, l = 0.36 * (lat - 52.15517440), 0.36 * (lon - 5.38720621)
@@ -62,13 +52,19 @@ def naar_rd(lat, lon):
     return x, y
 
 
+def lijnen(geometrie):
+    if not geometrie:
+        return []
+    return [geometrie["coordinates"]] if geometrie["type"] == "LineString" else geometrie["coordinates"]
+
+
 class Spoornet:
-    def __init__(self, lijnen):
+    def __init__(self, paden):
         self.punten, self.lijn = [], []
         self.buren, self.raster = defaultdict(list), defaultdict(list)
         nr = 0
-        for f in lijnen:
-            for pad in (f.get("geometry") or {}).get("paths", []):
+        for pad in paden:
+            if pad:
                 nr += 1
                 vorige = self._punt(pad[0][:2], nr)
                 for a, b in zip(pad, pad[1:]):
@@ -130,11 +126,12 @@ def main():
     coords = json.loads((BASIS / "out_osm" / "osm_stations_coords.json").read_text(encoding="utf-8"))
     coords = {c: {"lat": float(p["lat"]), "lon": float(p["lon"])} for c, p in coords.items()}
     plek = {c: naar_rd(p["lat"], p["lon"]) for c, p in coords.items()}
-    for f in haal("Gebiedsindelingen_ProRail/MapServer/20", "AFKORTING,LATITUDE,LONGITUDE"):
-        x = f["attributes"]
-        if x["AFKORTING"] and x["LATITUDE"]:
+    for f in lees("dienstregelpunten")["features"]:
+        x = f["properties"]
+        if x.get("AFKORTING") and x.get("LATITUDE"):
             plek[x["AFKORTING"].upper()] = naar_rd(x["LATITUDE"], x["LONGITUDE"])
-    net = Spoornet(haal("ProRail_basiskaart/FeatureServer/6", "GEOSUBCODE"))
+    net = Spoornet([[naar_rd(lat, lon) for lon, lat, *_ in pad]
+                    for f in lees("spoorhartlijnen")["features"] for pad in lijnen(f["geometry"])])
 
     with open(ROOT / "afstanden.csv", encoding="utf-8") as f:
         rijen = list(csv.reader(f))
