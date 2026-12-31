@@ -136,7 +136,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── pdfstaat.js     # PDF-generator (Courier, kader, logo; geen dependencies)
 │       └── ui.js           # rendering (incl. somda-doorkomststaat)
 ├── afstanden_check/        # datascripts (coördinaten, afstanden, validatie)
-├── chatmining/             # chatdump -> kandidaat-data-updates (output in .gitignore)
+├── chatmining/             # chatarchief, meetlat en kandidaat-data-updates (output in .gitignore)
 ├── tests/                  # node --test suite (parser, routering & dienstregeling)
 ├── docker/
 │   ├── nginx.conf          # serverblok van de container (mime, gzip, cache, 404)
@@ -189,6 +189,14 @@ Alle kennis zit in data, niet in code:
 
 ```bash
 python3 chatmining/analyse_chat.py /pad/naar/_chat.txt
+```
+
+**`chatmining/archief.py`** — voegt groepsexports en/of je eigen WhatsApp-database (WhatsApp voor Mac, of `ChatStorage.sqlite` uit een onversleutelde iPhone-back-up) samen tot één geanonimiseerd archief dat steeds aangroeit, zonder dubbele berichten. Afzenders, telefoonnummers, e-mailadressen en bekende namen van groepsleden gaan eruit; andere namen in de tekst kunnen blijven staan, dus het archief blijft lokaal (`chatmining/_chat-archief.txt`, in `.gitignore`). Gebruik het alleen met instemming van de groep. `analyse_chat.py` en `backtest.mjs` lezen het archief als een gewone export.
+
+```bash
+python3 chatmining/archief.py --export /pad/naar/_chat.txt
+python3 chatmining/archief.py --database                       # toont de groepen
+python3 chatmining/archief.py --database --groep "Groepsnaam"
 ```
 
 **`chatmining/backtest.mjs`** — de meetlat voor de rekenmotor. Haalt een groepsexport door de echte app-code en meet parserdekking, lussen en de nauwkeurigheid op strikte locketens (dezelfde loc later op dezelfde dag elders gemeld), met een placebocontrole. Alleen aggregaten; afzenders worden bij het inlezen weggegooid. Draai hem vóór en na elke wijziging aan `routing.js` of de datasets.
