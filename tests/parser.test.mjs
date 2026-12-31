@@ -187,6 +187,9 @@ test('veldplaatsen langs de Bentheimroute: De Lutte, Gildehaus, Deurningen, Zend
     assert.deepEqual(codes('10:00 Teuge ri Apd'), ['TUG', 'APD']);
     assert.deepEqual(codes('10:00 Assel ri Amf'), ['ASL', 'AMF']);
     assert.deepEqual(codes('10:00 Bathmen ri Dv'), ['BTH', 'DV']);
+    assert.deepEqual(codes('10:00 Dijkerhoek ri Bh'), ['DIJKERHOEK', 'BH']);
+    assert.deepEqual(codes('10:00 Bh ri Amf, 11:00 door Dijkerhoek'), ['BH', 'AMF'], 'onderweg is een toelichting');
+    assert.deepEqual(codes('10:00 Bh ri Barneveld RFO 193 150'), ['BH', 'BNC']);
     assert.deepEqual(codes('10:00 Harselaar ri Amf'), ['BNVA', 'AMF']);
     assert.deepEqual(codes('10:00 Schüttorf ri Bh'), ['SCHUTTORF', 'BH']);
     assert.deepEqual(codes('10:00 Bh ri Hgl, 10:12 door De Lutte'), ['BH', 'HGL'], 'toelichting is geen via-punt');

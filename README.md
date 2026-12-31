@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.12.1 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.12.2 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -316,6 +316,11 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.12.2 — Dijkerhoek en Barneveld
+
+- **Dijkerhoek** is een spotplek op de Bentheimroute, tussen Holten en Bathmen
+- **"ri Barneveld"** voluit geschreven wordt herkend als Barneveld Centrum
 
 ### v5.12.1 — Een land als richting
 
