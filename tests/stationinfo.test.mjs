@@ -2,7 +2,10 @@
 // time-out en een zichtbare melding als de NS-dienst niet antwoordt.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { haalStationInfo, infoHtml, vatStationInfoSamen } from '../assets/js/stationinfo.js';
+import { CACHE_MS, haalStationInfo, infoHtml, renderStationInfo, vatStationInfoSamen } from '../assets/js/stationinfo.js';
+import { laadTestData } from './helpers/data.mjs';
+
+laadTestData();
 
 const OVFIETS = { payload: [{ locations: [{ open: 'Yes', extra: { rentalBikes: '42' } }] }] };
 const VOORZIENINGEN = { payload: [{ name: 'Kiosk', stationFacilityType: 'FOOD_AND_DRINK' }] };
@@ -49,7 +52,7 @@ test('stationinfo: alles faalt → zichtbare melding in plaats van een leeg blok
     const r = await haalStationInfo('AMF', { fetchFn: nepFetch({ ovfiets: 500, voorzieningen: new TypeError('Failed to fetch') }) });
     assert.equal(r.gelukt, false);
     assert.match(r.html, /OV-fiets en voorzieningen zijn nu niet op te halen/);
-    assert.match(r.html, /Op AMF/);
+    assert.match(r.html, /Op Amersfoort Centraal/);
 });
 
 test('stationinfo: een hangende dienst wordt na de time-out afgebroken', async () => {
@@ -71,4 +74,46 @@ test('stationinfo: geslaagd maar leeg (station zonder voorzieningen) → geen bl
     const r = await haalStationInfo('XYZ', { fetchFn: nepFetch({ ovfiets: { payload: [] }, voorzieningen: { payload: [] } }) });
     assert.equal(r.gelukt, true);
     assert.equal(r.html, '');
+});
+
+const LEEG = { payload: [] };
+
+test('stationinfo: lege lijsten op een reizigersstation → storing, niet in de cache', async () => {
+    const r = await haalStationInfo('AMF', { fetchFn: nepFetch({ ovfiets: LEEG, voorzieningen: LEEG }) });
+    assert.equal(r.gelukt, false);
+    assert.match(r.html, /OV-fiets en voorzieningen zijn nu niet op te halen/);
+});
+
+test('stationinfo: station zonder OV-fiets is geen storing', async () => {
+    const r = await haalStationInfo('AMF', { fetchFn: nepFetch({ ovfiets: LEEG, voorzieningen: VOORZIENINGEN }) });
+    assert.equal(r.gelukt, true);
+    assert.match(r.html, /Kiosk/);
+    assert.doesNotMatch(r.html, /niet op te halen/);
+});
+
+test('stationinfo: alleen de voorzieningen leeg → fietsen met een melding', async () => {
+    const r = await haalStationInfo('AMF', { fetchFn: nepFetch({ ovfiets: OVFIETS, voorzieningen: LEEG }) });
+    assert.equal(r.gelukt, false);
+    assert.match(r.html, /42 OV-fietsen/);
+    assert.match(r.html, /voorzieningen nu niet op te halen/);
+});
+
+test('stationinfo: na de bewaartijd wordt de stand opnieuw opgehaald', async t => {
+    t.mock.timers.enable({ apis: ['Date'] });
+    const blok = { innerHTML: '' };
+    let aanvragen = 0;
+    const oud = { document: globalThis.document, fetch: globalThis.fetch };
+    globalThis.document = { getElementById: () => blok };
+    globalThis.fetch = (...a) => { aanvragen++; return nepFetch({ ovfiets: OVFIETS, voorzieningen: VOORZIENINGEN })(...a); };
+    try {
+        await renderStationInfo('BRN');
+        await renderStationInfo('BRN');
+        assert.equal(aanvragen, 2, 'binnen de bewaartijd geen nieuwe aanvraag');
+        t.mock.timers.tick(CACHE_MS + 1);
+        await renderStationInfo('BRN');
+        assert.equal(aanvragen, 4);
+        assert.match(blok.innerHTML, /42 OV-fietsen/);
+    } finally {
+        Object.assign(globalThis, oud);
+    }
 });

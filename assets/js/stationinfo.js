@@ -9,7 +9,8 @@ import { getStationByCode } from './state.js';
 
 const BASIS = 'https://places.ns-mlab.nl/api/v2';
 export const TIMEOUT_MS = 6000;   // een hangende dienst houdt het blok niet eeuwig leeg
-const cache = new Map();          // stationscode -> html, alleen na volledig succes
+export const CACHE_MS = 2 * 60 * 1000;   // daarna opnieuw ophalen: het is een actuele stand
+const cache = new Map();          // stationscode -> { html, tot }, alleen na volledig succes
 let laatsteAanvraag = 0;          // race-guard bij snel wisselen van doelstation
 
 const escHtml = s => String(s).replace(/[&<>"']/g, c => (
@@ -70,6 +71,16 @@ export function vatStationInfoSamen(ovfietsPayload, voorzieningenPayload) {
     return info;
 }
 
+/**
+ * Een Nederlands reizigersstation heeft altijd wel een voorziening. Geeft NS
+ * daar een lege lijst, dan is dat een storing (zoals in december 2026), geen
+ * station zonder voorzieningen. Op een emplacement is leeg gewoon leeg.
+ */
+function isReizigersstation(code) {
+    const s = getStationByCode(code);
+    return !!s && s.country === 'NL' && !!s.type;
+}
+
 function stationNaam(code) {
     return getStationByCode(code)?.name_long || code;
 }
@@ -118,6 +129,13 @@ export async function haalStationInfo(code, { fetchFn = globalThis.fetch, timeou
     if (ovfiets.status !== 'fulfilled') mislukt.push('ovfiets');
     if (voorzieningen.status !== 'fulfilled') mislukt.push('voorzieningen');
 
+    const leeg = r => r.status === 'fulfilled' && !(r.value?.payload || []).length;
+    if (isReizigersstation(code) && leeg(voorzieningen)) {
+        mislukt.push('voorzieningen');
+        // Geen OV-fiets kan kloppen, maar niet als de hele dienst leeg is.
+        if (leeg(ovfiets)) mislukt.push('ovfiets');
+    }
+
     if (mislukt.length === 2) {
         return {
             gelukt: false,
@@ -147,15 +165,16 @@ export async function renderStationInfo(code) {
     if (!code) { container.innerHTML = ''; return; }
 
     const aanvraag = ++laatsteAanvraag;
-    if (cache.has(code)) {
-        container.innerHTML = cache.get(code);
+    const bewaard = cache.get(code);
+    if (bewaard && Date.now() < bewaard.tot) {
+        container.innerHTML = bewaard.html;
         return;
     }
     container.innerHTML = '';
 
     try {
         const { html, gelukt } = await haalStationInfo(code);
-        if (gelukt) cache.set(code, html);
+        if (gelukt) cache.set(code, { html, tot: Date.now() + CACHE_MS });
         if (aanvraag === laatsteAanvraag) container.innerHTML = html;
     } catch {
         if (aanvraag === laatsteAanvraag) container.innerHTML = '';
