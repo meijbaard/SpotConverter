@@ -147,7 +147,7 @@ export function parseMessage(message) {
         cargoRaw: null,            // het letterlijk herkende ladingwoord (voor berichtgeneratie)
         llt: false,                // losse lok
         stock: null,               // herkend treinstel/museummaterieel (Plan V, Mat '54, ...)
-        belading: null,            // badl (= beladen aan de loc) / ladl, bij containertreinen
+        belading: null,            // badl (beladen aan de loc) of ladl (leeg aan de loc), bij containertreinen
         hasDirectionMarker: false,
         richtingLand: null,        // 'ri NL' of 'ri Duitsland': { naam, richting }
         extrapolate: false,
