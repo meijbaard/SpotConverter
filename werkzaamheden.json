@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-30T23:15:11+00:00",
+ "opgehaald": "2026-12-31T11:08:29+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -21,28 +21,6 @@
     "WD"
    ],
    "gevolg": "er rijden bussen"
-  },
-  {
-   "id": "7008861",
-   "type": "MAINTENANCE",
-   "titel": "Leiden - Rotterdam.",
-   "van": "2026-12-31T01:35:00+01:00",
-   "tot": "2026-12-31T05:20:00+01:00",
-   "stations": [
-    "DT",
-    "DTCP",
-    "DVNK",
-    "GV",
-    "GVM",
-    "GVMW",
-    "LAA",
-    "LEDN",
-    "RSW",
-    "RTD",
-    "SDM",
-    "VST"
-   ],
-   "gevolg": "bussen ipv treinen"
   },
   {
    "id": "7008720",
@@ -73,6 +51,25 @@
     "LG"
    ],
    "gevolg": "er rijden bussen"
+  },
+  {
+   "id": "7008918",
+   "type": "MAINTENANCE",
+   "titel": "Arnhem - Doetinchem.",
+   "van": "2027-01-05T06:00:00+01:00",
+   "tot": "2027-01-08T20:30:00+01:00",
+   "stations": [
+    "AH",
+    "AHP",
+    "DID",
+    "DTC",
+    "DTCH",
+    "DVN",
+    "WL",
+    "WTV",
+    "ZV"
+   ],
+   "gevolg": "minder stoptreinen"
   },
   {
    "id": "7008734",
