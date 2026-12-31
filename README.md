@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.12.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.12.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -316,6 +316,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.12.1 — Een land als richting
+
+- **"Bh ri NL"** en "Hgl ri Duitsland" (of Osnabrück) geven op de Bentheimroute nu een route. NL werd altijd als Bad Bentheim gelezen, dus "Bh ri NL" had maar één station en "Hgl ri NL" reed de verkeerde kant op
+- **Duidelijker uitleg** als alleen de richting herkend is: de app vraagt dan waar de trein gezien is
+- **eenstation.mjs** laat zien hoe berichten zonder herkende spotplek eruitzien
 
 ### v5.12.0 — Heatmap weg
 
