@@ -296,6 +296,7 @@ Issues en pull requests welkom via [GitHub Issues](https://github.com/meijbaard/
 - **Nico Spilt** — spottersafkortingen
 - **[treinposities.nl](https://treinposities.nl/)** — vervoerders- en locomotiefdatabase
 - **[ProRail spoorkaart](https://www.prorail.nl/siteassets/homepage/reizen/documenten/pr_spoorkaart_nl2024_web.pdf)** — basis voor trajecten.json
+- **[ProRail Basiskaart](https://data.overheid.nl/dataset/prorail-basiskaart)** (open data, CC-BY 4.0) — spoorligging voor de spotplekken Bathmen, Teuge en Assel
 - **[michaeldittrich.de](https://www.michaeldittrich.de/abkuerzungen/index.php)** — Duitse stationsafkortingen
 - **[Arthur's Treinenpagina](https://www.arthurstreinenpagina.nl)** — locomotief- en wagonafbeeldingen
 - **OpenStreetMap / Nominatim** — stationscoördinaten (© OSM-bijdragers)
@@ -315,7 +316,7 @@ MIT © 2025–2026 Mark Eijbaard
 - **Tijdmarge bij Bad Bentheim**: treinen uit Duitsland staan daar soms niet en soms ruim een half uur stil. Bij een spot in Bad Bentheim, Salzbergen of Rheine richting Nederland staat die spreiding nu bij de verwachte doorkomst en in de radar; de berekende tijden zelf zijn niet veranderd
 - **Groepsbericht** bij een spot in Bad Bentheim: "Verwacht HGL vanaf 10:22, later bij oponthoud BH" in plaats van "±10:22"
 - **Meetlat**: `chatmining/backtest.mjs` meet het oponthoud aan de grens. Een andere vaste wachttijd en een vast halfuurpad voorspelden het niet beter dan de huidige regel (73 ritten, afgesteld en gemeten op verschillende dagen)
-- **Nieuwe spotplekken**: De Lutte, Gildehaus, Deurningen, Zenderen en Schüttorf worden herkend en staan in de tijdlijn. In het archief noemden honderden spots zo'n plaats zonder dat er een route uit kwam
+- **Nieuwe spotplekken**: De Lutte, Gildehaus, Deurningen, Zenderen, Schüttorf, Bathmen, Teuge en Assel worden herkend en staan in de tijdlijn; ook Twello en Harselaar worden als naam gelezen. In het archief noemden honderden spots zo'n plaats zonder dat er een route uit kwam
 - **Spot met één station**: ontbreekt de richting, dan schat de app die op de Bentheimroute en Gooilijn uit station, tijd, dag, vervoerder en lading, met erbij hoe vaak zo'n schatting klopt. Is de schatting te onzeker, dan vraagt de app om de richting. Werkt zodra `richtingkennis.json` gevuld is
 - **Chatarchief** `chatmining/archief.py`: exports en de eigen WhatsApp-database geanonimiseerd samenvoegen
 

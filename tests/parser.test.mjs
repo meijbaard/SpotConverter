@@ -184,6 +184,10 @@ test('veldplaatsen langs de Bentheimroute: De Lutte, Gildehaus, Deurningen, Zend
     assert.deepEqual(codes('10:00 Deurningen ri Hgl'), ['DEURNINGEN', 'HGL']);
     assert.deepEqual(codes('10:00 Zenderen ri Aml'), ['ZDR', 'AML']);
     assert.deepEqual(codes('10:00 Twello ri Dv'), ['TWL', 'DV']);
+    assert.deepEqual(codes('10:00 Teuge ri Apd'), ['TUG', 'APD']);
+    assert.deepEqual(codes('10:00 Assel ri Amf'), ['ASL', 'AMF']);
+    assert.deepEqual(codes('10:00 Bathmen ri Dv'), ['BTH', 'DV']);
+    assert.deepEqual(codes('10:00 Harselaar ri Amf'), ['BNVA', 'AMF']);
     assert.deepEqual(codes('10:00 Schüttorf ri Bh'), ['SCHUTTORF', 'BH']);
     assert.deepEqual(codes('10:00 Bh ri Hgl, 10:12 door De Lutte'), ['BH', 'HGL'], 'toelichting is geen via-punt');
 });

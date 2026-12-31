@@ -171,12 +171,13 @@ export function parseMessage(message) {
         'borne': 'BN', 'holten': 'HON', 'bentheim': 'BH',
         'amfge': 'AMFGA', 'amfpon': 'AMF', 'kfhz': 'KFH', 'odzg': 'ODZ',
         'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
-        'twello': 'TWL', 'gildehaus': 'GI', 'zenderen': 'ZDR', 'schüttorf': 'SCHUTTORF'
+        'twello': 'TWL', 'gildehaus': 'GI', 'zenderen': 'ZDR',
+        'teuge': 'TUG', 'assel': 'ASL', 'bathmen': 'BTH', 'harselaar': 'BNVA', 'schüttorf': 'SCHUTTORF'
     };
     // Plaatsen langs de Bentheimroute waar vanuit het veld gespot wordt. Als
     // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
     // ze een toelichting ("Bh ri Hgl, 13:20 door De Lutte") en geen via-punt
-    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF']);
+    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF', 'TUG', 'ASL', 'BTH']);
     const hoofdletterAliases = ['nl']; // alleen als NL/Nl geschreven, niet in lopende tekst
 
     // Vervoerdersafkortingen die óók een stationscode zijn (RTB = Rotterdam
