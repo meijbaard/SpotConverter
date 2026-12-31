@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.11.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.11.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -316,6 +316,13 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.11.1 — Offline vanaf het eerste bezoek
+
+- **Offline na één bezoek**: de databestanden, de kaart en de tekeningen gaan bij de installatie al in de opslag. Eerder werkte de app pas na het tweede bezoek zonder bereik
+- **Slecht bereik**: komt een databestand of de pagina niet binnen 3 seconden, dan gebruikt de app de opgeslagen kopie. Dat geldt ook bij een storing op de server
+- **Melding** bovenaan als de app met opgeslagen gegevens rekent, met de datum ervan
+- **Informatiepagina's** (bronnen en disclaimer) openen offline als zichzelf in plaats van als de startpagina
 
 ### v5.11.0 — Zoekveld voor het doelstation
 

@@ -33,14 +33,29 @@ export async function initializeData() {
     }
 }
 
+// Oudste moment van de gegevens die uit de opslag van de service worker komen
+let oudsteUitOpslag = null;
+
+/** Date van de oudste bewaarde kopie waar de app nu op draait, of null als alles vers is. */
+export const gegevensUitOpslag = () => oudsteUitOpslag;
+
+function onthoudHerkomst(response) {
+    if (!response.headers.get('X-Uit-Opslag')) return;
+    const moment = new Date(response.headers.get('Date') || NaN);
+    // Zonder leesbare datum telt hij wel mee, met 'onbekend' (Invalid Date)
+    if (!oudsteUitOpslag || moment < oudsteUitOpslag) oudsteUitOpslag = moment;
+}
+
 async function fetchJSON(url) {
     const response = await fetch(url);
+    onthoudHerkomst(response);
     if (!response.ok) throw new Error(`Netwerkfout: ${response.status} - ${response.statusText}`);
     return await response.json();
 }
 
 async function fetchText(url) {
     const response = await fetch(url);
+    onthoudHerkomst(response);
     if (!response.ok) throw new Error(`Netwerkfout: ${response.status} - ${response.statusText}`);
     return await response.text();
 }
