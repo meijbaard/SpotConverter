@@ -64,14 +64,32 @@ function vervolgen(station, richting) {
     }).filter(Boolean);
 }
 
+/** De route vanaf het ene station in de gegeven richting, of null. */
+function routeInRichting(parsed, richting, opties) {
+    const station = parsed.routeCodes[0];
+    for (const { code, metBestemming } of vervolgen(station, richting)) {
+        const poging = analyzeTrajectory(
+            { ...parsed, routeCodes: [station, code], extrapolate: !!metBestemming }, opties);
+        if (!poging.journey || (metBestemming && !poging.doorgetrokkenNaar)) continue;
+        // Het bericht zelf blijft zoals het was: dit station staat er niet in
+        return { ...poging, parsedMessage: parsed };
+    }
+    return null;
+}
+
 /**
  * Als analyzeTrajectory, maar een treinspot met één station op de
  * Bentheimroute of Gooilijn krijgt een geschatte richting als die zeker genoeg
  * is. Het resultaat heeft dan richtingSchatting { richting, goed }, met goed =
- * het gemeten aandeel juiste schattingen bij deze zekerheid.
+ * het gemeten aandeel juiste schattingen bij deze zekerheid. Bij "ri NL" of
+ * "ri Duitsland" staat de richting er wel, en volgt de route daaruit.
  */
 export function analyseerSpot(parsed, opties = {}) {
     const analyse = analyzeTrajectory(parsed, opties);
+    if (analyse.reden === 'een-station' && parsed.richtingLand && parsed.routeCodes.length === 1) {
+        // De richting staat in het bericht, alleen zonder station: niets te schatten
+        return routeInRichting(parsed, parsed.richtingLand.richting, opties) || analyse;
+    }
     const model = getState().richtingkennis;
     const codes = [...new Set(parsed.routeCodes)];
     if (analyse.reden !== 'een-station' || !model || codes.length !== 1 || parsed.stock) return analyse;
@@ -94,12 +112,6 @@ export function analyseerSpot(parsed, opties = {}) {
     const opAs = Object.keys(trajectories).some(n => (n === AS || n.startsWith(GOOI)) && trajectories[n].includes(codes[0]));
     if (!opAs) return analyse;
 
-    for (const { code, metBestemming } of vervolgen(codes[0], klasse)) {
-        const poging = analyzeTrajectory(
-            { ...parsed, routeCodes: [codes[0], code], extrapolate: !!metBestemming }, opties);
-        if (!poging.journey || (metBestemming && !poging.doorgetrokkenNaar)) continue;
-        // Het bericht zelf blijft zoals het was: de richting staat er niet in
-        return { ...poging, parsedMessage: parsed, richtingSchatting: { richting: klasse, goed: band.goed } };
-    }
-    return analyse;
+    const route = routeInRichting(parsed, klasse, opties);
+    return route ? { ...route, richtingSchatting: { richting: klasse, goed: band.goed } } : analyse;
 }

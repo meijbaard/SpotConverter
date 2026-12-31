@@ -77,6 +77,10 @@ export function routeNotitiesHtml(analysis) {
         const { richting, goed } = analysis.richtingSchatting;
         notities.push(`<strong>Richting geschat: ${richting === 'oost' ? 'oostwaarts' : 'westwaarts'}</strong>. Die staat niet in het bericht; zo'n schatting klopt in ongeveer ${Math.round(goed * 100)}% van de gevallen. Weet je de richting? Zet er „ri” en een station bij`);
     }
+    const land = analysis.parsedMessage?.richtingLand;
+    if (land && !analysis.doorgetrokkenNaar) {
+        notities.push(`gemeld is alleen <strong>ri ${escHtml(land.naam)}</strong>, zonder eindpunt; de tijden lopen tot ${escHtml(analysis.journey.at(-1).name)}`);
+    }
     if (analysis.doorgetrokkenNaar) {
         notities.push(`doorgetrokken naar <strong>${escHtml(stationNaam(analysis.doorgetrokkenNaar))}</strong> (aanname)`);
     }
