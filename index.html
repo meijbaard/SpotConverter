@@ -94,6 +94,7 @@
     </header>
 
     <main class="container main-content">
+      <p id="offline-melding" class="offline-melding" role="status" hidden></p>
       <section class="tab-panel panel-naakt" id="tab-spot" role="tabpanel" aria-labelledby="tab-spot">
         <div class="segment segment-groen planner">
           <h1 class="panel-title">Analyseer je spot</h1>
@@ -116,7 +117,7 @@
 
         <section id="uitleg" class="uitleg-sectie" aria-label="Wat kan SpotConverter">
           <figure class="uitleg-hero">
-            <img src="assets/images/hero-omastoomlok.jpg" alt="Stoomlocomotief 23 076 komt met rijtuigen onder stoom door een station" width="1600" height="850" />
+            <img src="assets/images/hero-omastoomlok.jpg" alt="Stoomlocomotief 23 076 komt met rijtuigen onder stoom door een station" width="1600" height="850" onerror="this.closest('figure').hidden = true" />
             <figcaption>Foto: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></figcaption>
           </figure>
           <h2 class="panel-title">Wat kan SpotConverter?</h2>
@@ -224,7 +225,7 @@
         </nav>
       </div>
       <div class="container footer-onder">
-        <p>Versie 5.10.1 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
+        <p>Versie 5.11.1 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
         <p>Gebouwd op openbare bronnen — zie <a href="bronnen.html">Bronnen &amp; spelregels</a>. Geen officiële dienst van NS of ProRail.</p>
         <p>Fotografie: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></p>
       </div>

@@ -70,3 +70,22 @@ test('elke URL in PRECACHE_URLS bestaat', () => {
         .filter(url => { try { readFileSync(join(ROOT, url)); return false; } catch { return true; } });
     assert.deepEqual(weg, [], `bestaat niet: ${weg.join(', ')}`);
 });
+
+function lijst(naam) {
+    const blok = sw.match(new RegExp(`^const ${naam} = \\[([\\s\\S]*?)\\]`, 'm'));
+    assert.ok(blok, `sw.js bevat geen ${naam}`);
+    return [...blok[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+}
+
+test('elk databestand dat api.js laadt gaat bij de installatie in de opslag', () => {
+    const geladen = [...lees('assets/js/api.js').matchAll(/\$\{BASE_URL\}\/([^`]+)`/g)].map(m => m[1]).sort();
+    assert.ok(geladen.length > 10);
+    assert.deepEqual([...lijst('DATA_URLS'), ...lijst('EXTRA_DATA_URLS')].sort(), geladen);
+});
+
+test('elke tekening uit materieel.json gaat in de opslag', () => {
+    const db = JSON.parse(lees('materieel.json'));
+    const nodig = new Set([db.exact, db.types, db.namen, db.wagons].flatMap(groep => Object.values(groep)));
+    assert.deepEqual([...nodig].filter(naam => !lijst('EXTRA_STATIC_URLS').includes(naam)), []);
+    for (const naam of lijst('EXTRA_STATIC_URLS')) readFileSync(join(ROOT, 'assets/images', naam));
+});

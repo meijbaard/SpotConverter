@@ -175,6 +175,7 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 .field-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
 .field-header label { margin-bottom: 0; }
 .field-actions { display: flex; gap: 0.4rem; }
+.offline-melding { margin: 0 0 1rem; padding: 0.6rem 1rem; border-radius: 1rem; background: var(--waas-diep); color: var(--inkt); font-size: 0.875rem; }
 .field-hint { font-size: 0.75rem; color: var(--gedimd); margin: 0.35rem 0 0; }
 
 .input {

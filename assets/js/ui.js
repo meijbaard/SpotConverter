@@ -769,6 +769,21 @@ function setupTimelineToggle(aantalTussen) {
     });
 }
 
+/** Tekst bij gegevens uit de opslag; null als alles vers van de server komt. */
+export function offlineTekst(moment, online = true) {
+    if (!moment) return null;
+    const van = isNaN(moment) ? '' : ` van ${moment.toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
+    return `${online ? 'Traag of geen bereik' : 'Offline'}: de app rekent met de opgeslagen gegevens${van}. Werkzaamheden kunnen intussen veranderd zijn.`;
+}
+
+export function toonOfflineMelding(moment) {
+    const el = document.getElementById('offline-melding');
+    if (!el) return;
+    const tekst = offlineTekst(moment, navigator.onLine);
+    el.textContent = tekst || '';
+    el.hidden = !tekst;
+}
+
 export function toggleLoader(show) {
     const overlay = document.getElementById("loader-overlay");
     if (overlay) overlay.style.display = show ? "flex" : "none";
