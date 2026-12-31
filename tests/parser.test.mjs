@@ -191,3 +191,15 @@ test('veldplaatsen langs de Bentheimroute: De Lutte, Gildehaus, Deurningen, Zend
     assert.deepEqual(codes('10:00 Schüttorf ri Bh'), ['SCHUTTORF', 'BH']);
     assert.deepEqual(codes('10:00 Bh ri Hgl, 10:12 door De Lutte'), ['BH', 'HGL'], 'toelichting is geen via-punt');
 });
+
+test('pon is lading, behalve als plaats bij ri; vervoerders en ladingwoorden zijn geen station', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    assert.deepEqual(codes('10:30 Amf ri Bh DBC 189 100 pon'), ['AMF', 'BH']);
+    assert.deepEqual(codes('10:30 Bh ri Pon DBC 189 100'), ['BH', 'AMFPON']);
+    assert.deepEqual(codes('10:30 Pon ri Bh DBC 189 100'), ['AMFPON', 'BH']);
+    assert.deepEqual(codes('10:30 Amfge ri Amfpon DBC 6418'), ['AMFGE', 'AMFPON']);
+    assert.deepEqual(codes('10:30 Hgl RXP met zand'), ['HGL']);
+    assert.deepEqual(codes('10:30 Hgl ri Bh RTB met ketels'), ['HGL', 'BH']);
+    assert.deepEqual(codes('10:30 Rtb ri Rtd 193 150'), ['RTB', 'RTD']);
+    assert.deepEqual(codes('za 10:30 Hgl ri Bh'), ['HGL', 'BH']);
+});

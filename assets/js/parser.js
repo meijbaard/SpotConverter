@@ -157,7 +157,8 @@ export function parseMessage(message) {
     const stations = getState().stations;
     // Codes die ook een gewoon Nederlands woord zijn, matchen alleen als ze
     // exact als code geschreven staan (EN of En, niet 'en' in lopende tekst)
-    const commonWords = ['en', 'in', 'op', 'te', 'de', 'het', 'een', 'met', 'van', 'tot', 'na', 'was', 'als', 'af', 'g', 'o'];
+    const commonWords = ['en', 'in', 'op', 'te', 'de', 'het', 'een', 'met', 'van', 'tot', 'na', 'was', 'als', 'af', 'g', 'o',
+        'za', 'ma', 'gr', 'ok', 'vet', 'bunde'];
     const lookup = getStationLookup(stations);
 
     // Voluit getypte namen (ri Hengelo, ri Almelo) en spottersafkortingen
@@ -169,7 +170,12 @@ export function parseMessage(message) {
         'amersfoort': 'AMF', 'zutphen': 'ZP', 'oldenzaal': 'ODZ', 'hilversum': 'HVS',
         'baarn': 'BRN', 'stroe': 'STO', 'wierden': 'WDN', 'rijssen': 'RSN',
         'borne': 'BN', 'holten': 'HON', 'bentheim': 'BH',
-        'amfge': 'AMFGA', 'amfpon': 'AMF', 'kfhz': 'KFH', 'odzg': 'ODZ',
+        'pon': 'AMFPON', 'odzg': 'ODZ',
+        // Emplacementen en aansluitingen naar het punt in het netwerk waar ze bij horen
+        'amfwwp': 'AMFGE', 'kfhz': 'KFH', 'kfhn': 'KFH', 'awhvo': 'AWH', 'bott': 'BOT',
+        'gkgoa': 'GKGF', 'gkgwa': 'GKGF', 'mvtlwa': 'MVT', 'mvtlwr': 'MVT', 'rscwa': 'RWHV',
+        'brect': 'BR', 'slcf': 'SLOE', 'sldw': 'SLOE', 'slfw': 'SLOE', 'sltf': 'SLOE',
+        'ehvwpl': 'EHV', 'zlo': 'ZL', 'zlrz': 'ZL',
         'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
         'twello': 'TWL', 'gildehaus': 'GI', 'zenderen': 'ZDR',
         'teuge': 'TUG', 'assel': 'ASL', 'bathmen': 'BTH', 'harselaar': 'BNVA', 'schüttorf': 'SCHUTTORF'
@@ -216,6 +222,16 @@ export function parseMessage(message) {
         // 'UC' is bijna altijd unit cargo; alleen aan het begin van het bericht
         // kan het het raccordement Unitcentre (Waalhaven) zijn
         if (token.text.toUpperCase() === 'UC' && token.index > 0) return;
+        const isRi = t => !!t && /^(ri|ric|richting)$/i.test(t.text);
+        const vorige = tokens[i - 1];
+        // 'pon' is bijna altijd de lading (Pon-autotrein); alleen vlak na of
+        // vóór 'ri' is het de plaats. 'zand' en 'bulk' zijn altijd lading.
+        if (/^pon$/i.test(token.text) && !isRi(vorige) && !isRi(next)) return;
+        if (/^(zand|bulk)$/i.test(token.text)) return;
+        // RXP en MTR zijn vervoerders; RTB is Rotterdam Blaak alleen als
+        // spotplek (voorop of na de tijd) of als doel
+        if (/^(rxp|mtr)$/i.test(token.text)) return;
+        if (/^rtb$/i.test(token.text) && foundMatches.length && !isRi(vorige)) return;
         probeer(token.text, token.index);
         if (next) probeer(`${token.text} ${next.text}`, token.index);
     });
@@ -232,6 +248,9 @@ export function parseMessage(message) {
             'HSAL': 'SBG',
             'HBTH': 'BH'
         };
+        // Het goederenemplacement Amersfoort telt als Amfga (op de Gooilijn), behalve
+        // in een rit van of naar Pon: die begint of eindigt echt op Amfge
+        if (!foundMatches.some(m => m.station.code === 'AMFPON')) codeAliases.AMFGE = 'AMFGA';
         const uniqueRouteCodes = [];
         // Overige stations in het bericht, zonder de veldplaatsen
         const anders = new Set(foundMatches.map(m => codeAliases[m.station.code] || m.station.code)

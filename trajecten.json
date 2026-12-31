@@ -817,5 +817,10 @@
 		"RV",
 		"SM",
 		"RM"
+	],
+	"Ponlijn (Amersfoort Goederen - Pon)": [
+		"AMF",
+		"AMFGE",
+		"AMFPON"
 	]
 }

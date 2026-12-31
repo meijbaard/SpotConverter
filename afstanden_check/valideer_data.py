@@ -43,7 +43,7 @@ def laad_json(pad):
 def km_tussen(matrix, a, b):
     km = matrix.get(a, {}).get(b) or matrix.get(b, {}).get(a) or "0"
     try:
-        return int(float(km)) if km.strip() else 0
+        return float(km) if km.strip() else 0
     except ValueError:
         return 0
 
@@ -198,7 +198,7 @@ def main():
             fouten.append(f"trajecten.json [{naam}]: dubbele codes {sorted(dubbel)}")
         for a, b in zip(route, route[1:]):
             km = matrix.get(a, {}).get(b) or matrix.get(b, {}).get(a) or "0"
-            if not km.strip() or int(float(km)) == 0:
+            if not km.strip() or float(km) == 0:
                 waarschuwingen.append(f"[{naam}] {a}-{b}: geen afstand (fallback wordt gebruikt)")
 
     for bestand in ["extrapolatie.json", "materieel.json", "treinpatronen.json",

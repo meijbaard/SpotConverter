@@ -6,7 +6,8 @@
 		["BRPPD", "KFHAZ", "ZWD"]
 	],
 	"kopmaken": [
-		["UTM", "BLOA", "UTO"]
+		["UTM", "BLOA", "UTO"],
+		["AMF", "AMFGE", "AMFPON"]
 	],
 	"mijden": [
 		"Zwolle - Almelo",

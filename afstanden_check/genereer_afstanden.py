@@ -11,8 +11,9 @@ Werkwijze:
     opeenvolgend paar de afstand in.
   - Bestaande waarden (> 0) in afstanden.csv worden NOOIT overschreven:
     die zijn handmatig geverifieerd. Alleen ontbrekende paren worden
-    berekend als hemelsbrede afstand x 1,2 (spoorfactor), afgerond op
-    hele kilometers (minimaal 1).
+    berekend als hemelsbrede afstand x 1,05 (spoorfactor), op één decimaal.
+    meet_spoorafstanden.py vervangt die schatting door de lengte langs
+    het spoor.
   - Coördinaten komen uit twee bronnen: out_osm/osm_stations_coords.json
     (van osm_station_check.py) en de handmatig aangevulde
     out_osm/osm_stations_not_found_withlatlon.csv (die wint bij overlap).
@@ -35,7 +36,7 @@ import math
 import os
 import sys
 
-SPOORFACTOR = 1.2  # hemelsbreed -> praktische spoorafstand
+SPOORFACTOR = 1.05  # hemelsbreed -> spoorafstand, geijkt met meet_spoorafstanden.py
 
 
 def haversine_km(a, b):
@@ -58,7 +59,8 @@ def lees_matrix(pad):
         matrix[code] = {}
         for i, kolom in enumerate(header):
             try:
-                matrix[code][kolom] = int(row[i + 1])
+                km = float(row[i + 1])
+                matrix[code][kolom] = int(km) if "." not in row[i + 1] else km
             except (ValueError, IndexError):
                 matrix[code][kolom] = 0
     return matrix, header
@@ -117,7 +119,7 @@ def main():
         if a not in coords or b not in coords:
             zonder_coords.update(c for c in (a, b) if c not in coords)
             continue
-        km = max(1, round(haversine_km(coords[a], coords[b]) * SPOORFACTOR))
+        km = max(0.3, round(haversine_km(coords[a], coords[b]) * SPOORFACTOR, 1))
         matrix[a][b] = matrix[b][a] = km
         nieuw.append((a, b, km))
 
@@ -139,7 +141,7 @@ def main():
         return
 
     with open(args.afstanden, "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["Stations"] + stations)
         for a in stations:
             w.writerow([a] + [matrix.get(a, {}).get(b, 0) for b in stations])

@@ -32,6 +32,21 @@ function snelheidVoorTraject(trajectNaam) {
 // en museumritten (herkend materieel) mogen wél de kortste route nemen.
 const MIJDEN_FACTOR = 3;
 
+// De goederencorridors staan op kilometers die samen met de rijtijden zijn
+// geijkt; de andere lijnen zijn langs het spoor gemeten en komen daardoor zo'n
+// 12% korter uit. Voor de routekeuze (niet voor de rijtijd) wordt dat verschil
+// goedgemaakt, anders wint een zijlijn van de corridor.
+const CORRIDOR_LIJN = /^(Bentheimroute|Gooilijn-|Betuweroute|Zwijndrecht - Kijfhoek|Venlo - Eindhoven)/;
+const ZIJLIJN_FACTOR = 1.14;
+// Nijmegen - Den Bosch iets zwaarder: Brabant -> Betuweroute-west gaat over het
+// emplacement Kijfhoek en niet om via Nijmegen
+const NM_HT = 'Nijmegen - Den Bosch';
+const NM_HT_FACTOR = 1.3;
+
+function routeFactor(naam, mijden) {
+    return (mijden.has(naam) ? MIJDEN_FACTOR : 1) * (naam === NM_HT ? NM_HT_FACTOR : CORRIDOR_LIJN.test(naam) ? 1 : ZIJLIJN_FACTOR);
+}
+
 function buildGraph(mijdenActief = true) {
     const { trajectories, distanceMatrix, avoidTrajecten } = getState();
     if (graphSource !== trajectories || graphAvoidSource !== avoidTrajecten) {
@@ -47,7 +62,7 @@ function buildGraph(mijdenActief = true) {
 
     for (const name in trajectories) {
         const route = trajectories[name];
-        const factor = mijden.has(name) ? MIJDEN_FACTOR : 1;
+        const factor = routeFactor(name, mijden);
         for (let i = 0; i < route.length - 1; i++) {
             const a = route[i], b = route[i + 1];
             if (a === b) continue;
@@ -228,12 +243,12 @@ function tweeTrajectRoute(a, b, mijdenActief = true) {
     for (const n1 in trajectories) {
         const r1 = trajectories[n1];
         if (!r1.includes(a)) continue;
-        const factor1 = mijden.has(n1) ? MIJDEN_FACTOR : 1;
+        const factor1 = routeFactor(n1, mijden);
         for (const n2 in trajectories) {
             if (n2 === n1 || !isCorridor(n1, n2)) continue;
             const r2 = trajectories[n2];
             if (!r2.includes(b)) continue;
-            const factor2 = mijden.has(n2) ? MIJDEN_FACTOR : 1;
+            const factor2 = routeFactor(n2, mijden);
             for (const hub of r1) {
                 if (hub === a || hub === b || !r2.includes(hub)) continue;
                 const been1 = sliceBinnen(r1, a, hub);
