@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.10.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.10.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -313,6 +313,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.10.1 — Foute afkortingen
+
+- **Vervoerders en vaktaal zijn geen station meer**: DB, NS, BR (Baureihe), DT, GV, ES, VS, ST, BF en PS tellen alleen als plaats waar ze ook als plaats staan (als spotplek, na "ri" of "via", of met een streepje aan een ander station vast). "Hgl ri Amf DB 193 150" reed eerst door naar Driebergen-Zeist
+- **Gewone woorden met een hoofdletter** (Op, En, Na, Was, Had, …) zijn alleen een station als ze naast "ri" staan
+- **DB 193 150** en **DB Cargo** worden herkend als vervoerder DBC
 
 ### v5.10.0 — Doelkaart: het antwoord bovenaan
 

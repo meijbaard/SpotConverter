@@ -20,6 +20,48 @@ function getStationLookup(stations) {
     return map;
 }
 
+const isRiWoord = tekst => /^(ri|ric|richting|naar)$/i.test(tekst || '');
+
+/**
+ * Haalt codes weg die waarschijnlijk geen station zijn. Zo'n code telt alleen
+ * mee als doel (na 'ri' of '>'), na 'via' of 'uit', met een streepje aan een
+ * ander station vast ("ri Dvge-Ah-Br"), of als er vóór het doel geen andere
+ * spotplek staat ("13:08 Br ri Ehv"). Direct vóór een locnummer is het nooit
+ * een station ("DB 193 150"), behalve Blerick, geschreven als 'Br'.
+ */
+function weegTwijfel(matches, message, tokens, { twijfelcodes, zinswoorden }) {
+    const plek = new Map(tokens.map((t, i) => [t.index, i]));
+    const ri = message.search(/\b(?:ri|ric|richting|naar)\b|>/i);
+    const voorRi = m => ri === -1 || m.index < ri;
+    const tussen = (a, b) => message.slice(a.index + a.text.length, b.index);
+
+    const oordeel = matches.map(m => {
+        const i = plek.get(m.index), token = tokens[i], vorige = tokens[i - 1], volgende = tokens[i + 1];
+        const klein = token.text.toLowerCase();
+        const zinswoord = zinswoorden.has(klein);
+        if (!zinswoord && !twijfelcodes.has(klein)) return 'zeker';
+        const naRi = !!vorige && (isRiWoord(vorige.text) || tussen(vorige, token).includes('>'));
+        const naastRi = !!volgende && (isRiWoord(volgende.text) || tussen(token, volgende).includes('>'));
+        if (naRi) return 'zeker';
+        if (zinswoord) return naastRi ? 'misschien' : 'nee';
+        const locErna = volgende && /^\s*$/.test(tussen(token, volgende)) && /^(\d{3,}.*|64|cargo)$/i.test(volgende.text);
+        if (locErna && token.text !== 'Br') return 'nee';
+        if (vorige && /^(via|uit)$/i.test(vorige.text)) return 'zeker';
+        const vast = (a, b) => /^\s*[-–/]\s*$/.test(tussen(a, b)) && matches.some(x => x.index === (a === token ? b : a).index);
+        if (!locErna && ((vorige && vast(vorige, token)) || (volgende && vast(token, volgende)))) return 'zeker';
+        return 'misschien';
+    });
+
+    const heeftSpotplek = matches.some((m, i) => oordeel[i] === 'zeker' && voorRi(m));
+    let gekozen = -1;
+    if (!heeftSpotplek) {
+        // De code het dichtst vóór 'ri'; zonder 'ri' de eerste in het bericht
+        const kandidaten = matches.map((m, i) => i).filter(i => oordeel[i] === 'misschien' && voorRi(matches[i]));
+        gekozen = (ri === -1 ? kandidaten[0] : kandidaten.at(-1)) ?? -1;
+    }
+    return matches.filter((m, i) => oordeel[i] === 'zeker' || i === gekozen);
+}
+
 export function parseMessage(message) {
     const parsed = {
         originalMessage: message,
@@ -57,6 +99,8 @@ export function parseMessage(message) {
     const carrierRegex = new RegExp(`\\b(${Object.keys(carrierWords).join('|')})\\b`, 'gi');
     const carrierMatch = message.match(carrierRegex);
     if (carrierMatch) parsed.carrier = carrierWords[carrierMatch[0].toUpperCase()];
+    // Los 'DB' is ook Driebergen-Zeist; met een loc of 'Cargo' erachter de vervoerder
+    else if (/\bDB[\s-]+(?:cargo\b|\d{3})/i.test(message)) parsed.carrier = 'DBC';
 
     // Treinstel-/museummaterieel eerst herkennen en uit de tekst halen,
     // anders leest de loc-detectie "Mat '64" als serie 6400
@@ -158,7 +202,14 @@ export function parseMessage(message) {
     // Codes die ook een gewoon Nederlands woord zijn, matchen alleen als ze
     // exact als code geschreven staan (EN of En, niet 'en' in lopende tekst)
     const commonWords = ['en', 'in', 'op', 'te', 'de', 'het', 'een', 'met', 'van', 'tot', 'na', 'was', 'als', 'af', 'g', 'o',
-        'za', 'ma', 'gr', 'ok', 'vet', 'bunde'];
+        'za', 'ma', 'gr', 'ok', 'vet', 'bunde', 'had', 'ben', 'zij', 'ze', 'wij', 'wit', 'hal', 'lng'];
+    // Woorden waar een zin mee kan beginnen: ook met een hoofdletter alleen
+    // een station als ze naast 'ri' staan ("Na ri Emn", niet "Na de wissel")
+    const zinswoorden = new Set(['en', 'in', 'op', 'te', 'de', 'het', 'een', 'met', 'van', 'tot', 'na', 'was', 'als',
+        'af', 'za', 'ma', 'ok', 'vet', 'had', 'ben', 'zij', 'ze', 'wij', 'wit', 'hal', 'lng']);
+    // Codes die in de groep meestal iets anders betekenen: DB (vervoerder), NS,
+    // BR (Baureihe), DT (dubbele tractie), GV, ES (ES64), VS, ST, BF, PS. Zie weegTwijfel.
+    const twijfelcodes = new Set(['db', 'ns', 'br', 'dt', 'gv', 'es', 'vs', 'st', 'bf', 'ps']);
     const lookup = getStationLookup(stations);
 
     // Voluit getypte namen (ri Hengelo, ri Almelo) en spottersafkortingen
@@ -266,6 +317,7 @@ export function parseMessage(message) {
     });
 
     foundMatches.sort((a, b) => a.index - b.index);
+    foundMatches = weegTwijfel(foundMatches, message, tokens, { twijfelcodes, zinswoorden });
 
     if (foundMatches.length > 0) {
         // Spottersafkortingen en pseudo-codes naar de interne code uit trajecten.json.
