@@ -199,7 +199,7 @@ python3 chatmining/archief.py --database                       # toont de groepe
 python3 chatmining/archief.py --database --groep "Groepsnaam"
 ```
 
-**`chatmining/backtest.mjs`** — de meetlat voor de rekenmotor. Haalt een groepsexport door de echte app-code en meet parserdekking, lussen en de nauwkeurigheid op strikte locketens (dezelfde loc later op dezelfde dag elders gemeld), met een placebocontrole. Alleen aggregaten; afzenders worden bij het inlezen weggegooid. Draai hem vóór en na elke wijziging aan `routing.js` of de datasets.
+**`chatmining/backtest.mjs`** — de meetlat voor de rekenmotor. Haalt een groepsexport door de echte app-code en meet parserdekking, lussen en de nauwkeurigheid op strikte locketens (dezelfde loc later op dezelfde dag elders gemeld), met een placebocontrole, en vergelijkt rekenregels voor het oponthoud aan de grens bij Bad Bentheim. Alleen aggregaten; afzenders worden bij het inlezen weggegooid. Draai hem vóór en na elke wijziging aan `routing.js` of de datasets.
 
 ```bash
 node chatmining/backtest.mjs /pad/naar/_chat.txt

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
     leesExport, plaatsSpottijd, volledigeLocs, reisMinuten, kengetallen,
     bouwKetens, meetNauwkeurigheid, meetDekking, verwerkBerichten,
-    waarnemingenUit, backtest, datumVanDagnummer
+    waarnemingenUit, backtest, datumVanDagnummer, meetGrens, samenvatting, laadData
 } from '../chatmining/backtest.mjs';
 
 // Verzonnen afzendernamen; geen enkel deel ervan mag in een resultaat staan
@@ -244,4 +244,43 @@ test('backtest: synthetische keten door de echte motor, uitvoer zonder tekst of 
     for (const verboden of ['geheimwoord', 'Hgl ri', 'afbeelding']) {
         assert.ok(!json.includes(verboden), `uitvoer bevat geen "${verboden}"`);
     }
+});
+
+/** Verzonnen ritten Sbg -> Hgl: gespot op dag i, met een opgelegd oponthoud in Bh. */
+function grensExport(oponthoudVan) {
+    const klok = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+    const regels = [];
+    for (let i = 0; i < 20; i++) {
+        const dag = String(i + 1).padStart(2, '0');
+        const start = 600 + i * 7;
+        // Rijtijd in de motor: Sbg-Bh 11 min, Bh-Hgl 22 min (afgerond)
+        const later = start + 33 + oponthoudVan(start + 11);
+        regels.push(`[${dag}-03-2026, ${klok(start + 1)}:00] Zendertje Qwx: ${klok(start)} Sbg ri Asd 193 150`);
+        regels.push(`[${dag}-03-2026, ${klok(later + 1)}:00] Afzender Vlmzq: ${klok(later)} Hgl ri Asd 193 150`);
+    }
+    return regels.join('\n');
+}
+
+test('grens: vindt een vast oponthoud terug', () => {
+    const r = backtest(grensExport(() => 25));
+    assert.equal(r.grens.n, 20);
+    assert.ok(Math.abs(r.grens.perVan.SBG.mediaan - 25) <= 1);
+    assert.ok(Math.abs(r.grens.afgesteld.spotErvoor - 25) <= 1);
+    const v = r.grens.vergelijking;
+    assert.ok(v['vast, apart voor spot in Bh'].gemiddeldAbs < v['nu (0 bij spot in Bh, anders vast)'].gemiddeldAbs);
+    const uitvoer = samenvatting(r);
+    assert.match(uitvoer, /f\. Grenspassage/);
+    zonderAfzender(uitvoer);
+});
+
+test('grens: herkent vertrek op een vast halfuurpad', () => {
+    const r = backtest(grensExport(aankomst => 10 + (((28 - aankomst - 10) % 30) + 30) % 30));
+    const v = r.grens.vergelijking;
+    assert.ok(v['vertrek op vast halfuurpad'].gemiddeldAbs < v['vast, apart voor spot in Bh'].gemiddeldAbs);
+    assert.ok(Math.abs(r.grens.afgesteld.halfuurpad[1] - 28) <= 1);
+});
+
+test('grens: zonder ritten geen vergelijking en geen fout', () => {
+    laadData();
+    assert.equal(meetGrens([]).n, 0);
 });
