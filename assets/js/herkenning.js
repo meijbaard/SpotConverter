@@ -46,7 +46,8 @@ export function onderdelen(analysis) {
     // later station wél de richting ("ri Duitsland (Bh)", "nu naar huis")
     const onbekend = p.plekken?.onbekend;
     const onbekendeRichting = doel && codes.length > 1 && !!onbekend?.metVia;
-    if (onbekendeRichting) {
+    if (p.richtingLand && !alleenRichting(p)) ok('Richting', p.richtingLand.naam);
+    else if (onbekendeRichting) {
         uit.push({ label: 'Richting', waarde: `„${onbekend.tekst}”`, staat: 'let-op', noot: 'niet herkend' });
     } else if (doel) station('Richting', doel);
     else if (analysis.richtingSchatting) {

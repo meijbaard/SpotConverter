@@ -33,7 +33,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 
 ## Wat kan de tool
 
-- 🔍 **Spot-analyse** — herkent tijd, station, richting, vervoerder, locnummer(s), lading, `llt`, `badl/ladl` en `(opz)` in vrije berichttekst; incl. NVR-prefixen (`6193 190`), onbekende nummers (`193 xxx`), vrije-veldlocaties (`Nieuwedijk (Hon - Dvc)`) en voluit geschreven richtingen
+- 🔍 **Spot-analyse** — herkent tijd, station, richting, vervoerder, locnummer(s), lading, `llt`, `badl/ladl` (beladen/leeg aan de loc) en `(opz)` in vrije berichttekst; incl. NVR-prefixen (`6193 190`), onbekende nummers (`193 xxx`), vrije-veldlocaties (`Nieuwedijk (Hon - Dvc)`) en voluit geschreven richtingen
 - 📡 **Groepsradar** — plak een stuk groepschat (meerdere berichten): de radar herkent welke meldingen bij dezelfde trein horen, toont per trein de laatste positie, de komende doorkomsten met aftelklok en de afwijking t.o.v. het model
 - 🏃 **"Haal ik hem nog?"** — bij een trein die nu onderweg is: per komend station een aftelklok, en met één tik op je locatie de haalbaarheid per fiets of auto (volledig op het apparaat)
 - 📋 **Verwachtingsbord** — welke vaste systemen (Katy, PCC, Volvo, Lovosice, …) rijden vandaag doorgaans, met tijdvenster — afgeleid uit 14 maanden groepsspots
@@ -324,6 +324,17 @@ MIT © 2025–2026 Mark Eijbaard
 - **Gerichtere meldingen** als er geen route is: het woord na „ri” dat niet herkend is, het station buiten het netwerk, of de stations zoals ze gelezen zijn
 - Ontbreekt de richting, dan staan er **knoppen per kant** („ri Hengelo”) die je bericht aanvullen
 - De tijdlijn toont **aankomst en vertrek** waar de trein wacht of kopmaakt; de dienstregeling telt het kopmaken nu ook mee als hij er eerst wacht
+
+### v5.12.2 — Dijkerhoek en Barneveld
+
+- **Dijkerhoek** is een spotplek op de Bentheimroute, tussen Holten en Bathmen
+- **"ri Barneveld"** voluit geschreven wordt herkend als Barneveld Centrum
+
+### v5.12.1 — Een land als richting
+
+- **"Bh ri NL"** en "Hgl ri Duitsland" (of Osnabrück) geven op de Bentheimroute nu een route. NL werd altijd als Bad Bentheim gelezen, dus "Bh ri NL" had maar één station en "Hgl ri NL" reed de verkeerde kant op
+- **Duidelijker uitleg** als alleen de richting herkend is: de app vraagt dan waar de trein gezien is
+- **eenstation.mjs** laat zien hoe berichten zonder herkende spotplek eruitzien
 
 ### v5.12.0 — Heatmap weg
 

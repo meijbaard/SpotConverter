@@ -37,7 +37,7 @@ export const PLAATSNAMEN = {
     'kaldenkirchen': 'KN', 'roosendaal': 'RSD', 'essen': 'ESN', 'sloehaven': 'SLOE', 'sloe': 'SLOE',
     'terneuzen': 'TNZ', 'sluiskil': 'SLUDOW', 'weert': 'WT', 'budel': 'BDL', 'roermond': 'RM', 'born': 'BON',
     'sittard': 'STD', 'chemelot': 'LUTDSM', 'beatrixhaven': 'MTTRIX', 'maastricht': 'MT', 'visé': 'FVS',
-    'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
+    'barneveld': 'BNC', 'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
 };
 
 // Spottersafkortingen en pseudo-codes naar de interne code uit trajecten.json.
@@ -67,6 +67,30 @@ function getStationLookup(stations) {
     lookupCache = map;
     lookupSource = stations;
     return map;
+}
+
+// "ri NL" en "ri Duitsland" noemen geen station maar wel een rijrichting. Osnabrück
+// ligt voorbij het netwerk: vanaf de Bentheimroute is dat gewoon oostwaarts
+const LANDEN = {
+    'nl': ['NL', 'west'], 'nederland': ['NL', 'west'],
+    'duitsland': ['Duitsland', 'oost'], 'osnabrück': ['Osnabrück', 'oost'], 'osnabruck': ['Osnabrück', 'oost']
+};
+const LAND_RE = /(?:^|[\s,])(?:ri|ric|richting|>)\.?\s+(nl|nederland|duitsland|osnabr(?:ü|u)ck)(?![\p{L}\d])/iu;
+
+/**
+ * De rijrichting uit "ri <land>", als { naam, richting }. Alleen op de
+ * Bentheimroute: elders zegt een land niets over oost of west. Voorbij de grens
+ * blijft "ri NL" gewoon "ri Bh", dan is dat een echt tweede station.
+ */
+function landRichting(message, codes) {
+    const land = LAND_RE.exec(message)?.[1].toLowerCase();
+    if (!land) return null;
+    const as = getState().trajectories?.Bentheimroute || [];
+    const plek = as.indexOf(codes[0]), grens = as.indexOf('BH');
+    const [naam, richting] = LANDEN[land];
+    if (plek === -1 || (richting === 'west' && plek < grens)) return null;
+    const overige = codes.filter((c, i) => i > 0 && !(richting === 'west' && c === 'BH'));
+    return overige.length ? null : { naam, richting };
 }
 
 const isRiWoord = tekst => /^(ri|ric|richting|naar)$/i.test(tekst || '');
@@ -176,8 +200,9 @@ export function parseMessage(message) {
         cargoRaw: null,            // het letterlijk herkende ladingwoord (voor berichtgeneratie)
         llt: false,                // losse lok
         stock: null,               // herkend treinstel/museummaterieel (Plan V, Mat '54, ...)
-        belading: null,            // badl / ladl (containertreinen)
+        belading: null,            // badl (beladen aan de loc) of ladl (leeg aan de loc), bij containertreinen
         hasDirectionMarker: false,
+        richtingLand: null,        // 'ri NL' of 'ri Duitsland': { naam, richting }
         extrapolate: false,
         kopmaken: false,
         plekken: null // waar spotplek en richting in de tekst staan, zie zoekPlekken
@@ -318,7 +343,7 @@ export function parseMessage(message) {
     // Plaatsen langs de Bentheimroute en Gooilijn waar vanuit het veld gespot wordt. Als
     // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
     // ze een toelichting ("Bh ri Hgl, 13:20 door De Lutte") en geen via-punt
-    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF', 'TUG', 'ASL', 'BTH',
+    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF', 'TUG', 'ASL', 'BTH', 'DIJKERHOEK',
         'KOPPELPOORT', 'EEMPOLDER']);
     const hoofdletterAliases = ['nl']; // alleen als NL/Nl geschreven, niet in lopende tekst
 
@@ -410,7 +435,14 @@ export function parseMessage(message) {
             }
         });
         parsed.spotLocation = foundMatches[0].station;
+        parsed.eersteIndex = foundMatches[0].index; // plaats in het bericht
         parsed.routeCodes = uniqueRouteCodes;
+        // "Hgl ri NL": NL staat voor Bh, maar daar rijdt deze trein juist vandaan
+        parsed.richtingLand = landRichting(message, uniqueRouteCodes);
+        if (parsed.richtingLand) {
+            parsed.routeCodes = [uniqueRouteCodes[0]];
+            parsed.plekken.onbekend = null; // een land is wél een richting
+        }
 
         // Vrije-veldlocatie tussen twee stations ("Nieuwedijk (Hon - Dvc)",
         // "Bn/Hgl") vóór het richtingsdeel: houd van het paar het station aan

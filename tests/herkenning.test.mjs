@@ -45,7 +45,7 @@ test('alleen een richting: de spotplek ontbreekt', () => {
     const k = kort('13:07 ri Bh RFO');
     assert.equal(k.Station, 'nodig:ontbreekt');
     assert.equal(k.Richting, 'herkend:Bad Bentheim');
-    assert.equal(uitleg('13:07 ri Bh RFO').titel, 'Waar zag je hem?');
+    assert.match(uitleg('13:07 ri Bh RFO').titel, /^Waar is de trein richting .* gezien/);
     assert.deepEqual(berichten('13:07 ri Bh RFO'), []);
 });
 
@@ -54,7 +54,7 @@ test('niet herkend woord na de richting', () => {
     assert.match(uitleg('13:07 Bh > Xyz').titel, /„Xyz”/);
     assert.match(uitleg('13:07 Bh naar Xyz').titel, /„Xyz”/);
     assert.match(uitleg('13:07 Bh ri het westen').titel, /„het westen”/);
-    assert.equal(uitleg('13:07 ri Bad Bentheim').titel, 'Waar zag je hem?');
+    assert.match(uitleg('13:07 ri Bad Bentheim').titel, /^Waar is de trein richting .* gezien/);
     // Een vervoerder of lading na 'ri' is geen verkeerd geschreven station
     assert.equal(uitleg('13:07 Bh ri RFO 193 150').titel, 'De richting ontbreekt');
     assert.equal(uitleg('13:07 Bh ri keteltrein').titel, 'De richting ontbreekt');
@@ -111,7 +111,7 @@ test('ri, naar of > dat niet bij het station hoort, maakt de spotplek geen richt
 });
 
 test('een richting buiten het netwerk: de spotplek ontbreekt nog steeds', () => {
-    assert.equal(uitleg('13:07 ri Leuven RFO').titel, 'Waar zag je hem?');
+    assert.match(uitleg('13:07 ri Leuven RFO').titel, /^Waar is de trein richting .* gezien/);
 });
 
 test('alleen een richting: ook zonder "ri" geen geschatte route vanaf dat station', () => {
@@ -143,8 +143,8 @@ test('aanvullen laat lading en materieel na ri staan', () => {
 });
 
 test('aanvullen laat de rest van de zin en een naam uit twee woorden heel', () => {
-    assert.ok(berichten('13:07 Bh ri Duitsland van RFO 193 150').includes('13:07 Bh ri Hgl van RFO 193 150'));
-    assert.ok(berichten('13:07 Bh ri Duitsland op spoor 3 RFO').includes('13:07 Bh ri Hgl op spoor 3 RFO'));
+    assert.ok(berichten('13:07 Bh ri Polen van RFO 193 150').includes('13:07 Bh ri Hgl van RFO 193 150'));
+    assert.ok(berichten('13:07 Bh ri Polen op spoor 3 RFO').includes('13:07 Bh ri Hgl op spoor 3 RFO'));
     assert.ok(berichten('13:07 Utrecht Centraal RFO').every(b => b.startsWith('13:07 Utrecht Centraal ri ')));
     assert.ok(berichten('13:07 Utrecht Centraal RFO').length);
 });
@@ -157,8 +157,19 @@ test('onbekende richting met een via-station: het via-station is niet de richtin
     const k = kort('13:07 Bh ri Den Haag via Hgl');
     assert.equal(k.Richting, 'let-op:„Den Haag”');
     assert.equal(k.Via, 'herkend:Hengelo');
-    for (const msg of ['13:07 Dv ri Duitsland (Bh) RFO', '13:07 Hgl Bh RFO 193 150 naar verwachting 15 min later']) {
+    for (const msg of ['13:07 Dv ri Polen (Bh) RFO', '13:07 Hgl Bh RFO 193 150 naar verwachting 15 min later']) {
         assert.equal(kort(msg).Richting, 'herkend:Bad Bentheim', msg);
         assert.equal(kort(msg).Via, undefined, msg);
     }
+});
+
+test('een land als richting staat als richting in de rij, niet als onbekend woord', () => {
+    const rij = msg => Object.fromEntries(onderdelen(analyseerSpot(parseMessage(msg), { nu })).map(o => [o.label, `${o.staat}:${o.waarde}`]));
+    assert.equal(rij('13:07 Bh ri NL RFO').Richting, 'herkend:NL');
+    assert.equal(rij('13:07 Hgl ri Duitsland RFO').Richting, 'herkend:Duitsland');
+    assert.ok(analyseerSpot(parseMessage('13:07 Hgl ri Duitsland RFO'), { nu }).journey);
+    // Alleen een land: dan ontbreekt de spotplek
+    const alleen = analyseerSpot(parseMessage('13:07 ri NL RFO'), { nu });
+    assert.equal(alleen.journey, null);
+    assert.equal(rij('13:07 ri NL RFO').Station, 'nodig:ontbreekt');
 });

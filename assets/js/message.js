@@ -56,10 +56,11 @@ export function foutUitleg(reden, parsed = null, { onbekend = null, alleenRichti
                     tekst: `Gebruik de stationsafkorting waar je hem zag en de richting, bijvoorbeeld ${voorbeeld}. Twijfel je over een afkorting? Zoek hem op in het tabblad Stations.`
                 };
             }
-            if (alleenRichting) {
+            if (alleenRichting || parsed?.plekken?.alleenDoel) {
+                const doel = berichtCode(parsed.routeCodes[0]);
                 return {
-                    titel: 'Waar zag je hem?',
-                    tekst: `Alleen de richting ${stations[0]} is herkend. Zet het station waar je hem zag vóór „ri”, bijvoorbeeld ${voorbeeld}.`
+                    titel: `Waar is de trein richting ${doel} gezien?`,
+                    tekst: `${doel} is herkend als richting, maar de plek waar je hem zag niet. Zet die vóór „ri”, bijvoorbeeld ${voorbeeld}. Klopt de afkorting? Controleer hem in het tabblad Stations.`
                 };
             }
             if (buiten.length) {
@@ -146,6 +147,7 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
     if (p.timestamp) parts.push(p.timestamp);
     if (p.spotLocation?.code) parts.push(berichtCode(p.spotLocation.code));
     if (p.routeCodes.length > 1) parts.push(`ri ${berichtCode(p.routeCodes[1])}`);
+    else if (p.richtingLand) parts.push(`ri ${p.richtingLand.naam}`);
     if (p.carrier) parts.push(p.carrier);
     parts.push(p.locomotive || p.stock || 'tractie onbekend');
 

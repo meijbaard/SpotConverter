@@ -43,7 +43,7 @@ test('eenstation: verdeelt de oorzaken en toont alleen vaak voorkomende woorden'
     regels.push(bericht(9, '10:00', 'Bosrandje ri Hgl RFO 193 150'));
     regels.push(bericht(10, '10:00', 'mooi weer te Hgl'));
     const r = onderzoek(regels.join('\n'));
-    assert.deepEqual(r.soort, { geenStation: 0, geenTrein: 1, doelOnbekend: 7, plekOnbekend: 1, zonderRichting: 1 });
+    assert.deepEqual(r.soort, { geenStation: 0, geenTrein: 1, doelOnbekend: 7, land: 0, plekOnbekend: 1, zonderRichting: 1 });
     const uit = verslag(r);
     assert.match(uit, /verweggistan 6/);
     assert.doesNotMatch(uit, /geheimplek|bosrandje|zendertje/i);
@@ -90,4 +90,39 @@ test('richting: spot met één station krijgt een geschatte route, duidelijk als
     } finally {
         updateState('richtingkennis', null);
     }
+});
+
+test('richting: een land als richting geeft een route zonder te schatten', () => {
+    updateState('richtingkennis', null);
+    const analyse = m => analyseerSpot(parseMessage(m), { nu: new Date(2026, 5, 10, 14, 0) });
+
+    const west = analyse('13:07 Bh ri NL RFO 193 150 pcc');
+    assert.equal(west.journey[0].code, 'BH');
+    assert.equal(west.journey.at(-1).code, 'PS');
+    assert.equal(west.richtingSchatting, undefined);
+    assert.match(buildGroupMessage(west), /^13:07 Bh ri NL RFO 193 150/);
+
+    const zonderLading = analyse('13:07 Hgl ri nl RFO 193 150');
+    assert.equal(zonderLading.journey.at(-1).code, 'AMF');
+    assert.ok(!zonderLading.journey.some(s => s.code === 'BH'), 'niet terug naar Bh');
+    assert.match(routeNotitiesHtml(zonderLading), /ri NL.*zonder eindpunt/);
+
+    for (const doel of ['Osnabrück', 'osnabruck', 'Duitsland']) {
+        const oost = analyse(`13:07 Hgl ri ${doel} RFO 193 150`);
+        assert.equal(oost.journey?.at(-1).code, 'BH', doel);
+        assert.equal(analyse(`13:07 Bh ri ${doel} RFO 193 150`).journey?.at(-1).code, 'RHEINE', doel);
+    }
+    // Voorbij de grens blijft NL gewoon Bh, en buiten de Bentheimroute zegt een land niets
+    assert.deepEqual(parseMessage('17:31 Salzbergen 193 321 ri NL').routeCodes, ['SBG', 'BH']);
+    assert.equal(parseMessage('13:07 Kfh ri Duitsland RFO 193 150').richtingLand, null);
+    assert.equal(parseMessage('13:07 Bh ri Asd, morgen ri NL').richtingLand, null, 'een echt doel gaat voor');
+});
+
+test('eenstation: vertelt hoe berichten zonder herkende spotplek eruitzien', () => {
+    const regels = [];
+    for (let i = 0; i < 6; i++) regels.push(bericht(i, '10:00', 'Bosrandje ri Hgl RFO 193 150'), bericht(i, '11:00', 'Bh ri NL RFO 193 150'));
+    const r = onderzoek(regels.join('\n'));
+    assert.equal(r.soort.land, 6);
+    assert.match(verslag(r), /één onbekend woord tussen tijd en ri 6/);
+    assert.match(verslag(r), /Het doel van die berichten: hgl 6/);
 });

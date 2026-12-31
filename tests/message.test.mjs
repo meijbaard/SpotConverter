@@ -108,3 +108,9 @@ test('foutUitleg: gerichte uitleg per reden', () => {
         assert.ok(foutUitleg(r).tekst.length < 260, `${r} blijft kort`);
     }
 });
+
+test('foutUitleg: alleen het doel herkend vraagt naar de spotplek', () => {
+    const uitleg = m => foutUitleg('een-station', parseMessage(m)).titel;
+    assert.equal(uitleg('13:07 Bosrandje ri Hgl RFO 193 150'), 'Waar is de trein richting Hgl gezien?');
+    assert.equal(uitleg('13:07 Hgl ri Verweggistan RFO 193 150'), 'Maar één station herkend');
+});

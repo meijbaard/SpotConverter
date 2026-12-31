@@ -58,6 +58,18 @@ function systeemKenmerken({ tijdMin, dagNr, parsed }) {
     return uit;
 }
 
+/** Hoe ziet een bericht eruit waarvan alleen het doel herkend is? */
+function plekVorm(tekst, riIndex, parsed) {
+    if (Number.isInteger(parsed.eersteIndex) && parsed.eersteIndex < riIndex) return 'station vóór ri is ook het doel';
+    const ervoor = tekst.slice(0, riIndex);
+    const tijd = ervoor.search(/\d{1,2}[:.;hu]\d{2}/);
+    if (!/\p{L}{2}/u.test(ervoor)) return 'niets vóór ri dan de tijd';
+    const naTijd = tijd === -1 ? ervoor : ervoor.slice(tijd).replace(/^\d{1,2}[:.;hu]\d{2}/, '');
+    const woorden = naTijd.match(/\p{L}{2,}/gu) || [];
+    if (!woorden.length) return 'tijd vlak vóór ri';
+    return woorden.length === 1 ? 'één onbekend woord tussen tijd en ri' : 'meer tekst tussen tijd en ri';
+}
+
 function topWoorden(telling) {
     return Object.entries(telling).filter(([, n]) => n >= MIN_WOORD)
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 40);
@@ -67,8 +79,9 @@ export function onderzoek(tekst) {
     laadData();
     const indeling = maakIndeling();
     const bekend = [], enkel = [], treinen = [];
-    const soort = { geenStation: 0, geenTrein: 0, doelOnbekend: 0, plekOnbekend: 0, zonderRichting: 0 };
+    const soort = { geenStation: 0, geenTrein: 0, doelOnbekend: 0, land: 0, plekOnbekend: 0, zonderRichting: 0 };
     const doelwoorden = Object.create(null), plekwoorden = Object.create(null);
+    const plekdoelen = Object.create(null), plekvorm = Object.create(null);
 
     for (const b of leesExport(tekst)) {
         if (b.systeem) continue;
@@ -97,11 +110,16 @@ export function onderzoek(tekst) {
         }
         if (!codes.length) { soort.geenStation++; continue; }
         if (!(parsed.locomotive || parsed.stock || parsed.carrier || parsed.cargo || parsed.llt)) { soort.geenTrein++; continue; }
+        if (parsed.richtingLand) { soort.land++; continue; } // ri NL / ri Duitsland: de app rekent hiermee
         if (ri) {
             const doelHerkend = parseMessage(`ri ${ri[1]}`).routeCodes.length > 0;
             if (doelHerkend) {
                 // Het ene station is het doel; de spotplek zelf is niet herkend
                 soort.plekOnbekend++;
+                const d = ri[1].toLowerCase();
+                plekdoelen[d] = (plekdoelen[d] || 0) + 1;
+                const vorm = plekVorm(b.tekst, ri.index, parsed);
+                plekvorm[vorm] = (plekvorm[vorm] || 0) + 1;
                 const woorden = b.tekst.slice(0, ri.index).toLowerCase().match(/\p{L}{2,}/gu) || [];
                 for (const w of new Set(woorden)) plekwoorden[w] = (plekwoorden[w] || 0) + 1;
                 continue;
@@ -157,6 +175,7 @@ export function onderzoek(tekst) {
     return {
         soort,
         doelwoorden: topWoorden(doelwoorden), plekwoorden: topWoorden(plekwoorden),
+        plekdoelen: topWoorden(plekdoelen), plekvorm: topWoorden(plekvorm),
         oefenen: oefen.length,
         model: { gemeten, ...volledig },
         systeem,
@@ -174,11 +193,14 @@ export function verslag(r) {
         `  geen enkel station herkend            ${r.soort.geenStation}`,
         `  wel een station, geen trein           ${r.soort.geenTrein}`,
         `  richting staat er, doel niet herkend  ${r.soort.doelOnbekend}`,
+        `  alleen een land als richting (werkt)   ${r.soort.land}`,
         `  doel herkend, spotplek niet           ${r.soort.plekOnbekend}`,
         `  helemaal geen richting vermeld        ${r.soort.zonderRichting}`];
     const woorden = lijst => lijst.map(([w, n]) => `${w} ${n}`).join(', ') || '–';
     uit.push('', `Niet herkende doelen (n ≥ ${MIN_WOORD}): ${woorden(r.doelwoorden)}`,
         `Woorden bij niet herkende spotplek (n ≥ ${MIN_WOORD}): ${woorden(r.plekwoorden)}`,
+        `Het doel van die berichten: ${woorden(r.plekdoelen)}`,
+        `De vorm van die berichten: ${woorden(r.plekvorm)}`,
         '', `Richting schatten: geleerd van ${r.oefenen} berichten, getoetst op nieuwere`);
     for (const [naam, m] of Object.entries(r.toets)) {
         uit.push(`  ${naam} (n=${m.n}; altijd dezelfde richting gokken: ${pct(m.gokje).trim()} goed)`);
