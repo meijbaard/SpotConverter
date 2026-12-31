@@ -5,10 +5,11 @@
 // verwachte doorkomsten vanaf dat punt.
 
 import { parseMessage } from './parser.js';
-import { analyzeTrajectory, werkzaamhedenOpRoute } from './routing.js';
+import { analyzeTrajectory, spotMoment, werkzaamhedenOpRoute } from './routing.js';
 import { getStationByCode } from './state.js';
 import { shortCode, grensmargeTekst } from './message.js';
 import { padLabel } from './paden.js';
+import { escHtml as esc } from './weergave.js';
 
 // WhatsApp-exportkop: [29-08-2026, 11:55:35] Naam: bericht  (seconden optioneel)
 const HEADER_RE = /\[(\d{1,2})-(\d{1,2})-(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\]\s*[^:\n]*:\s*/g;
@@ -18,7 +19,7 @@ const REGEL_PREFIX = /^(en|ook|daarna|verder|nu|net)\s+/i;
 
 /**
  * Knipt geplakte tekst in losse groepsberichten. Met WhatsApp-koppen wordt de
- * verzendtijd meegenomen als terugvaltijd; zonder koppen telt elke niet-lege
+ * verzendmoment meegenomen (datum, en terugvaltijd); zonder koppen telt elke niet-lege
  * regelgroep als één bericht.
  */
 export function splitChat(raw) {
@@ -29,20 +30,53 @@ export function splitChat(raw) {
         headers.forEach((h, i) => {
             const start = h.index + h[0].length;
             const end = i + 1 < headers.length ? headers[i + 1].index : raw.length;
+            const jaar = Number(h[3]) < 100 ? 2000 + Number(h[3]) : Number(h[3]);
             messages.push({
+                verzonden: new Date(jaar, Number(h[2]) - 1, Number(h[1]), Number(h[4]), Number(h[5])),
                 verzendTijd: `${h[4].padStart(2, '0')}:${h[5]}`,
                 tekst: raw.slice(start, end).trim()
             });
         });
         // Tekst vóór de eerste kop (bijv. een los doorgestuurd bericht)
         const vooraf = raw.slice(0, headers[0].index).trim();
-        if (vooraf) messages.unshift({ verzendTijd: null, tekst: vooraf });
+        if (vooraf) messages.unshift({ verzonden: null, verzendTijd: null, tekst: vooraf });
     } else {
         for (const blok of raw.split(/\n{2,}/)) {
-            if (blok.trim()) messages.push({ verzendTijd: null, tekst: blok.trim() });
+            if (blok.trim()) messages.push({ verzonden: null, verzendTijd: null, tekst: blok.trim() });
         }
     }
     return messages;
+}
+
+/**
+ * Het moment van een spot. Met een verzendmoment telt die datum, behalve rond
+ * middernacht: 23:58 verstuurd om 00:03 was gisteren, en een verwachte 00:05
+ * verstuurd om 23:55 is morgen. Zonder kop: de laatste keer dat het zo laat was.
+ */
+export function momentVan(tijd, verzonden, nu = new Date()) {
+    if (!verzonden) return spotMoment(tijd, nu);
+    const moment = spotMoment(tijd, nu, verzonden);
+    const uren = (moment - verzonden) / 3600000;
+    if (uren > 12) moment.setDate(moment.getDate() - 1);
+    else if (uren < -23) moment.setDate(moment.getDate() + 1);
+    return moment;
+}
+
+/**
+ * Leest wat er in het spotveld geplakt is. WhatsApp-koppen gaan eraf, anders telt
+ * de verzendtijd als spottijd en de naam van de afzender als station; de datum uit
+ * de kop blijft bewaard. Resultaat: { parsed, spotDatum } met spotDatum null zonder kop.
+ */
+export function leesSpot(raw, nu = new Date()) {
+    const berichten = splitChat(raw);
+    const kop = berichten.find(b => b.verzonden);
+    if (!kop) return { parsed: parseMessage(raw), spotDatum: null };
+    const tekst = berichten.map(b => b.tekst).filter(Boolean).join('\n');
+    let parsed = parseMessage(tekst);
+    // Geen tijd in het bericht: dan de verzendtijd, ook in de tekst zelf, zodat hij
+    // blijft staan als de app het bericht aanvult
+    if (!parsed.timestamp) parsed = parseMessage(`${kop.verzendTijd} ${tekst}`);
+    return { parsed, spotDatum: momentVan(parsed.timestamp, kop.verzonden, nu) };
 }
 
 /**
@@ -50,9 +84,10 @@ export function splitChat(raw) {
  * bevatten ("Dvge 11:22 / RTB 193 515 ri Zp / RTB 193xxx met pcc ri Spa"):
  * een kopregel met station+tijd geldt dan als context voor de vervolgregels.
  */
-export function extractObservations(raw) {
+export function extractObservations(raw, nu = new Date()) {
     const observaties = [];
     for (const msg of splitChat(raw)) {
+        const waarneming = p => ({ parsed: p, tijd: p.timestamp, moment: momentVan(p.timestamp, msg.verzonden, nu), station: p.routeCodes[0] });
         const regels = msg.tekst.split('\n')
             .map(r => r.trim().replace(REGEL_PREFIX, ''))
             .filter(r => r.length >= 3);
@@ -69,7 +104,7 @@ export function extractObservations(raw) {
                 || (p.hasDirectionMarker && p.routeCodes.length >= 2 && (p.carrier || p.cargo || p.llt));
             if (isTrein && p.routeCodes.length) {
                 if (!p.timestamp) p.timestamp = msg.verzendTijd;
-                if (p.timestamp) observaties.push({ parsed: p, tijd: p.timestamp, station: p.routeCodes[0] });
+                if (p.timestamp) observaties.push(waarneming(p));
             }
             continue;
         }
@@ -102,16 +137,16 @@ export function extractObservations(raw) {
             if (!p.timestamp) p.timestamp = context.tijd;
             if (!p.timestamp || !p.routeCodes.length) continue;
 
-            observaties.push({ parsed: p, tijd: p.timestamp, station: p.routeCodes[0] });
+            observaties.push(waarneming(p));
             if (p.routeCodes.length && p.timestamp) {
                 context = { code: p.routeCodes[0], tijd: p.timestamp };
             }
         }
     }
-    return observaties.sort((a, b) => a.tijd.localeCompare(b.tijd));
+    return observaties.sort((a, b) => a.moment - b.moment);
 }
 
-const minuten = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const minutenTussen = (van, tot) => Math.round((tot - van) / 60000);
 
 function locSleutel(locomotive) {
     if (!locomotive) return null;
@@ -137,10 +172,9 @@ export function groupTrains(observaties) {
         const p = obs.parsed;
         const sleutel = locSleutel(p.locomotive);
         const vervoerder = vervoerderNorm(p.carrier);
-        const t = minuten(obs.tijd);
 
         const kandidaat = treinen.find(trein => {
-            const verschil = t - minuten(trein.laatste.tijd);
+            const verschil = minutenTussen(trein.laatste.moment, obs.moment);
             if (verschil < 0 || verschil > 360) return false;
             if (sleutel && trein.locSleutel) return sleutel === trein.locSleutel;
             if (verschil > 90) return false;
@@ -185,17 +219,17 @@ export function groupTrains(observaties) {
  * `pad` is het padprofiel-pad van de laatste melding (null buiten een profiel).
  */
 export function projectTrain(trein, nu = new Date()) {
-    const analysis = analyzeTrajectory(trein.laatste.parsed, { nu });
+    const analysis = analyzeTrajectory(trein.laatste.parsed, { nu, spotDatum: trein.laatste.moment });
     const journey = analysis.journey;
 
     // Afwijking t.o.v. het model: waar had de vórige waarneming de trein nu voorspeld?
     let driftMinuten = null;
     if (trein.observaties.length >= 2 && journey) {
         const vorige = trein.observaties[trein.observaties.length - 2];
-        const modelVanVorige = analyzeTrajectory(vorige.parsed, { nu }).journey;
+        const modelVanVorige = analyzeTrajectory(vorige.parsed, { nu, spotDatum: vorige.moment }).journey;
         const voorspeld = modelVanVorige?.find(s => s.code === trein.laatste.station);
         if (voorspeld) {
-            driftMinuten = minuten(trein.laatste.tijd) - minuten(voorspeld.time);
+            driftMinuten = minutenTussen(voorspeld.finalTime, trein.laatste.moment);
         }
     }
 
@@ -218,15 +252,11 @@ export function projectTrain(trein, nu = new Date()) {
 
 /** Volledige radaranalyse: van geplakte tekst naar geprojecteerde treinen. */
 export function analyseRadar(raw, nu = new Date()) {
-    const treinen = groupTrains(extractObservations(raw));
+    const treinen = groupTrains(extractObservations(raw, nu));
     return treinen.map(trein => ({ ...trein, ...projectTrain(trein, nu) }));
 }
 
 // --- Weergave -----------------------------------------------------------------
-
-const esc = s => String(s).replace(/[&<>"']/g, c => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-));
 
 /**
  * Hoe de laatste melding op het padprofiel ligt: "loopt +3 op pad .08",
@@ -281,6 +311,9 @@ export function renderRadar(raw, containerId = 'radar-output') {
         const padHtml = padTekst
             ? ` · <span class="radar-pad${radarPadZwak(trein.pad) ? ' radar-pad-zwak' : ''}" title="${esc(trein.pad.naam)}">${esc(padTekst)}</span>`
             : '';
+        // Een ouder stuk chat: zeg van welke dag, want de tijden hebben geen datum
+        const oud = nu - trein.laatste.moment > 12 * 3600000
+            ? ` · ${trein.laatste.moment.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}` : '';
 
         const spoor = trein.observaties
             .map(o => `${o.tijd} ${shortCode(o.station)}`)
@@ -310,7 +343,7 @@ export function renderRadar(raw, containerId = 'radar-output') {
         return `
           <div class="segment segment-wit radar-kaart">
             <div class="radar-titel"><strong>${esc(titelDelen.join(' · '))}</strong>${esc(doel)}</div>
-            <div class="radar-meta">${meldingen}${drift ? esc(drift) : ''}${padHtml}</div>
+            <div class="radar-meta">${meldingen}${oud}${drift ? esc(drift) : ''}${padHtml}</div>
             <div class="radar-spoor">${esc(spoor)}</div>
             ${werkHtml}
             ${komendHtml}

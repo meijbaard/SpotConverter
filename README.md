@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.13.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.13.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -317,6 +317,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.13.1 — Radar en spotveld kennen de datum
+
+- **Radar rond middernacht**: treinen staan op echte volgorde, dus 23:50 vóór 00:10, en meldingen aan weerszijden van middernacht worden weer één trein
+- **Oudere chat in de radar**: de datum uit de WhatsApp-kop telt mee. Dezelfde loc op twee dagen is niet meer één trein, en een trein van gisteren rijdt niet meer "nu"
+- **WhatsApp-kop in het spotveld** ("[03-03-2026, 13:20:05] Naam: …") wordt overgeslagen. Eerder telde de verzendtijd als spottijd en kon een naam als station gelezen worden
 
 ### v5.13.0 — Zien wat er herkend is
 

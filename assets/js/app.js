@@ -1,8 +1,7 @@
 // app.js
 import { initializeData, gegevensUitOpslag } from './api.js';
-import { parseMessage } from './parser.js';
 import { analyseerSpot } from './richting.js';
-import { renderRadar } from './radar.js';
+import { leesSpot, renderRadar } from './radar.js';
 import { initDoelkiezer } from './doelkiezer.js';
 import { zoekStations } from './zoeker.js';
 import * as UI from './ui.js';
@@ -197,9 +196,9 @@ function processMessage() {
         return;
     }
 
-    const parsedMessage = parseMessage(messageInput);
+    const { parsed, spotDatum } = leesSpot(messageInput);
 
-    laatsteAnalyse = analyseerSpot(parsedMessage);
+    laatsteAnalyse = analyseerSpot(parsed, { spotDatum });
     UI.displayResults(laatsteAnalyse);
 }
 
