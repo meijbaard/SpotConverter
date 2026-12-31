@@ -100,7 +100,7 @@ server {
     add_header X-Content-Type-Options nosniff                          always;
     add_header X-Frame-Options        SAMEORIGIN                       always;
     add_header Referrer-Policy        strict-origin-when-cross-origin  always;
-    add_header Permissions-Policy     "geolocation=(), microphone=(), camera=()" always;
+    add_header Permissions-Policy     "geolocation=(self), microphone=(), camera=()" always;
 
     # Voor Uptime Kuma. Staat los van de site, zodat een controle elke minuut
     # niet in de statistieken of het toegangslogboek terechtkomt.

@@ -322,6 +322,10 @@ MIT © 2025–2026 Mark Eijbaard
 - Na Plak, Voorbeeld of een gedeelde link schuift de app naar het antwoord; lukt kopiëren niet, dan verschijnt de tekst om zelf te kopiëren
 - De doorkomststaat van somda gaat altijd over hetzelfde station als de kaart en het bericht
 
+### v5.9.4 — Amersfoort aansluiting op de kaart
+
+- **Amersfoort aansluiting** (Ama) stond op de plek van de aansluiting Vlasakkers, aan de andere kant van Amersfoort. De routekaart liep daardoor een stuk terug; de tijden veranderen niet
+
 ### v5.9.3 — Doelstation-info bij een storing
 
 - **Melding in plaats van een leeg blok**: in december gaf NS een tijd lang lege lijsten voor OV-fiets en voorzieningen, en het blok verdween zonder uitleg. Nu staat er dat de gegevens niet op te halen zijn; dat geldt ook bij een fout of een antwoord dat langer dan 6 seconden duurt
@@ -438,7 +442,7 @@ Naar aanleiding van een melding van een gebruiker over de lijn Venlo–Eindhoven
 
 ### v5.3.0 — Groepsradar & datagedreven voorspellingen
 
-Gebouwd op een analyse van 14 maanden groepschat (25.000+ berichten, jul 2025 – aug 2026). Kernconclusie: shuttles rijden niet op vaste kloktijden, maar wél op vaste padminuten in het uur — en goederentreinen halen op de Twentelijnen ~50–60 km/u, geen 80.
+Gebouwd op een analyse van 14 maanden groepschat (25.000+ berichten, jul 2025 – aug 2026). Kernconclusie: shuttles rijden niet op vaste kloktijden, maar wél op vaste padminuten in het uur — en goederentreinen halen op de Twentelijnen ~50–60 km/u inclusief wachten (rijdend ongeveer 70), geen 80.
 
 **Nieuw: Groepsradar (tabblad Radar)**
 - Plak een stuk groepschat; de radar splitst meertrein-berichten (kopregel "Dvge 11:22" + drie treinregels), herkent dat opeenvolgende meldingen bij dezelfde trein horen (locnummer, of vervoerder + lading binnen 90 min — ook als het nummer pas later gemeld wordt) en toont per trein de komende doorkomsten met aftelklok en de afwijking t.o.v. het model
