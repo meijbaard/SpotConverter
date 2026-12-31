@@ -6,15 +6,13 @@
 // van stil te verdwijnen.
 
 import { getStationByCode } from './state.js';
+import { escHtml, stationNaam } from './weergave.js';
 
 const BASIS = 'https://places.ns-mlab.nl/api/v2';
 export const TIMEOUT_MS = 6000;   // een hangende dienst houdt het blok niet eeuwig leeg
 export const CACHE_MS = 2 * 60 * 1000;   // daarna opnieuw ophalen: het is een actuele stand
 const cache = new Map();          // stationscode -> { html, tot }, alleen na volledig succes
 let laatsteAanvraag = 0;          // race-guard bij snel wisselen van doelstation
-
-const escHtml = s => String(s).replace(/[&<>"']/g, c => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 async function haalJson(url, fetchFn, timeoutMs) {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -79,10 +77,6 @@ export function vatStationInfoSamen(ovfietsPayload, voorzieningenPayload) {
 function isReizigersstation(code) {
     const s = getStationByCode(code);
     return !!s && s.country === 'NL' && !!s.type;
-}
-
-function stationNaam(code) {
-    return getStationByCode(code)?.name_long || code;
 }
 
 /**

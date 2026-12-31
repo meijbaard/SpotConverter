@@ -36,6 +36,7 @@ async function initApp() {
 
         processMessage();
         searchStations();
+        if (sharedText) requestAnimationFrame(UI.scrollNaarResultaat);
     } catch (error) {
         UI.showError(`Kon de data niet laden: ${error.message}.`);
     } finally {
@@ -96,6 +97,7 @@ function setupEventListeners() {
                 if (text) {
                     messageInput.value = text;
                     processMessage();
+                    UI.scrollNaarResultaat();
                 }
             } catch (e) {
                 // Geen toegang tot klembord (browserrestrictie): focus als fallback
@@ -112,6 +114,7 @@ function setupEventListeners() {
         exampleBtn.addEventListener('click', () => {
             messageInput.value = EXAMPLE_MESSAGE;
             processMessage();
+            UI.scrollNaarResultaat();
         });
     }
 

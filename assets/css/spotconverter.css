@@ -360,13 +360,46 @@ select.input { appearance: auto; }
 .somda-bron a { color: var(--gedimd); }
 
 /* --------------------------------------------------------------------------
+   Doelkaart: het antwoord bovenaan
+   -------------------------------------------------------------------------- */
+.doelkaart { background: var(--groen); color: var(--wit); scroll-margin-top: 5.5rem; }
+.doelkaart p { margin: 0; }
+.doelkaart .doelkaart-melding { margin-bottom: 0.6rem; font-size: 0.95rem; }
+.doelkaart-station-naam { font-family: var(--display); font-size: 1.15rem; font-weight: 700; margin: 0; color: var(--wit); }
+.doelkaart-station-naam:focus { outline: none; }
+.doelkaart-tijd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 0.4rem; }
+.doelkaart-tijd strong {
+  font-family: var(--display); font-size: 3rem; line-height: 1.1; font-variant-numeric: tabular-nums;
+}
+.doelkaart-vanaf { font-size: 1.05rem; }
+.doelkaart .badge-schatting, .doelkaart .badge-pad-zwak { color: var(--wit); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.doelkaart-aftel { font-size: 1.05rem; font-weight: 600; }
+.doelkaart-regels { margin: 0.6rem 0 0; padding-left: 1.1rem; font-size: 0.9rem; line-height: 1.5; }
+.doelkaart-keuze { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.8rem !important; }
+.doelkaart-station {
+  min-height: 44px; padding: 0 0.95rem; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: var(--pill);
+  background: transparent; color: var(--wit); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.doelkaart-station span { font-weight: 400; font-variant-numeric: tabular-nums; }
+.doelkaart-station:hover { background: var(--groen-donker); }
+.doelkaart .wa-actions { margin-top: 1rem; max-width: 26rem; }
+.doelkaart .wa-actions .btn { min-height: 44px; min-width: 7rem; background: var(--wit); color: var(--groen-donker); }
+.doelkaart .wa-actions .btn:hover { background: var(--waas); }
+.doelkaart .wa-actions .btn-wa { background: transparent; color: var(--wit); box-shadow: inset 0 0 0 1.5px var(--wit); }
+.doelkaart .wa-actions .btn-wa:hover { background: var(--groen-donker); }
+.doelkaart :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.doelkaart-bericht { margin-top: 0.4rem; }
+.doelkaart-bericht summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 0.88rem; text-decoration: underline; }
+.doelkaart .wa-option { color: var(--wit); }
+.doelkaart .wa-msg { color: var(--inkt); margin-bottom: 0; }
+
+/* Rij van het doelstation in de tijdlijn */
+.timeline-doel .timeline-time-col, .timeline-doel .timeline-station-name-col { color: var(--groen); font-weight: 700; }
+.timeline-doel .timeline-marker { width: 13px; height: 13px; background: var(--groen); border: none; box-shadow: 0 0 0 4px var(--waas-diep); }
+
+/* --------------------------------------------------------------------------
    Groepsbericht
    -------------------------------------------------------------------------- */
-.wa-block h3 {
-  font-family: var(--display);
-  font-size: 1.08rem; font-weight: 700; color: var(--groen-donker);
-  margin-bottom: 0.6rem;
-}
 .wa-option { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--inkt); margin-bottom: 0.75rem; cursor: pointer; }
 .wa-option input { width: 1rem; height: 1rem; accent-color: var(--groen); }
 .wa-msg {
@@ -567,9 +600,8 @@ select.input { appearance: auto; }
     .resultaat-grid .kaart-block          { order: 4; }
     .resultaat-grid .onderschepping-block { order: 5; }
     .resultaat-grid #stationinfo-block    { order: 6; }
-    .resultaat-grid .staat-block          { order: 7; }
-    .resultaat-grid .somda-block          { order: 8; }
-    .resultaat-grid .wa-block             { order: 9; }
+    .resultaat-grid .somda-block          { order: 7; }
+    .resultaat-grid .staat-block          { order: 8; }
 }
 
 /* Kaart: landomtrek en plaatsnamen */

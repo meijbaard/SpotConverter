@@ -77,6 +77,27 @@ export function foutUitleg(reden, parsed = null) {
     }
 }
 
+/**
+ * Over welk station gaat het antwoord? Het doelstation als de trein daar nog
+ * langs komt, anders de gemelde richting. Een doorgetrokken eindpunt is een
+ * aanname en telt niet als gemelde richting.
+ * `status`: 'op-route', 'niet-op-route', 'spotplek' (daar is hij gespot) of
+ * 'geen-keuze' (geen doelstation gekozen).
+ */
+export function vindDoel(analysis, targetCode = null) {
+    const { journey } = analysis;
+    let index = targetCode ? journey.findIndex((s, i) => i > 0 && s.code === targetCode) : -1;
+    const status = index > 0 ? 'op-route'
+        : !targetCode ? 'geen-keuze'
+            : (journey[0].code === targetCode ? 'spotplek' : 'niet-op-route');
+    if (index < 1 && analysis.doorgetrokkenNaar) {
+        const gemeld = analysis.parsedMessage?.routeCodes?.at(-1);
+        index = journey.findIndex((s, i) => i > 0 && s.code === gemeld);
+    }
+    if (index < 1) index = journey.length - 1;
+    return { station: journey[index], index, status };
+}
+
 /** Uitleg over de tijdmarge door oponthoud aan de grens, of '' zonder marge. */
 export function grensmargeTekst(marge, naam) {
     if (!marge) return '';
@@ -112,15 +133,7 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
 
     if (includeEta && analysis.journey?.length > 1) {
         const journey = analysis.journey;
-        let doelIndex = targetCode ? journey.findIndex((s, i) => i > 0 && s.code === targetCode) : -1;
-        // Zonder (bruikbaar) doelstation: de gemelde richting. Een doorgetrokken
-        // eindpunt is een aanname en hoort niet in het groepsbericht.
-        if (doelIndex < 1 && analysis.doorgetrokkenNaar) {
-            const gemeld = p.routeCodes[p.routeCodes.length - 1];
-            doelIndex = journey.findIndex((s, i) => i > 0 && s.code === gemeld);
-        }
-        if (doelIndex < 1) doelIndex = journey.length - 1;
-        const target = journey[doelIndex];
+        const { station: target, index: doelIndex } = vindDoel(analysis, targetCode);
 
         if (target && target.code !== journey[0].code) {
             // Gespot op de grens: de tijd is de vroegste, want de trein kan er staan

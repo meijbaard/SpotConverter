@@ -3,8 +3,10 @@ import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
 import { kaartSegmentHtml } from './kaart.js';
 import { renderStationInfo } from './stationinfo.js';
-import { buildGroupMessage, foutUitleg, grensmargeTekst } from './message.js';
-import { padLabel } from './paden.js';
+import { buildGroupMessage, foutUitleg, grensmargeTekst, vindDoel } from './message.js';
+import {
+    aftelTekst, doelKaartHtml, escHtml, isLiveReis, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
+} from './weergave.js';
 import { buildDienstregeling, dienstregelingTekst } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
 
@@ -28,6 +30,8 @@ const CARRIER_SLUGS = {
     'VR':   'VFR',
 };
 
+export { padBadgeHtml, tijdlijnBadgeHtml };
+
 const TARGET_STORAGE_KEY = 'sc-target-station';
 
 /** "t/m ma 31 aug 05:00" — compacte weergave van een werkzaamheden-einde. */
@@ -38,41 +42,6 @@ export function werkzaamhedenTot(iso) {
     const dag = d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
     const tijd = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     return `t/m ${dag} ${tijd}`;
-}
-
-const escHtml = s => String(s).replace(/[&<>"']/g, c => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-));
-
-/**
- * Betrouwbaarheidsbadge voor een station in de tijdlijn (niet het spotstation):
- * - op een padprofiel binnen het venster: "✓ pad .08 +2"; een afgeleid of
- *   mogelijk verouderd profiel krijgt een zwakkere variant
- * - oude uitlijning op goederenpaden.csv (alleen viaPad): "✓ pad"
- * - anders "±" (berekend op afstand en snelheid)
- */
-export function padBadgeHtml(station) {
-    const pad = station.pad;
-    if (pad && pad.opSlot) {
-        const zwak = pad.bron === 'afgeleid' || pad.verouderd;
-        const titel = pad.verouderd
-            ? `mogelijk verouderd · ${pad.naam}`
-            : (pad.bron === 'afgeleid' ? `afgeleid pad · ${pad.naam}` : pad.naam);
-        return `<span class="badge badge-pad${zwak ? ' badge-pad-zwak' : ''}" title="${escHtml(titel)}">✓ ${escHtml(padLabel(pad))}</span>`;
-    }
-    if (!pad && station.viaPad) return '<span class="badge badge-pad">✓ pad</span>';
-    const titel = pad ? ` title="${escHtml(`${padLabel(pad)} · ${pad.naam}`)}"` : '';
-    return `<span class="badge badge-schatting"${titel}>±</span>`;
-}
-
-/**
- * Badge van een station in de tijdlijn. Op het spotstation staat "gespot" en
- * daarnaast het pad waarop hij reed; buiten het venster geen ±, want de spot
- * zelf is een waarneming en geen berekening.
- */
-export function tijdlijnBadgeHtml(station, isSpot) {
-    if (!isSpot) return padBadgeHtml(station);
-    return '<span class="badge badge-gespot">gespot</span>' + (station.pad?.opSlot ? padBadgeHtml(station) : '');
 }
 
 /** Legenda onder de tijdlijn; noemt alleen de soorten die in deze reis voorkomen. */
@@ -101,9 +70,6 @@ export function geenRouteHtml(analysis) {
         <p>${escHtml(tekst)}</p>
       </div>`;
 }
-
-/** Naam van een station voor de weergave (lange naam, anders de code). */
-const stationNaam = code => getStationByCode(code)?.name_long || code;
 
 /** Kanttekeningen bij de route: doorgetrokken eindpunt, vervallen via-punt, tijdmarge aan de grens. */
 export function routeNotitiesHtml(analysis) {
@@ -368,8 +334,8 @@ function getTrainInfoImages(parsedMessage) {
     return images;
 }
 
-/** Bouwt en koppelt het WhatsApp-berichtblok onder de tijdlijn. */
-function setupWhatsAppBlock(analysis) {
+/** Vult het groepsbericht in de doelkaart en koppelt Kopieer en Deel. */
+function setupWhatsAppBlock(analysis, targetCode) {
     const checkbox = document.getElementById('wa-include-eta');
     const msgEl = document.getElementById('wa-msg');
     const copyBtn = document.getElementById('wa-copy-btn');
@@ -377,7 +343,6 @@ function setupWhatsAppBlock(analysis) {
     if (!msgEl) return;
 
     const regenerate = () => {
-        const targetCode = document.getElementById('targetStationSelect')?.value || null;
         msgEl.textContent = buildGroupMessage(analysis, {
             includeEta: checkbox ? checkbox.checked : true,
             targetCode
@@ -388,11 +353,18 @@ function setupWhatsAppBlock(analysis) {
     if (checkbox) checkbox.addEventListener('change', regenerate);
 
     if (copyBtn) {
-        copyBtn.addEventListener('click', () => {
-            navigator.clipboard.writeText(msgEl.textContent).then(() => {
+        copyBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(msgEl.textContent);
                 copyBtn.textContent = 'Gekopieerd!';
-                setTimeout(() => { copyBtn.textContent = 'Kopieer bericht'; }, 2000);
-            });
+            } catch (e) {
+                // Geen toegang tot het klembord: toon de tekst, alvast geselecteerd
+                const details = document.getElementById('wa-details');
+                if (details) details.open = true;
+                window.getSelection()?.selectAllChildren(msgEl);
+                copyBtn.textContent = 'Kopieer zelf hieronder';
+            }
+            setTimeout(() => { copyBtn.textContent = 'Kopieer bericht'; }, 2500);
         });
     }
 
@@ -408,7 +380,55 @@ function setupWhatsAppBlock(analysis) {
     }
 }
 
-export function displayResults(analysis) {
+let aftelTimer = null;
+globalThis.document?.addEventListener('visibilitychange', () => {
+    if (!document.hidden) werkAftellingenBij();
+});
+
+/** Werkt alle aftellingen bij, zodat een open scherm langs de baan blijft kloppen. */
+function werkAftellingenBij() {
+    const nu = new Date();
+    document.querySelectorAll('#journey-output [data-aftel]').forEach(el => {
+        const tijd = new Date(Number(el.dataset.aftel));
+        el.textContent = el.classList.contains('countdown')
+            ? (tijd > nu ? overTekst((tijd - nu) / 60000) : '')
+            : aftelTekst(tijd, nu, 'vroegst' in el.dataset);
+    });
+}
+
+/** Eén timer tegelijk; stopt zodra er geen aftelling meer in beeld staat. */
+function startAftellen() {
+    clearInterval(aftelTimer);
+    aftelTimer = document.querySelector('#journey-output [data-aftel]')
+        ? setInterval(werkAftellingenBij, 30000) : null;
+}
+
+/** Na een tik op een station in de doelkaart: alleen deze spot opnieuw tonen. */
+function setupDoelkeuze(analysis) {
+    document.querySelectorAll('.doelkaart [data-doel]').forEach(knop => {
+        knop.addEventListener('click', () => {
+            displayResults(analysis, { doelCode: knop.dataset.doel || null });
+            document.querySelector('.doelkaart-station-naam')?.focus({ preventScroll: true });
+        });
+    });
+}
+
+/** Brengt het antwoord in beeld na Plak, Voorbeeld of een gedeelde link. */
+export function scrollNaarResultaat() {
+    const blok = document.querySelector('#journey-output .doelkaart, #journey-output .geen-route');
+    if (!blok) return;
+    const { top, bottom } = blok.getBoundingClientRect();
+    if (top >= 0 && bottom <= window.innerHeight) return;
+    const rustig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    blok.scrollIntoView({ behavior: rustig ? 'auto' : 'smooth', block: 'start' });
+}
+
+/**
+ * Toont de analyse. `doelCode` is een station dat alleen voor deze spot in de
+ * doelkaart is gekozen; het bewaarde doelstation blijft staan.
+ */
+export function displayResults(analysis, { doelCode = null } = {}) {
+    clearInterval(aftelTimer);
     const rawDataBlock = document.getElementById('parsed-data-output');
     if (rawDataBlock) rawDataBlock.textContent = JSON.stringify(analysis, null, 2);
 
@@ -488,23 +508,19 @@ export function displayResults(analysis) {
     `;
 
     // Kernmomenten blijven altijd zichtbaar; overige tussenstations klappen in
-    const targetCode = document.getElementById('targetStationSelect')?.value || null;
+    const bewaardDoel = document.getElementById('targetStationSelect')?.value || null;
+    const targetCode = doelCode || bewaardDoel;
+    const doel = vindDoel(analysis, targetCode);
     const laatste = analysis.journey.length - 1;
     const isKern = (station, index) =>
-        index === 0 || index === laatste || station.code === targetCode
+        index === 0 || index === laatste || index === doel.index
         || station.waitTime > 0 || station.kopmaken
         || (analysis.doorgetrokkenNaar && index > 0 && station.code === gemeld);
     const aantalTussen = analysis.journey.filter((s, i) => !isKern(s, i)).length;
     const inklappen = aantalTussen >= 4;
 
-    // Live: de spot is van korter dan zes uur geleden en de trein is nog
-    // onderweg — dan tellen we per station af en kan de onderschepping
     const nu = new Date();
-    const eersteTijd = analysis.journey[0].finalTime;
-    const laatsteTijd = analysis.journey[laatste].finalTime;
-    const isLive = eersteTijd && laatsteTijd
-        && (nu - eersteTijd) < 6 * 3600000 && (nu - eersteTijd) > -15 * 60000
-        && (laatsteTijd - nu) > -30 * 60000;
+    const isLive = isLiveReis(analysis.journey, nu);
 
     let timelineHtml = `<div class="journey-timeline${inklappen ? ' ingeklapt' : ''}" id="journey-timeline">`;
     analysis.journey.forEach((station, index) => {
@@ -518,14 +534,13 @@ export function displayResults(analysis) {
             ? '<div class="timeline-wait">maakt hier kop</div>' : '';
         const isSpot = index === 0;
         const badge = tijdlijnBadgeHtml(station, isSpot);
-        const overMin = (isLive && index > 0 && station.finalTime > nu)
-            ? Math.round((station.finalTime - nu) / 60000) : null;
-        const countdownHtml = overMin !== null
-            ? `<span class="countdown">over ${overMin} min</span>` : '';
+        const countdownHtml = (isLive && index > 0 && station.finalTime > nu)
+            ? `<span class="countdown" aria-live="off" data-aftel="${station.finalTime.getTime()}">${overTekst((station.finalTime - nu) / 60000)}</span>` : '';
+        const doelClass = (index === doel.index && doel.status === 'op-route') ? ' timeline-doel' : '';
         const tussenClass = (inklappen && !isKern(station, index)) ? ' timeline-tussen' : '';
 
         timelineHtml += `
-            <div class="timeline-station${tussenClass}">
+            <div class="timeline-station${tussenClass}${doelClass}">
                 <div class="timeline-time-col">${station.time || '--:--'}</div>
                 <div class="timeline-marker-col">
                     <div class="timeline-marker ${markerClass}"></div>
@@ -553,12 +568,12 @@ export function displayResults(analysis) {
     const onderscheppingHtml = isLive ? `
       <div class="segment segment-groen onderschepping-block">
         <h2 class="segment-titel">Haal ik hem nog?</h2>
-        <p class="somda-bron">Op basis van je locatie en de verwachte doorkomsten hieronder.</p>
+        <p class="somda-bron">Op basis van je locatie en de verwachte doorkomsten.</p>
         <button id="onderschepping-btn" class="btn" type="button">📍 Check vanaf mijn locatie</button>
         <div id="onderschepping-output"></div>
       </div>` : '';
 
-    const somdaHtml = buildSomdaBlock(analysis, targetCode);
+    const somdaHtml = buildSomdaBlock(doel.station);
 
     // Dienstregeling in doorkomststaat-stijl (Courier, kader, logo erboven)
     const staat = buildDienstregeling(analysis, new Date(), { targetCode });
@@ -586,36 +601,29 @@ export function displayResults(analysis) {
       </div>
     ` : '';
 
-    const waBlockHtml = `
-      <div class="segment segment-groen wa-block">
-        <h3>Bericht voor de groep</h3>
-        <label class="wa-option">
-          <input type="checkbox" id="wa-include-eta" checked />
-          Verwachte doorkomst meenemen (berekend via SpotConverter)
-        </label>
-        <pre id="wa-msg" class="wa-msg"></pre>
-        <div class="wa-actions">
-          <button id="wa-copy-btn" class="btn" type="button">Kopieer bericht</button>
-          <button id="wa-share-btn" class="btn btn-wa" type="button">Deel via WhatsApp</button>
-        </div>
-      </div>
-    `;
-
     const werkzaamheden = werkzaamhedenOpRoute(analysis.journey);
     const werkzaamhedenBlok = werkzaamhedenHtml(werkzaamheden, { context: 'route' });
+    const doelkaart = doelKaartHtml(analysis, targetCode, {
+        nu,
+        werkzaamheden: werkzaamhedenOpRoute(analysis.journey.slice(0, doel.index + 1)),
+        tijdelijkVoor: doelCode && bewaardDoel !== doelCode ? bewaardDoel : null
+    });
     const kaartBlok = kaartSegmentHtml(analysis.journey, targetCode);
     const stationInfoBlok = '<div id="stationinfo-block"></div>';
 
-    // Twee kolommen op brede schermen: links het compacte (treininfo,
-    // werkzaamheden, stationsinfo, somda, groepsbericht), rechts het grote
-    // werk (tijdlijn, kaart, doorkomststaat). Op mobiel bepaalt CSS de
-    // volgorde per blok, met de tijdlijn direct na de treininfo.
+    // Bovenaan het antwoord: de doelkaart, over de volle breedte. Daaronder
+    // op brede schermen twee kolommen: het compacte (treininfo,
+    // werkzaamheden, stationsinfo, somda) en het grote werk (tijdlijn, kaart,
+    // dienstregeling). Op mobiel bepaalt CSS de volgorde per blok.
     journeyOutput.innerHTML = `
+      ${doelkaart}
       <div class="resultaat-grid">
-        <div class="res-smal">${headerHtml}${werkzaamhedenBlok}${stationInfoBlok}${somdaHtml}${waBlockHtml}</div>
+        <div class="res-smal">${headerHtml}${werkzaamhedenBlok}${stationInfoBlok}${somdaHtml}</div>
         <div class="res-breed">${timelineSegment}${onderscheppingHtml}${kaartBlok}${staatHtml}</div>
       </div>`;
-    setupWhatsAppBlock(analysis);
+    setupWhatsAppBlock(analysis, targetCode);
+    setupDoelkeuze(analysis);
+    startAftellen();
     setupDienstregelingBlock(staat);
     setupTimelineToggle(aantalTussen);
     if (isLive) setupOnderschepping(analysis);
@@ -726,14 +734,11 @@ function setupDienstregelingBlock(staat) {
 }
 
 /**
- * Somda-doorkomststaat rond de verwachte doorkomst op het doelstation
- * (of anders het eindstation). Gebruikt de officiële embedbare
+ * Somda-doorkomststaat rond de verwachte doorkomst op het station van de
+ * doelkaart. Gebruikt de officiële embedbare
  * afbeeldingsfeed van somda.nl; dagnummer: 1 = maandag ... 7 = zondag.
  */
-function buildSomdaBlock(analysis, targetCode) {
-    const journey = analysis.journey;
-    const station = (targetCode && journey.find((s, i) => i > 0 && s.code === targetCode))
-        || journey[journey.length - 1];
+function buildSomdaBlock(station) {
     if (!station || !station.finalTime) return '';
 
     const start = new Date(station.finalTime.getTime() - 10 * 60000);
