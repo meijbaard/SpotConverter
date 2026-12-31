@@ -2,34 +2,45 @@
 	"Bentheimroute": [
 		"RHEINE",
 		"SBG",
+		"SCHUTTORF",
 		"BH",
+		"GI",
+		"LUTTE",
 		"ODZ",
+		"DEURNINGEN",
 		"HGLO",
 		"HGL",
 		"BN",
+		"ZDR",
 		"AMRI",
 		"AML",
 		"WDN",
 		"RSN",
 		"HON",
+		"BTH",
 		"DVC",
 		"SPA",
 		"DVGE",
 		"DV",
 		"TWL",
+		"TUG",
 		"APDO",
 		"APDA",
 		"APD",
+		"ASL",
 		"STO",
 		"BNVA",
 		"BNV",
 		"HVL",
 		"AMA",
+		"KOPPELPOORT",
 		"AMF"
 	],
 	"Gooilijn-Amsterdam": [
 		"AMF",
+		"AMFGE",
 		"AMFGA",
+		"EEMPOLDER",
 		"BRNA",
 		"BRN",
 		"HVS",
@@ -45,6 +56,7 @@
 		"WGMO",
 		"DMN",
 		"ASSP",
+		"WGM",
 		"WGMW",
 		"ASDM",
 		"DGRW",
@@ -58,7 +70,9 @@
 	],
 	"Gooilijn-Beverwijk": [
 		"AMF",
+		"AMFGE",
 		"AMFGA",
+		"EEMPOLDER",
 		"BRNA",
 		"BRN",
 		"HVS",
@@ -74,6 +88,7 @@
 		"WGMO",
 		"DMN",
 		"ASSP",
+		"WGM",
 		"WGMW",
 		"ASDM",
 		"DGRW",
@@ -94,7 +109,9 @@
 	],
 	"Gooilijn-Rotterdam Haven (Havens in passeervolgorde)": [
 		"AMF",
+		"AMFGE",
 		"AMFGA",
+		"EEMPOLDER",
 		"BRNA",
 		"BRN",
 		"HVS",
@@ -137,15 +154,21 @@
 		"RTST",
 		"RLB",
 		"BRDVA",
+		"WHZAN",
 		"RWHV",
 		"PS",
+		"BOTT",
 		"BOT",
 		"ERP",
+		"ERPW",
+		"MVTA",
 		"MVT"
 	],
 	"Gooilijn-Kijfhoek (noord)": [
 		"AMF",
+		"AMFGE",
 		"AMFGA",
+		"EEMPOLDER",
 		"BRNA",
 		"BRN",
 		"HVS",
@@ -239,6 +262,15 @@
 		"TBR",
 		"GZ",
 		"BD",
+		"ETN",
+		"RSD",
+		"BGN",
+		"RB",
+		"KBD",
+		"KRG",
+		"BZL",
+		"GS",
+		"LWD",
 		"SLOE",
 		"SLOHST"
 	],
@@ -275,6 +307,9 @@
 		"TBR",
 		"GZ",
 		"BD",
+		"BDPB",
+		"ZLW",
+		"MDBZ",
 		"MDK"
 	],
 	"Spoorwegmuseum-route (Amersfoort)": [
@@ -417,6 +452,7 @@
 		"KRG",
 		"BZL",
 		"GS",
+		"LWD",
 		"ARN",
 		"MDB",
 		"VSS",
@@ -450,6 +486,8 @@
 		"AH",
 		"AHZ",
 		"EST",
+		"EBTWA",
+		"RSA",
 		"NML",
 		"NM"
 	],
@@ -466,6 +504,7 @@
 		"VG",
 		"BTL",
 		"BET",
+		"AT",
 		"EHB",
 		"EHV"
 	],
@@ -510,6 +549,7 @@
 	],
 	"IJssellijn (Deventer - Arnhem)": [
 		"DV",
+		"DVGE",
 		"ZP",
 		"BMN",
 		"DR",
@@ -528,6 +568,7 @@
 		"LC",
 		"GO",
 		"DDN",
+		"DDNSER",
 		"HGL"
 	],
 	"Zutphen - Winterswijk": [
@@ -620,8 +661,10 @@
 		"ZL",
 		"MP",
 		"HGV",
+		"VAMA",
 		"BL",
 		"ASN",
+		"ONZ",
 		"HRN",
 		"GERP",
 		"GN"
@@ -750,9 +793,11 @@
 		"EC",
 		"SRN",
 		"STD",
+		"LUTA",
 		"LUT",
 		"BK",
 		"BDE",
+		"BHA",
 		"MTN",
 		"MT"
 	],
@@ -809,5 +854,357 @@
 		"RV",
 		"SM",
 		"RM"
+	],
+	"Ponlijn (Amersfoort Goederen - Pon)": [
+		"AMFGE",
+		"AMFPON"
+	],
+	"Betuweroute (Kijfhoek - Emmerich)": [
+		"KFH",
+		"KFHAZ",
+		"BRPPD",
+		"BRGND",
+		"BRGRO",
+		"MBTWAN",
+		"BRMET",
+		"BRECH",
+		"BROPO",
+		"BRVALW",
+		"BRCUP",
+		"BRVALO",
+		"BRDVNO",
+		"ZVBTWA",
+		"ZVO",
+		"ZVG",
+		"EM"
+	],
+	"Betuweroute-havenspoorlijn (Kijfhoek - Maasvlakte)": [
+		"KFH",
+		"KFHAN",
+		"BRD",
+		"BRDA",
+		"BRDVA",
+		"WHZAN",
+		"RWHV",
+		"PS",
+		"BOTT",
+		"BOT",
+		"ERP",
+		"ERPW",
+		"MVTA",
+		"MVT"
+	],
+	"Arnhem - Emmerich": [
+		"AH",
+		"AHPR",
+		"WTV",
+		"DVN",
+		"ZV",
+		"ZVBTWA",
+		"ZVO",
+		"ZVG",
+		"EM"
+	],
+	"Betuweroute-boog Valburg - Ressen": [
+		"BRVALO",
+		"RSA"
+	],
+	"Breda - Roosendaal": [
+		"BD",
+		"ETN",
+		"RSD"
+	],
+	"Roosendaal - Essen": [
+		"RSD",
+		"RSDG",
+		"ESN"
+	],
+	"IJssellijn-groep (Zwolle - Essen)": [
+		"ZL",
+		"WH",
+		"OST",
+		"DV",
+		"DVGE",
+		"ZP",
+		"BMN",
+		"DR",
+		"RH",
+		"VP",
+		"AHP",
+		"AH",
+		"AHZ",
+		"EST",
+		"EBTWA",
+		"RSA",
+		"NML",
+		"NM",
+		"NMD",
+		"WC",
+		"RVS",
+		"O",
+		"OW",
+		"RS",
+		"HTO",
+		"HT",
+		"VGA",
+		"TBI",
+		"TB",
+		"TBGE",
+		"TBU",
+		"TBR",
+		"GZ",
+		"BD",
+		"ETN",
+		"RSD",
+		"RSDG",
+		"ESN"
+	],
+	"Brabantroute (Kijfhoek - Kaldenkirchen)": [
+		"KFH",
+		"KFHAZ",
+		"ZWD",
+		"DDR",
+		"DDZD",
+		"ZLW",
+		"BDPB",
+		"BD",
+		"GZ",
+		"TBR",
+		"TBU",
+		"TBGE",
+		"TB",
+		"OT",
+		"BTL",
+		"BET",
+		"AT",
+		"EHB",
+		"EHV",
+		"TGRA",
+		"HMBV",
+		"HMH",
+		"HM",
+		"HMBH",
+		"DN",
+		"HRT",
+		"GKGF",
+		"BR",
+		"VL",
+		"VLGR",
+		"KN"
+	],
+	"Limburgroute (Eindhoven - Vise)": [
+		"EHV",
+		"GP",
+		"HZE",
+		"MZ",
+		"WT",
+		"RM",
+		"EC",
+		"SRN",
+		"STD",
+		"LUTA",
+		"LUT",
+		"BK",
+		"BDE",
+		"BHA",
+		"MTN",
+		"MT",
+		"MTBL",
+		"EDN",
+		"EDNG",
+		"FVS"
+	],
+	"Limburgroute (Eindhoven - Aachen)": [
+		"EHV",
+		"GP",
+		"HZE",
+		"MZ",
+		"WT",
+		"RM",
+		"EC",
+		"SRN",
+		"STD",
+		"GLN",
+		"SBK",
+		"SN",
+		"NH",
+		"HRLW",
+		"HRL",
+		"LG",
+		"EGH",
+		"HANG",
+		"HZ",
+		"AW",
+		"AHBF"
+	],
+	"Zeeuwselijn (Lage Zwaluwe - Sloehaven)": [
+		"ZLW",
+		"ZVB",
+		"ODB",
+		"RSD",
+		"BGN",
+		"RB",
+		"KBD",
+		"KRG",
+		"BZL",
+		"GS",
+		"LWD",
+		"SLOE",
+		"SLOHST"
+	],
+	"Haven Moerdijk": [
+		"ZLW",
+		"MDBZ",
+		"MDK"
+	],
+	"Haven Oosterhout": [
+		"ZLW",
+		"HZL",
+		"OTW"
+	],
+	"Haven Sloe-Frankrijkweg": [
+		"SLOE",
+		"SLFW"
+	],
+	"Haven Sloe-Thermfos": [
+		"SLOE",
+		"SLTF"
+	],
+	"Haven Sloe-Cobalfret": [
+		"LWD",
+		"SLDW",
+		"SLCF"
+	],
+	"Zeeuws-Vlaanderen (Terneuzen - Gent)": [
+		"TNZ",
+		"SLUA",
+		"AXA",
+		"SVGCA",
+		"SVG",
+		"SVGG",
+		"FSZ"
+	],
+	"Haven Sluiskil - Terneuzen Zuidzijde": [
+		"SLUDOW",
+		"SLUA",
+		"TNZZ"
+	],
+	"Haven Waalhaven RSC": [
+		"RWHV",
+		"RSCW"
+	],
+	"Haven Botlek Theemsweg": [
+		"BOT",
+		"BOTTHA",
+		"BOTTH"
+	],
+	"Haven Maasvlakte West - Yangtzehaven Zuid": [
+		"MVTA",
+		"MVTW",
+		"MVTWZ",
+		"MVTWN",
+		"MVTENA",
+		"MVTYZ"
+	],
+	"Haven Maasvlakte Europahaven Noord": [
+		"MVTENA",
+		"MVTEN"
+	],
+	"Haven Maasvlakte Europahaven Zuid": [
+		"MVTWZ",
+		"MVTEZ"
+	],
+	"Haven Maasvlakte Amaliahaven West": [
+		"MVTA",
+		"MVTAHZ",
+		"MVTAH",
+		"MVTAHW"
+	],
+	"Haven Maasvlakte Amaliahaven Oost": [
+		"MVTAHZ",
+		"MVTAHO",
+		"MVTAHN"
+	],
+	"Haven Maasvlakte Yangtzehaven Noord": [
+		"MVTAH",
+		"MVTYN"
+	],
+	"Haven Amsterdam Westhaven": [
+		"AWH",
+		"AWHVO"
+	],
+	"Haven Amsterdam Coenhaven": [
+		"AWH",
+		"CHV"
+	],
+	"Haven Amsterdam Westhaven West": [
+		"AWH",
+		"AWHVW"
+	],
+	"Haven Amsterdam Houtrak": [
+		"ASS",
+		"RDWA",
+		"HRPA",
+		"HRP"
+	],
+	"Haven Beverwijk goederen": [
+		"BV",
+		"BVGE"
+	],
+	"Haven Blerick ECT": [
+		"BR",
+		"BRECT"
+	],
+	"Haven Born": [
+		"STD",
+		"BON"
+	],
+	"Haven Chemelot": [
+		"LUTA",
+		"LUTDSM"
+	],
+	"Haven Maastricht Beatrixhaven": [
+		"BHA",
+		"MTTRIX"
+	],
+	"Haven Budel": [
+		"WT",
+		"BDL"
+	],
+	"Haven Oss Elzenburg": [
+		"O",
+		"OELZ"
+	],
+	"Haven Wijster VAM": [
+		"VAMA",
+		"VAM"
+	],
+	"Haven Onnen": [
+		"ONZ",
+		"ON",
+		"ONN",
+		"HRN"
+	],
+	"Haven Eemshaven": [
+		"UST",
+		"UHZ",
+		"UHM",
+		"RDA",
+		"EEMIA",
+		"EEM"
+	],
+	"Haven Eemshaven Industrie": [
+		"EEMIA",
+		"EEMI"
+	],
+	"Coevorden - Laarwald": [
+		"CO",
+		"COA",
+		"COG",
+		"LAR"
+	],
+	"Haven Coevorden Euroterminal": [
+		"COA",
+		"COETA"
 	]
 }

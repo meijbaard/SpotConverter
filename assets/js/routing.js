@@ -32,6 +32,17 @@ function snelheidVoorTraject(trajectNaam) {
 // en museumritten (herkend materieel) mogen wél de kortste route nemen.
 const MIJDEN_FACTOR = 3;
 
+// De goederencorridors staan op kilometers die samen met de rijtijden zijn
+// geijkt; de andere lijnen zijn langs het spoor gemeten en komen daardoor zo'n
+// 12% korter uit. Voor de routekeuze (niet voor de rijtijd) wordt dat verschil
+// goedgemaakt, anders wint een zijlijn van de corridor.
+const CORRIDOR_LIJN = /^(Bentheimroute|Gooilijn-|Betuweroute|Zwijndrecht - Kijfhoek|Venlo - Eindhoven)/;
+const ZIJLIJN_FACTOR = 1.14;
+
+function routeFactor(naam, mijden) {
+    return (mijden.has(naam) ? MIJDEN_FACTOR : 1) * (CORRIDOR_LIJN.test(naam) ? 1 : ZIJLIJN_FACTOR);
+}
+
 function buildGraph(mijdenActief = true) {
     const { trajectories, distanceMatrix, avoidTrajecten } = getState();
     if (graphSource !== trajectories || graphAvoidSource !== avoidTrajecten) {
@@ -47,7 +58,7 @@ function buildGraph(mijdenActief = true) {
 
     for (const name in trajectories) {
         const route = trajectories[name];
-        const factor = mijden.has(name) ? MIJDEN_FACTOR : 1;
+        const factor = routeFactor(name, mijden);
         for (let i = 0; i < route.length - 1; i++) {
             const a = route[i], b = route[i + 1];
             if (a === b) continue;
@@ -79,6 +90,7 @@ function buildGraph(mijdenActief = true) {
 function verbodenSet() {
     const set = new Set();
     for (const [a, b, c] of getState().bannedTurns || []) {
+        if (!c) continue;
         set.add(`${a}|${b}|${c}`);
         set.add(`${c}|${b}|${a}`);
     }
@@ -109,6 +121,8 @@ function shortestPath(adj, from, to) {
     if (from === to) return [from];
     if (!adj.has(from) || !adj.has(to)) return null;
     const verboden = verbodenSet();
+    // Tweetallen in 'verboden': beide stations op één route is een lus om
+    const nietSamen = (getState().bannedTurns || []).filter(p => p.length === 2);
 
     // label: { station, km, vorig } — vorig is het label ervoor (deelpad)
     const heap = [{ station: from, km: 0, vorig: null }];
@@ -161,6 +175,7 @@ function shortestPath(adj, from, to) {
             if (vorige && verboden.has(`${vorige}|${label.station}|${buur}`)) continue;
             if ((afgehandeld.get(`${label.station}|${buur}`) || 0) >= PAD_LABELS) continue;
             if (opPad(label, buur)) continue;
+            if (nietSamen.some(p => p.includes(buur) && opPad(label, p[0] === buur ? p[1] : p[0]))) continue;
             push({ station: buur, km: label.km + w, vorig: label });
         }
     }
@@ -228,12 +243,12 @@ function tweeTrajectRoute(a, b, mijdenActief = true) {
     for (const n1 in trajectories) {
         const r1 = trajectories[n1];
         if (!r1.includes(a)) continue;
-        const factor1 = mijden.has(n1) ? MIJDEN_FACTOR : 1;
+        const factor1 = routeFactor(n1, mijden);
         for (const n2 in trajectories) {
             if (n2 === n1 || !isCorridor(n1, n2)) continue;
             const r2 = trajectories[n2];
             if (!r2.includes(b)) continue;
-            const factor2 = mijden.has(n2) ? MIJDEN_FACTOR : 1;
+            const factor2 = routeFactor(n2, mijden);
             for (const hub of r1) {
                 if (hub === a || hub === b || !r2.includes(hub)) continue;
                 const been1 = sliceBinnen(r1, a, hub);
@@ -480,6 +495,26 @@ function csvRichting(journeyStations, i) {
 }
 
 /**
+ * Onzekerheid door oponthoud aan de grens (grensmarge in snelheden.json), als
+ * de trein het grensstation in de gemeten richting verlaat. De tijden zelf
+ * veranderen niet: het oponthoud loopt te ver uiteen voor één vaste waarde.
+ * Resultaat: { code, gespot, ...minuten } of null.
+ */
+function grensmargeOpRoute(stations) {
+    const marges = getState().speedProfile?.grensmarge || {};
+    for (const code in marges) {
+        const i = stations.indexOf(code);
+        if (i === -1 || i === stations.length - 1) continue;
+        const { traject, richting, gespot, doorgaand } = marges[code];
+        // De trein moet na de grens het gemeten traject ook echt volgen
+        if (!baanvakOpTrajecten(code, stations[i + 1], [traject])) continue;
+        if (csvRichting(stations, i) !== richting) continue;
+        return i === 0 ? { code, gespot: true, ...gespot } : { code, gespot: false, ...doorgaand };
+    }
+    return null;
+}
+
+/**
  * Analyseert de route en voorspelt de doorkomsttijden.
  *
  * opties.nu        het huidige moment (standaard: nu); maakt de berekening testbaar
@@ -531,7 +566,11 @@ export function analyzeTrajectory(parsedData, opties = {}) {
                 // Alleen melden als een via-punt echt niet meer op de route
                 // ligt; vaak loopt de lus-vrije route er gewoon nog langs
                 // (Zwd ri Kfh ri Gdm: via de noordkant door het emplacement)
-                if (routeCodes.some(code => !poging.stations.includes(code))) {
+                // of ligt hij pal naast het punt waar de trein kopmaakt
+                // (Bh ri Dv ri Ah: kopmaken op Dvge)
+                const kop = (getState().reversalTurns || []).map(t => t[1]).filter(c => poging.stations.includes(c));
+                if (routeCodes.some(code => !poging.stations.includes(code)
+                    && !kop.some(c => adj.get(c)?.has(code)))) {
                     opmerkingen.push('via-punt-vervallen');
                 }
                 routeCodes = codes;
@@ -618,6 +657,8 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         const maaktKop = doorgaand
             && reversals.has(`${journeyStations[i - 1]}|${stationCode}|${journeyStations[i + 1]}`);
 
+        const kopMinuten = maaktKop ? (getState().speedProfile?.kopmaken?.[stationCode] ?? KOPMAAK_MINUTEN) : 0;
+
         // Grensoponthoud (bijv. Bad Bentheim): vaste wachttijd bij doorgaande
         // passage; de getoonde tijd is het vertrek, de aankomst ligt ervoor
         const grensMinuten = doorgaand ? (grensoponthoud[stationCode] || 0) : 0;
@@ -633,11 +674,12 @@ export function analyzeTrajectory(parsedData, opties = {}) {
             waitTime: wachtMinuten,
             grens: grensMinuten > 0,
             kopmaken: maaktKop,
+            kopMinuten,
             viaPad: false, // true als de tijd op een goederenpad valt
             pad: null      // { id, naam, bron, start, afwijking, opSlot, verouderd, tussenpunt } binnen een profiel
         });
 
-        vertrekMs = aankomstMs + wachtMinuten * MINUUT + (maaktKop ? KOPMAAK_MINUTEN * MINUUT : 0);
+        vertrekMs = aankomstMs + wachtMinuten * MINUUT + kopMinuten * MINUUT;
     }
 
     const schuifOp = (vanaf, minuten) => {
@@ -746,6 +788,8 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         avgSpeedKmu,
         routeNaam: trajectoryInfo.name,
         doorgetrokkenNaar,
-        opmerkingen
+        opmerkingen,
+        // Gemeten op goederentreinen; museummaterieel valt erbuiten
+        grensmarge: parsedData.stock ? null : grensmargeOpRoute(journeyStations)
     };
 }

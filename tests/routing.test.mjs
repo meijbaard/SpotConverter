@@ -179,3 +179,59 @@ test('padwachttijd valt vóór of op het ankerstation en tijden blijven oplopen'
     const tijden = analysis.journey.map(s => s.time);
     assert.deepEqual(tijden, [...tijden].sort(), 'tijden lopen op');
 });
+
+test('veldplaatsen: spot tussen twee stations rijdt de goede kant op, reistijd Bh-Hgl blijft gelijk', () => {
+    const reis = m => analyzeTrajectory(parseMessage(m)).journey.map(s => s.code);
+    assert.deepEqual(reis('10:00 De Lutte (Odz - Bh) ri Hgl 193 150').slice(0, 2), ['LUTTE', 'ODZ']);
+    assert.deepEqual(reis('10:00 De Lutte (Odz - Bh) ri Bh 193 150'), ['LUTTE', 'GI', 'BH']);
+    assert.equal(analyzeTrajectory(parseMessage('10:00 Bh ri Hgl 193 150')).journey.at(-1).time, '10:22');
+});
+
+test('Ponlijn: alleen via Amfge, met kopmaken, en als bestemming van een pon-trein', () => {
+    const a = analyzeTrajectory(parseMessage('10:30 Bh ri Amf DBC 189 100 pon'));
+    assert.deepEqual(a.journey.slice(-3).map(s => s.code), ['AMF', 'AMFGE', 'AMFPON']);
+    assert.ok(a.journey.at(-2).kopmaken);
+    const kort = analyzeTrajectory(parseMessage('10:30 Amfge ri Amfpon 6418')).journey;
+    assert.deepEqual(kort.map(s => s.code), ['AMFGE', 'AMFPON']);
+    assert.equal(kort.at(-1).time, '10:37');
+});
+
+test('gemeten zijlijnen verdringen de goederencorridors niet uit de routekeuze', () => {
+    const reis = m => analyzeTrajectory(parseMessage(m)).journey.map(s => s.code);
+    assert.ok(!reis('10:00 Awh ri Rsd 193 150').includes('SHL'));
+    assert.ok(reis('10:00 Ddzd ri Zv 193 150').includes('BRPPD'));
+});
+
+test('trajecten van alle spotgroepen: volgorde en eindpunten', () => {
+    const reis = m => analyzeTrajectory(parseMessage(m)).journey.map(s => s.code);
+    const heeft = (m, ...codes) => {
+        const r = reis(m), plek = codes.map(c => r.indexOf(c));
+        assert.ok(plek.every((p, i) => p !== -1 && (!i || p > plek[i - 1])), `${m}: ${r.join(' ')}`);
+    };
+    assert.deepEqual(reis('10:00 Amf ri Brn 193 150').slice(0, 3), ['AMF', 'AMFGE', 'AMFGA']);
+    heeft('10:00 Mvt ri Em 193 150', 'MVT', 'BOT', 'KFH', 'BRPPD', 'BRMET', 'BRCUP', 'ZVG', 'EM');
+    heeft('10:00 Kfh ri Kn 193 150', 'KFH', 'DDR', 'BD', 'TB', 'EHV', 'VL', 'KN');
+    heeft('10:00 Zl ri Esn 193 150', 'ZL', 'DV', 'AH', 'NM', 'O', 'HT', 'BD', 'ETN', 'RSD', 'ESN');
+    heeft('10:00 Ehv ri Fvs 193 150', 'EHV', 'RM', 'STD', 'MT', 'FVS');
+    heeft('10:00 Ehv ri Aw 193 150', 'STD', 'HRL', 'HZ', 'AW');
+    heeft('10:00 Zlw ri Sloe 193 150', 'ZLW', 'RSD', 'LWD', 'SLOE');
+    heeft('10:00 Ah ri Ehv 193 150', 'AH', 'NM', 'O', 'HT', 'EHV');
+    assert.ok(!reis('10:00 Kfh ri Zv 193 150').includes('TL'), 'Betuweroute, niet de Tiellijn');
+    assert.ok(!reis('10:00 Ddr ri Mdk 193 150').includes('BD'), 'Moerdijk takt af bij Lage Zwaluwe');
+});
+
+test('IJssellijn vanaf Bad Bentheim: naar Zwolle doorrijden, naar Arnhem kopmaken op Dvge', () => {
+    const reis = m => analyzeTrajectory(parseMessage(m)).journey;
+    const kop = m => reis(m).filter(s => s.kopmaken).map(s => s.code);
+    assert.deepEqual(kop('10:00 Bh ri Zwolle 193 150'), []);
+    assert.ok(reis('10:00 Bh ri Zwolle 193 150').some(s => s.code === 'DV'));
+    for (const m of ['10:00 Bh ri Arnhem 193 150', '10:00 Ah ri Bh 193 150', '10:00 Bh ri Nm 193 150', '10:00 Bh ri Ehv 193 150']) {
+        assert.deepEqual(kop(m), ['DVGE'], m);
+        assert.ok(!reis(m).some(s => s.code === 'DV'), m);
+    }
+    assert.deepEqual(kop('10:00 Zl ri Ah 193 150'), []);
+    const [dvge, zp] = reis('10:00 Bh ri Arnhem 193 150').filter(s => ['DVGE', 'ZP'].includes(s.code));
+    assert.equal(dvge.kopMinuten, 35);
+    assert.ok(zp.finalTime - dvge.finalTime > 40 * 60000, 'omlopen en remproef tellen mee');
+    assert.deepEqual(analyzeTrajectory(parseMessage('10:00 Bh ri Dv ri Ah 193 150')).opmerkingen, []);
+});

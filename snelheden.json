@@ -1,6 +1,6 @@
 {
-  "_comment": "Rekensnelheid per traject in km/u voor baanvakken zonder padprofiel (paden.json). 'Bentheimroute' is geijkt op treinen die later dezelfde dag met hetzelfde locnummer opnieuw gemeld zijn (chatmining/backtest.mjs): doorrijdende goederentreinen halen daar ongeveer 70 km/u; het eerdere getal van 50-60 km/u was het gemiddelde inclusief wachten. 'Venlo - Eindhoven' geldt alleen in de tegenrichting (Eindhoven -> Venlo): de heenrichting rekent met het padprofiel uit paden.json (52 km in 38 min, ongeveer 82 km/u). 'standaard' geldt voor trajecten die hier niet staan. 'grensoponthoud' is de vaste wachttijd in minuten bij passage van een grensstation.",
-  "standaard": 75,
+  "_comment": "Rekensnelheid per traject in km/u voor baanvakken zonder padprofiel (paden.json). 'Bentheimroute' is geijkt op treinen die later dezelfde dag met hetzelfde locnummer opnieuw gemeld zijn (chatmining/backtest.mjs): doorrijdende goederentreinen halen daar ongeveer 70 km/u; het eerdere getal van 50-60 km/u was het gemiddelde inclusief wachten. 'Venlo - Eindhoven' geldt alleen in de tegenrichting (Eindhoven -> Venlo): de heenrichting rekent met het padprofiel uit paden.json (52 km in 38 min, ongeveer 82 km/u). 'standaard' geldt voor trajecten die hier niet staan. Dat getal ging van 75 naar 66 toen de afstanden daar langs het spoor gemeten zijn en zo'n 12% korter werden: de rijtijden bleven daardoor vrijwel gelijk. 'kopmaken' is de tijd in minuten voor omlopen van de loc plus remproef; elders rekent de app 5 minuten (stuurstand of tweede loc). De 35 minuten komen van een groepsspot (Dvge 8 november 2026: 8.30 losgekoppeld, gepland vertrek 9.02), dus nog niet gemeten over meer ritten. 'grensoponthoud' is de vaste wachttijd in minuten bij passage van een grensstation. 'grensmarge' is de gemeten spreiding daarvan in minuten, alleen in de genoemde richting langs het traject (chatmining/backtest.mjs onderdeel f, 73 ritten sep 2025 - dec 2026): 'gespot' geldt voor een spot op het grensstation zelf (de helft komt minstens 'helft' later, een kwart minstens 'kwart' later), 'doorgaand' voor een spot ervoor (een kwart is minstens 'vroeger' eerder, een kwart minstens 'later' later dan berekend).",
+  "standaard": 66,
   "trajecten": {
     "Bentheimroute": 70,
     "Gooilijn-Amsterdam": 70,
@@ -9,9 +9,26 @@
     "Gooilijn-Kijfhoek (noord)": 70,
     "Spoorwegmuseum-route (Amersfoort)": 40,
     "Spoorwegmuseum-route (Utrecht)": 40,
-    "Venlo - Eindhoven": 82
+    "Betuweroute-aanvoer Kijfhoek (zuid)": 75,
+    "Zwijndrecht - Kijfhoek (zuid)": 75,
+    "Tilburg/Sloe-route": 72,
+    "Moerdijk-route": 72,
+    "Venlo - Eindhoven": 82,
+    "Ponlijn (Amersfoort Goederen - Pon)": 30
+  },
+  "kopmaken": {
+    "DVGE": 35,
+    "AMFGE": 35
   },
   "grensoponthoud": {
     "BH": 15
+  },
+  "grensmarge": {
+    "BH": {
+      "traject": "Bentheimroute",
+      "richting": "WEST",
+      "gespot": { "helft": 15, "kwart": 45 },
+      "doorgaand": { "vroeger": 10, "later": 15 }
+    }
   }
 }

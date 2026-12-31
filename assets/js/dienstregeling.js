@@ -83,7 +83,7 @@ export function buildDienstregeling(analysis, datum = new Date(), { targetCode =
             rijen.push({ ...basis, type: 'A', tijd: HHMM(aankomst) });
             rijen.push({ ...basis, type: 'V', tijd: HHMM(station.finalTime) });
         } else if (station.kopmaken) {
-            const vertrek = new Date(station.finalTime.getTime() + KOPMAAK_MINUTEN * 60000);
+            const vertrek = new Date(station.finalTime.getTime() + (station.kopMinuten || KOPMAAK_MINUTEN) * 60000);
             rijen.push({ ...basis, type: 'A', tijd: HHMM(station.finalTime) });
             rijen.push({ ...basis, type: 'V', tijd: HHMM(vertrek) });
         } else {

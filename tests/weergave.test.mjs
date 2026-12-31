@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { laadTestData } from './helpers/data.mjs';
 import { parseMessage } from '../assets/js/parser.js';
 import { analyzeTrajectory } from '../assets/js/routing.js';
+import { buildGroupMessage } from '../assets/js/message.js';
+import { projectTrain } from '../assets/js/radar.js';
 import { padBadgeHtml, tijdlijnBadgeHtml, legendaHtml, geenRouteHtml, routeNotitiesHtml } from '../assets/js/ui.js';
 
 before(() => laadTestData());
@@ -85,4 +87,30 @@ test('route: doorgetrokken eindpunt als aanname', () => {
     assert.ok(a.doorgetrokkenNaar);
     assert.match(routeNotitiesHtml(a), /Doorgetrokken naar <strong>[^<]+<\/strong> \(aanname\)/);
     assert.equal(routeNotitiesHtml(analyse('13:10 Vl ri Ehv')), '');
+});
+
+test('grensmarge: spot in Bad Bentheim richting Nederland', () => {
+    const a = analyse('13:00 Bh ri Hgl RFO 193 150');
+    assert.deepEqual(a.grensmarge, { code: 'BH', gespot: true, helft: 15, kwart: 45 });
+    assert.match(routeNotitiesHtml(a), /kan in Bad Bentheim blijven staan.*minstens 15 minuten later/);
+    const hgl = a.journey.at(-1).time;
+    const bericht = buildGroupMessage(a);
+    assert.ok(bericht.includes(`vanaf ${hgl}, later bij oponthoud`), bericht);
+    assert.ok(!bericht.includes('±'));
+});
+
+test('grensmarge: spot vóór de grens houdt ± en noemt beide kanten', () => {
+    const a = analyse('13:00 Sbg ri Hgl RFO 193 150');
+    assert.equal(a.grensmarge.gespot, false);
+    assert.match(routeNotitiesHtml(a), /10 minuten eerder.*15 minuten later/);
+    assert.match(buildGroupMessage(a), /±/);
+    assert.equal(projectTrain({ laatste: { parsed: a.parsedMessage }, observaties: [{}] }, NU).grensmarge.code, 'BH');
+});
+
+test('grensmarge: niet oostwaarts, niet voorbij de grens, niet als eindpunt en niet voor museummaterieel', () => {
+    for (const m of ['13:00 Hgl ri Rheine 193 150', '13:00 Bh ri Rheine 193 150', '13:00 Hgl ri Amf 193 150', '13:00 Sbg ri Bh 193 150', "13:00 Bh ri Hgl Mat '54"]) {
+        const a = analyse(m);
+        assert.ok(a.journey, m);
+        assert.equal(a.grensmarge, null, m);
+    }
 });
