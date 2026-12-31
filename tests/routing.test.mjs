@@ -219,3 +219,16 @@ test('trajecten van alle spotgroepen: volgorde en eindpunten', () => {
     assert.ok(!reis('10:00 Kfh ri Zv 193 150').includes('TL'), 'Betuweroute, niet de Tiellijn');
     assert.ok(!reis('10:00 Ddr ri Mdk 193 150').includes('BD'), 'Moerdijk takt af bij Lage Zwaluwe');
 });
+
+test('IJssellijn vanaf Bad Bentheim: naar Zwolle doorrijden, naar Arnhem kopmaken op Dvge', () => {
+    const reis = m => analyzeTrajectory(parseMessage(m)).journey;
+    const kop = m => reis(m).filter(s => s.kopmaken).map(s => s.code);
+    assert.deepEqual(kop('10:00 Bh ri Zwolle 193 150'), []);
+    assert.ok(reis('10:00 Bh ri Zwolle 193 150').some(s => s.code === 'DV'));
+    for (const m of ['10:00 Bh ri Arnhem 193 150', '10:00 Ah ri Bh 193 150', '10:00 Bh ri Nm 193 150', '10:00 Bh ri Ehv 193 150']) {
+        assert.deepEqual(kop(m), ['DVGE'], m);
+        assert.ok(!reis(m).some(s => s.code === 'DV'), m);
+    }
+    assert.deepEqual(kop('10:00 Zl ri Ah 193 150'), []);
+    assert.deepEqual(analyzeTrajectory(parseMessage('10:00 Bh ri Dv ri Ah 193 150')).opmerkingen, []);
+});

@@ -9,7 +9,8 @@
 	],
 	"kopmaken": [
 		["UTM", "BLOA", "UTO"],
-		["AMF", "AMFGE", "AMFPON"]
+		["AMF", "AMFGE", "AMFPON"],
+		["SPA", "DVGE", "ZP"]
 	],
 	"mijden": [
 		"Zwolle - Almelo",

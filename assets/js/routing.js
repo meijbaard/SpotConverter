@@ -566,7 +566,11 @@ export function analyzeTrajectory(parsedData, opties = {}) {
                 // Alleen melden als een via-punt echt niet meer op de route
                 // ligt; vaak loopt de lus-vrije route er gewoon nog langs
                 // (Zwd ri Kfh ri Gdm: via de noordkant door het emplacement)
-                if (routeCodes.some(code => !poging.stations.includes(code))) {
+                // of ligt hij pal naast het punt waar de trein kopmaakt
+                // (Bh ri Dv ri Ah: kopmaken op Dvge)
+                const kop = (getState().reversalTurns || []).map(t => t[1]).filter(c => poging.stations.includes(c));
+                if (routeCodes.some(code => !poging.stations.includes(code)
+                    && !kop.some(c => adj.get(c)?.has(code)))) {
                     opmerkingen.push('via-punt-vervallen');
                 }
                 routeCodes = codes;
