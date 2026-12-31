@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.4 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.10.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -314,6 +314,14 @@ MIT © 2025–2026 Mark Eijbaard
 
 ## Changelog
 
+### v5.10.0 — Doelkaart: het antwoord bovenaan
+
+- **Doelkaart** direct onder de invoer: de verwachte tijd op je doelstation, een aftelling die doorloopt, en wat er onderweg nog tussen zit (wachten, kopmaken, werkzaamheden, marge aan de grens)
+- **Kopieer en Deel** zitten in de kaart in plaats van helemaal onderaan; het groepsbericht zelf klap je uit. De tekst van het bericht is niet veranderd
+- **Doelstation niet op de route**: de kaart zegt dat nu en biedt stations op de route aan. Zo'n keuze geldt alleen voor die spot; je bewaarde doelstation blijft staan
+- Na Plak, Voorbeeld of een gedeelde link schuift de app naar het antwoord; lukt kopiëren niet, dan verschijnt de tekst om zelf te kopiëren
+- De doorkomststaat van somda gaat altijd over hetzelfde station als de kaart en het bericht
+
 ### v5.9.4 — Amersfoort aansluiting op de kaart
 
 - **Amersfoort aansluiting** (Ama) stond op de plek van de aansluiting Vlasakkers, aan de andere kant van Amersfoort. De routekaart liep daardoor een stuk terug; de tijden veranderen niet
@@ -434,7 +442,7 @@ Naar aanleiding van een melding van een gebruiker over de lijn Venlo–Eindhoven
 
 ### v5.3.0 — Groepsradar & datagedreven voorspellingen
 
-Gebouwd op een analyse van 14 maanden groepschat (25.000+ berichten, jul 2025 – aug 2026). Kernconclusie: shuttles rijden niet op vaste kloktijden, maar wél op vaste padminuten in het uur — en goederentreinen halen op de Twentelijnen ~50–60 km/u, geen 80.
+Gebouwd op een analyse van 14 maanden groepschat (25.000+ berichten, jul 2025 – aug 2026). Kernconclusie: shuttles rijden niet op vaste kloktijden, maar wél op vaste padminuten in het uur — en goederentreinen halen op de Twentelijnen ~50–60 km/u inclusief wachten (rijdend ongeveer 70), geen 80.
 
 **Nieuw: Groepsradar (tabblad Radar)**
 - Plak een stuk groepschat; de radar splitst meertrein-berichten (kopregel "Dvge 11:22" + drie treinregels), herkent dat opeenvolgende meldingen bij dezelfde trein horen (locnummer, of vervoerder + lading binnen 90 min — ook als het nummer pas later gemeld wordt) en toont per trein de komende doorkomsten met aftelklok en de afwijking t.o.v. het model

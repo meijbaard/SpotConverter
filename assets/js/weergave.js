@@ -1,0 +1,178 @@
+// weergave.js — HTML-bouwstenen zonder DOM, los te testen: de doelkaart
+// bovenaan het resultaat, de aftelling en de betrouwbaarheidsbadges.
+
+import { getStationByCode } from './state.js';
+import { padLabel } from './paden.js';
+import { grensmargeTekst, vindDoel } from './message.js';
+
+export const escHtml = s => String(s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
+/** Naam van een station voor de weergave (lange naam, anders de code). */
+export const stationNaam = code => getStationByCode(code)?.name_long || code;
+
+/**
+ * Betrouwbaarheidsbadge voor een station in de tijdlijn (niet het spotstation):
+ * - op een padprofiel binnen het venster: "✓ pad .08 +2"; een afgeleid of
+ *   mogelijk verouderd profiel krijgt een zwakkere variant
+ * - oude uitlijning op goederenpaden.csv (alleen viaPad): "✓ pad"
+ * - anders "±" (berekend op afstand en snelheid)
+ */
+export function padBadgeHtml(station) {
+    const pad = station.pad;
+    if (pad && pad.opSlot) {
+        const zwak = pad.bron === 'afgeleid' || pad.verouderd;
+        const titel = pad.verouderd
+            ? `mogelijk verouderd · ${pad.naam}`
+            : (pad.bron === 'afgeleid' ? `afgeleid pad · ${pad.naam}` : pad.naam);
+        return `<span class="badge badge-pad${zwak ? ' badge-pad-zwak' : ''}" title="${escHtml(titel)}">✓ ${escHtml(padLabel(pad))}</span>`;
+    }
+    if (!pad && station.viaPad) return '<span class="badge badge-pad">✓ pad</span>';
+    const titel = pad ? ` title="${escHtml(`${padLabel(pad)} · ${pad.naam}`)}"` : '';
+    return `<span class="badge badge-schatting"${titel}>±</span>`;
+}
+
+/**
+ * Badge van een station in de tijdlijn. Op het spotstation staat "gespot" en
+ * daarnaast het pad waarop hij reed; buiten het venster geen ±, want de spot
+ * zelf is een waarneming en geen berekening.
+ */
+export function tijdlijnBadgeHtml(station, isSpot) {
+    if (!isSpot) return padBadgeHtml(station);
+    return '<span class="badge badge-gespot">gespot</span>' + (station.pad?.opSlot ? padBadgeHtml(station) : '');
+}
+
+/**
+ * Live: de spot is van korter dan zes uur geleden en de trein is nog onderweg.
+ * Alleen dan tellen we af en heeft "Haal ik hem nog?" zin.
+ */
+export function isLiveReis(journey, nu = new Date()) {
+    const eerste = journey?.[0]?.finalTime;
+    const laatste = journey?.[journey.length - 1]?.finalTime;
+    return !!eerste && !!laatste
+        && (nu - eerste) < 6 * 3600000 && (nu - eerste) > -15 * 60000
+        && (laatste - nu) > -30 * 60000;
+}
+
+/** "nu", "over 12 min", "over 2 u 32 min", "8 min geleden". */
+export function overTekst(minuten) {
+    const n = Math.round(minuten);
+    if (n === 0) return 'nu';
+    const abs = Math.abs(n);
+    const uren = Math.floor(abs / 60);
+    const rest = abs % 60;
+    const duur = [uren && `${uren} u`, rest && `${rest} min`].filter(Boolean).join(' ');
+    return n > 0 ? `over ${duur}` : `${duur} geleden`;
+}
+
+/**
+ * Aftelling bij de tijd op de doelkaart. `vroegst`: de trein kan aan de grens
+ * staan, dus een verstreken tijd betekent niet dat hij al langs is.
+ */
+export function aftelTekst(finalTime, nu, vroegst = false) {
+    const minuten = (finalTime - nu) / 60000;
+    const tekst = overTekst(minuten);
+    if (Math.round(minuten) >= 0) return vroegst ? `op zijn vroegst ${tekst}` : tekst;
+    return vroegst
+        ? `vroegste tijd was ${tekst}, hij kan nog komen`
+        : `waarschijnlijk ${tekst} langsgekomen`;
+}
+
+/**
+ * Stations op de route om uit te kiezen als het doelstation er niet op ligt:
+ * het eindpunt, de gemelde richting en de grotere stations, in rijvolgorde.
+ * Rijdt de trein nu, dan alleen stations waar hij nog langs komt.
+ */
+export function keuzeStations(analysis, { nu = new Date(), max = 6, zonder = null } = {}) {
+    const { journey, parsedMessage } = analysis;
+    const gemeld = parsedMessage?.routeCodes?.at(-1);
+    const live = isLiveReis(journey, nu);
+    const score = (s, i) => {
+        if (i === journey.length - 1 || s.code === gemeld) return 3;
+        const type = getStationByCode(s.code)?.type || '';
+        return /intercity/i.test(type) ? 2 : (type ? 1 : 0);
+    };
+    return journey
+        .map((s, i) => ({ s, i, score: score(s, i) }))
+        .filter(({ s, i }) => i > 0 && s.code !== zonder && (!live || s.finalTime > nu))
+        .sort((a, b) => b.score - a.score || a.i - b.i)
+        .slice(0, max)
+        .sort((a, b) => a.i - b.i)
+        .map(({ s }) => s);
+}
+
+/** Wat er vóór of op het doelstation gebeurt en de tijd onzeker maakt. */
+function doelNotities(analysis, index, werkzaamheden) {
+    const regels = [];
+    for (const s of analysis.journey.slice(1, index + 1)) {
+        if (s.waitTime > 0) {
+            regels.push(`${s.grens ? 'grensoponthoud' : 'wacht'} ±${s.waitTime} min in ${s.name}`);
+        }
+        if (s.kopmaken) regels.push(`maakt kop in ${s.name}`);
+    }
+    if (analysis.richtingSchatting) regels.push('richting geschat, die staat niet in het bericht');
+    if (werkzaamheden.length) regels.push('🚧 werkzaamheden onderweg: kans op omleiding of uitval');
+    return regels;
+}
+
+/**
+ * De doelkaart: wanneer komt deze trein bij jouw station, en het bericht voor
+ * de groep. `werkzaamheden` zijn die tussen de spotplek en het doelstation;
+ * `tijdelijkVoor` is het bewaarde doelstation als er voor deze spot een ander
+ * station is aangetikt.
+ */
+export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamheden = [], tijdelijkVoor = null } = {}) {
+    const { station, index, status } = vindDoel(analysis, targetCode);
+    const spot = analysis.journey[0];
+    const marge = analysis.grensmarge;
+    const vroegst = !!marge?.gespot;
+    const margeTelt = marge && analysis.journey.findIndex(s => s.code === marge.code) < index;
+
+    let kop = '';
+    if (status === 'niet-op-route') {
+        kop = `<p class="doelkaart-melding"><strong>${escHtml(stationNaam(targetCode))}</strong> ligt niet op deze route. Dit is de tijd voor de richting:</p>`;
+    } else if (status === 'spotplek') {
+        kop = `<p class="doelkaart-melding">Hier gespot om <strong>${escHtml(spot.time)}</strong>, in ${escHtml(spot.name)}.</p>`;
+    }
+
+    const aftelling = isLiveReis(analysis.journey, nu)
+        ? `<p class="doelkaart-aftel" aria-live="off" data-aftel="${station.finalTime.getTime()}"${vroegst ? ' data-vroegst' : ''}>${aftelTekst(station.finalTime, nu, vroegst)}</p>`
+        : '';
+
+    const regels = doelNotities(analysis, index, werkzaamheden).map(r => `<li>${escHtml(r.charAt(0).toUpperCase() + r.slice(1))}</li>`);
+    if (margeTelt) regels.push(`<li>${escHtml(grensmargeTekst(marge, stationNaam(marge.code)))}</li>`);
+
+    let keuze = '';
+    if (tijdelijkVoor) {
+        keuze = `<p class="doelkaart-keuze"><button type="button" class="doelkaart-station" data-doel="">Terug naar ${escHtml(stationNaam(tijdelijkVoor))}</button></p>`;
+    } else if (status !== 'op-route') {
+        const knoppen = keuzeStations(analysis, { nu, zonder: station.code })
+            .map(s => `<button type="button" class="doelkaart-station" data-doel="${escHtml(s.code)}">${escHtml(s.name)} <span>${escHtml(s.time)}</span></button>`);
+        if (knoppen.length) {
+            keuze = `<div class="doelkaart-keuze" role="group" aria-label="Kies een ander station voor deze spot">${knoppen.join('')}</div>`;
+        }
+    }
+
+    return `
+      <section class="segment doelkaart" aria-label="Verwachte doorkomst op je station">
+        ${kop}
+        <h2 class="doelkaart-station-naam" tabindex="-1">${escHtml(station.name)}</h2>
+        <p class="doelkaart-tijd">${vroegst ? '<span class="doelkaart-vanaf">vanaf</span> ' : ''}<strong>${escHtml(station.time || '--:--')}</strong>${padBadgeHtml(station)}</p>
+        ${aftelling}
+        ${regels.length ? `<ul class="doelkaart-regels">${regels.join('')}</ul>` : ''}
+        ${keuze}
+        <div class="wa-actions">
+          <button id="wa-copy-btn" class="btn" type="button">Kopieer bericht</button>
+          <button id="wa-share-btn" class="btn btn-wa" type="button">Deel</button>
+        </div>
+        <details class="doelkaart-bericht" id="wa-details">
+          <summary>Bekijk bericht voor de groep</summary>
+          <label class="wa-option">
+            <input type="checkbox" id="wa-include-eta" checked />
+            Verwachte doorkomst meenemen (berekend via SpotConverter)
+          </label>
+          <pre id="wa-msg" class="wa-msg"></pre>
+        </details>
+      </section>`;
+}
