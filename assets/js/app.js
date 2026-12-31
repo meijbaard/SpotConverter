@@ -22,9 +22,6 @@ async function initApp() {
 
         // UI initialiseren na succesvol laden
         initDoelkiezer({ getAnalyse: () => laatsteAnalyse, onKies: processMessage });
-        UI.populateHeatmapStations();
-        UI.populateHeatmapDayDropdown();
-        UI.updateHeatmap();
         UI.renderPatronen();
 
         setupEventListeners();
@@ -135,11 +132,6 @@ function setupEventListeners() {
 
     const toggleDataBtn = document.getElementById('toggle-data-btn');
     if (toggleDataBtn) toggleDataBtn.addEventListener('click', UI.toggleParsedData);
-
-    const heatmapStation = document.getElementById('heatmapstation');
-    const heatmapDay = document.getElementById('heatmapday');
-    if (heatmapStation) heatmapStation.addEventListener('change', UI.updateHeatmap);
-    if (heatmapDay) heatmapDay.addEventListener('change', UI.updateHeatmap);
 
     // Footerlinks naar tabbladen: activeer de bijbehorende tab-knop
     document.querySelectorAll('[data-tab-link]').forEach(link => {

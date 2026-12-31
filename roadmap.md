@@ -62,7 +62,6 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 - ✅ **Parser schaalbaar**: tokenizer + opzoektabel; woord-codes (EN, OP, NA, G, O, …) matchen alleen exact geschreven
 - 📋 **Stationsdata consolideren**: één bron voor code → naam → coördinaten → type, inclusief spottersaliassen (RH → Rheine, Oss → O) als dataveld in plaats van code
 - 🧊 **Goederenpaden per corridor uitbreiden** zodra er waarnemingen zijn (geparkeerd; formaat krijgt dan een `wachtstation`-kolom zodat de hard-gecodeerde AMF/STO-logica verdwijnt)
-- 📋 **Heatmap-dekking vergroten** met community-waarnemingen
 
 ---
 

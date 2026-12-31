@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.11.1 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.12.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -47,7 +47,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 - 🚂 **Materieelvisualisatie** — loc- en wagonafbeeldingen op basis van het herkende materieel, met directe links naar treinposities.nl
 - 🕐 **Somda-doorkomststaat** — bij elke analyse de dienstregeling rond jouw verwachte doorkomst op het doelstation, via de officiële embedbare feed van [somda.nl](https://somda.nl/feeds/)
 - 📄 **Dienstregeling als PDF** — elke analyse levert ook een doorkomststaat in klassieke stijl (Courier, kader, V/D/A per station, materieel en rijsnelheid), te downloaden als PDF — gegenereerd in de browser, zonder externe bibliotheken
-- 📊 **Extra's** — stationszoeker, drukte-heatmap en bekende treinpatronen
+- 📊 **Extra's** — stationszoeker en bekende treinpatronen
 - 📱 **Offline & installeerbaar** — PWA met service worker; werkt ook langs het spoor met slecht bereik. Volledig client-side: geen account, geen backend, geen tracking
 
 ---
@@ -171,7 +171,7 @@ Alle kennis zit in data, niet in code:
 | `goederenpaden.csv` | Vaste passage-minuten per station en rijrichting (Gooilijn + hele Bentheimroute, afgeleid uit 14 maanden groepsspots) |
 | `snelheden.json` | Rekensnelheid per traject (Bentheimroute 70 km/u, Venlo – Eindhoven 82 km/u) en grensoponthoud (BH 15 min) met de gemeten spreiding (`grensmarge`), gekalibreerd op de kettinganalyse |
 | `extrapolatie.json` | Regels lading/shuttle → voorspelde bestemming; `alleenOp` beperkt het doortrekken tot de Bentheimroute en de Gooilijn |
-| `heatmap_treinpassages.json` | Passages per station/dag/uur — gegenereerd uit de groepschat via `chatmining/` |
+| `heatmap_treinpassages.json` | Leeg en niet meer in gebruik; vangnet voor een oudere versie in de browseropslag die het bestand nog opvraagt. Mag bij een volgende release weg |
 | `treinpatronen.json` | Bekende systemen met dagen, tijdvensters en frequentie (basis voor het verwachtingsbord) |
 | `werkzaamheden.json` | Geplande werkzaamheden (NS-opendata) — automatisch ververst door de werkzaamheden-workflow |
 | `spoorkaart.json` | Spoorgeometrie (NS Spoorkaart-API) — maandelijks ververst door de spoorkaart-workflow; ontbreekt hij, dan tekent de kaart lijnen tussen de trajectstations |
@@ -190,7 +190,7 @@ Alle kennis zit in data, niet in code:
 
 ## Datascripts
 
-**`chatmining/analyse_chat.py`** — leest een WhatsApp-groepsexport (`_chat.txt`) en genereert kandidaat-updates voor de datasets: een nieuwe heatmap, padminuten-suggesties voor `goederenpaden.csv`, dag-/uurstatistieken per systeem en een leesbaar rapport. Output in `chatmining/out/` (staat in `.gitignore`); de export zelf en persoonsgegevens komen nooit in de repo. Werkwijze: script draaien, diff beoordelen, gewenste data overnemen, `npm test`.
+**`chatmining/analyse_chat.py`** — leest een WhatsApp-groepsexport (`_chat.txt`) en genereert kandidaat-updates voor de datasets: padminuten-suggesties voor `goederenpaden.csv`, dag-/uurstatistieken per systeem en een leesbaar rapport. Output in `chatmining/out/` (staat in `.gitignore`); de export zelf en persoonsgegevens komen nooit in de repo. Werkwijze: script draaien, diff beoordelen, gewenste data overnemen, `npm test`.
 
 ```bash
 python3 chatmining/analyse_chat.py /pad/naar/_chat.txt
@@ -316,6 +316,10 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.12.0 — Heatmap weg
+
+- De **Heatmap-tab is verwijderd**: hij toonde per uur het totaal aantal meldingen in de groepschat over ruim een jaar, geen treinen, en gaf zo geen bruikbaar antwoord. Wat er vandaag doorgaans rijdt staat nog op de Patronen-tab
 
 ### v5.11.1 — Offline vanaf het eerste bezoek
 

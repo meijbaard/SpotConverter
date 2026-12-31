@@ -5,7 +5,6 @@ const state = {
     trajectories: {},
     pathData: {},
     pathProfiles: [],   // padprofielen uit paden.json, genormaliseerd (paden.js)
-    heatmapData: {},
     trainPatterns: {},
     stationCoords: {},
     bannedTurns: [],

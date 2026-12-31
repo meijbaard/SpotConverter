@@ -109,43 +109,6 @@ export function werkzaamhedenHtml(lijst, { context = 'route' } = {}) {
       </div>`;
 }
 
-export function populateHeatmapStations() {
-    const { heatmapData } = getState();
-    const heatmapSelect = document.getElementById("heatmapstation");
-    if (heatmapSelect && heatmapData) {
-        heatmapSelect.innerHTML = "";
-        Object.keys(heatmapData).sort((a, b) => {
-            const nameA = getStationByCode(a)?.name_long || a;
-            const nameB = getStationByCode(b)?.name_long || b;
-            return nameA.localeCompare(nameB);
-        }).forEach(code => {
-            const name = getStationByCode(code)?.name_long || code;
-            const option = document.createElement("option");
-            option.value = code;
-            option.textContent = name;
-            heatmapSelect.appendChild(option);
-        });
-        if (Object.keys(heatmapData).includes("BRN")) {
-            heatmapSelect.value = "BRN";
-        }
-    }
-}
-
-export function populateHeatmapDayDropdown() {
-    const e = document.getElementById("heatmapday");
-    if (!e) return;
-    const days = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
-    e.innerHTML = "";
-    days.forEach(day => {
-        const option = document.createElement("option");
-        option.value = day;
-        option.textContent = day.charAt(0).toUpperCase() + day.slice(1);
-        e.appendChild(option);
-    });
-    const currentDayIndex = (new Date().getDay() + 6) % 7;
-    e.value = days[currentDayIndex];
-}
-
 /** Resultaten in de Stations-tab; `totaal` is het aantal vóór de afkapping. */
 export function renderSearchResults(results, hasQuery, totaal = results.length) {
     const container = document.getElementById("stationSearchResults");
@@ -173,34 +136,6 @@ export function toggleParsedData() {
     const isHidden = block.style.display === "none" || block.style.display === "";
     block.style.display = isHidden ? "block" : "none";
     btn.textContent = isHidden ? "(Verberg)" : "(Toon)";
-}
-
-export function updateHeatmap() {
-    const heatmapData = getState().heatmapData;
-    const station = document.getElementById("heatmapstation")?.value;
-    const day = document.getElementById("heatmapday")?.value;
-    const output = document.getElementById("heatmap-output");
-
-    if (!station || !day || !output) return;
-
-    const dayData = heatmapData[station]?.[day];
-    if (!dayData) {
-        output.innerHTML = '<p class="muted"><em>Geen data voor dit station op deze dag.</em></p>';
-        return;
-    }
-
-    const allValues = Object.values(heatmapData[station]).flatMap(d => Object.values(d));
-    let maxVal = Math.max(...allValues, 1);
-
-    const rows = Object.entries(dayData).sort(([h1], [h2]) => Number(h1) - Number(h2)).map(([hour, count]) => {
-        let level = 0;
-        if (count >= Math.max(1, 0.7 * maxVal)) level = 3;
-        else if (count >= Math.max(1, 0.4 * maxVal)) level = 2;
-        else if (count > 0) level = 1;
-        return `<tr><th>${hour}:00</th><td class="heatmap-cell" data-level="${level}">${count}</td></tr>`;
-    }).join("");
-
-    output.innerHTML = `<table class="heatmap-table"><tr><th>Uur</th><th>Passages</th></tr>${rows}</table>`;
 }
 
 const DAGNAMEN = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];

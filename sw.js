@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.11.1';
+const VERSION = 'v5.12.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -51,7 +51,6 @@ const DATA_URLS = [
   'afstanden.csv',
   'goederenpaden.csv',
   'paden.json',
-  'heatmap_treinpassages.json',
   'treinpatronen.json',
   'trajecten.json',
   'overgangen.json',

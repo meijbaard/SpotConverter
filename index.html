@@ -81,10 +81,6 @@
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
             <span>Stations</span>
           </button>
-          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-heatmap" data-tab="heatmap">
-            <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="17" rx="1"/></svg>
-            <span>Heatmap</span>
-          </button>
           <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-patronen" data-tab="patronen">
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h8a4 4 0 0 1 0 8H9a4 4 0 0 0 0 8h8"/></svg>
             <span>Patronen</span>
@@ -171,21 +167,6 @@
         <div id="stationSearchResults" class="grid-3 search-results"></div>
       </section>
 
-      <section class="card tab-panel hidden" id="tab-heatmap" role="tabpanel">
-        <h2 class="panel-title">Heatmap: drukte per station</h2>
-        <div class="grid-2">
-          <div class="field">
-            <label for="heatmapstation">Kies een station:</label>
-            <select id="heatmapstation" class="input"></select>
-          </div>
-          <div class="field">
-            <label for="heatmapday">Kies een dag:</label>
-            <select id="heatmapday" class="input"></select>
-          </div>
-        </div>
-        <div id="heatmap-output" class="heatmap-output"></div>
-      </section>
-
       <section class="card tab-panel hidden" id="tab-patronen" role="tabpanel">
         <h2 class="panel-title">Vandaag verwacht</h2>
         <div id="verwachtingsbord-output"></div>
@@ -212,7 +193,6 @@
           <a href="#" data-tab-link="spot">Spot Analyse</a>
           <a href="#" data-tab-link="radar">Groepsradar</a>
           <a href="#" data-tab-link="zoeker">Stationszoeker</a>
-          <a href="#" data-tab-link="heatmap">Heatmap</a>
           <a href="#" data-tab-link="patronen">Patronen &amp; verwachtingsbord</a>
           <a href="#uitleg">Wat kan SpotConverter?</a>
         </nav>
@@ -230,7 +210,7 @@
         </nav>
       </div>
       <div class="container footer-onder">
-        <p>Versie 5.11.1 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
+        <p>Versie 5.12.0 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
         <p>Gebouwd op openbare bronnen — zie <a href="bronnen.html">Bronnen &amp; spelregels</a>. Geen officiële dienst van NS of ProRail.</p>
         <p>Fotografie: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></p>
       </div>

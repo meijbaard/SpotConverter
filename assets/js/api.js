@@ -13,7 +13,6 @@ export async function initializeData() {
             loadAfstanden(),
             loadGoederenpaden(),
             loadPaden(),
-            loadHeatmap(),
             loadPatterns(),
             loadTrajectories(),
             loadOvergangen(),
@@ -125,11 +124,6 @@ async function loadPaden() {
     } catch (error) {
         console.warn("Kon paden.json niet laden; er wordt zonder padprofielen gerekend.", error);
     }
-}
-
-async function loadHeatmap() {
-    const data = await fetchJSON(`${BASE_URL}/heatmap_treinpassages.json`);
-    updateState('heatmapData', data);
 }
 
 async function loadPatterns() {
