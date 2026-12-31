@@ -34,6 +34,8 @@ const PRECACHE_URLS = [
   'assets/js/dienstregeling.js',
   'assets/js/pdfstaat.js',
   'assets/js/weergave.js',
+  'assets/js/zoeker.js',
+  'assets/js/doelkiezer.js',
   'assets/js/ui.js',
   'manifest.json',
   'assets/images/favicon.svg',

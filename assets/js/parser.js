@@ -1,6 +1,55 @@
 // parser.js
 import { getState } from './state.js';
 
+// Voluit getypte namen (ri Hengelo, ri Almelo) en spottersafkortingen
+// voor emplacementen en aansluitingen; 'nl' alleen exact als NL geschreven
+// ("ri NL" vanuit Duitsland = de grens over richting Bad Bentheim)
+export const TOKEN_ALIASES = {
+    'oss': 'O',
+    'hengelo': 'HGL', 'almelo': 'AML', 'deventer': 'DV', 'apeldoorn': 'APD',
+    'amersfoort': 'AMF', 'zutphen': 'ZP', 'oldenzaal': 'ODZ', 'hilversum': 'HVS',
+    'baarn': 'BRN', 'stroe': 'STO', 'wierden': 'WDN', 'rijssen': 'RSN',
+    'borne': 'BN', 'holten': 'HON', 'bentheim': 'BH',
+    'pon': 'AMFPON', 'odzg': 'ODZ',
+    // Emplacementen en aansluitingen naar het punt in het netwerk waar ze bij horen
+    'amfwwp': 'AMFGE', 'kfhz': 'KFH', 'kfhn': 'KFH',
+    'wgmn': 'WGM', 'wgmz': 'WGM', 'wgmoo': 'WGM', 'wgmwas': 'WGM', 'wgmhsa': 'WGM',
+    'gkgoa': 'GKGF', 'gkgwa': 'GKGF', 'mvtlwa': 'MVT', 'mvtlwr': 'MVT', 'rscwa': 'RWHV', 'whz': 'RWHV', 'whzaz': 'RWHV',
+    'cov': 'COETA',
+    'ehvwpl': 'EHV', 'zlo': 'ZL', 'zlrz': 'ZL',
+    'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
+    'twello': 'TWL', 'olst': 'OST', 'weideweg': 'EEMPOLDER', 'hilhorstweg': 'EEMPOLDER', 'gildehaus': 'GI', 'zenderen': 'ZDR',
+    'teuge': 'TUG', 'assel': 'ASL', 'bathmen': 'BTH', 'harselaar': 'BNVA', 'schüttorf': 'SCHUTTORF'
+};
+// Voluit geschreven plaatsen van alle spotgroepen. Ze komen ook voor in
+// treinnamen ("Rotterdam shuttle"), dus ze tellen alleen vooraan in het
+// bericht of direct na 'ri'
+export const PLAATSNAMEN = {
+    'hoogovens': 'BVHC', 'beverwijk': 'BV', 'haarlem': 'HLM', 'houtrak': 'HRP', 'petroleumhaven': 'AWH',
+    'westhaven': 'AWH', 'sloterdijk': 'ASS', 'amsterdam': 'ASD', 'bijlmer': 'ASB', 'weesp': 'WP',
+    'watergraafsmeer': 'WGM', 'eemshaven': 'EEM', 'delfzijl': 'DZ', 'groningen': 'GN', 'onnen': 'ON',
+    'veendam': 'VDM', 'wijster': 'VAM', 'coevorden': 'CO', 'zwolle': 'ZL', 'utrecht': 'UT', 'gouda': 'GD',
+    'rotterdam': 'RTD', 'maasvlakte': 'MVT', 'europoort': 'ERP', 'botlek': 'BOT', 'pernis': 'PS',
+    'waalhaven': 'RWHV', 'kijfhoek': 'KFH', 'meteren': 'MBTWAN', 'geldermalsen': 'GDM', 'valburg': 'BRCUP',
+    'arnhem': 'AH', 'zevenaar': 'ZV', 'emmerich': 'EM', 'nijmegen': 'NM', 'den bosch': 'HT',
+    'dordrecht': 'DDR', 'lage zwaluwe': 'ZLW', 'moerdijk': 'MDK', 'oosterhout': 'OTW', 'breda': 'BD',
+    'tilburg': 'TB', 'boxtel': 'BTL', 'eindhoven': 'EHV', 'blerick': 'BR', 'venlo': 'VL',
+    'kaldenkirchen': 'KN', 'roosendaal': 'RSD', 'essen': 'ESN', 'sloehaven': 'SLOE', 'sloe': 'SLOE',
+    'terneuzen': 'TNZ', 'sluiskil': 'SLUDOW', 'weert': 'WT', 'budel': 'BDL', 'roermond': 'RM', 'born': 'BON',
+    'sittard': 'STD', 'chemelot': 'LUTDSM', 'beatrixhaven': 'MTTRIX', 'maastricht': 'MT', 'visé': 'FVS',
+    'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
+};
+
+// Spottersafkortingen en pseudo-codes naar de interne code uit trajecten.json.
+// 'RH' is officieel Rheden, maar wordt in de groep voor Rheine gebruikt;
+// Rheden ligt op geen enkel traject, dus dit botst in de praktijk niet.
+export const CODE_ALIASES = {
+    'RH': 'RHEINE',
+    'SALZBERGEN': 'SBG',
+    'HSAL': 'SBG',
+    'HBTH': 'BH'
+};
+
 // Opzoektabel code -> station, éénmalig opgebouwd per stations-lijst.
 // Vervangt het per-bericht compileren van ~1700 regexes; dezelfde
 // voorrangsregel als getStationByCode (eerste match in de gesorteerde lijst).
@@ -212,44 +261,6 @@ export function parseMessage(message) {
     const twijfelcodes = new Set(['db', 'ns', 'br', 'dt', 'gv', 'es', 'vs', 'st', 'bf', 'ps']);
     const lookup = getStationLookup(stations);
 
-    // Voluit getypte namen (ri Hengelo, ri Almelo) en spottersafkortingen
-    // voor emplacementen en aansluitingen; 'nl' alleen exact als NL geschreven
-    // ("ri NL" vanuit Duitsland = de grens over richting Bad Bentheim)
-    const tokenAliases = {
-        'oss': 'O',
-        'hengelo': 'HGL', 'almelo': 'AML', 'deventer': 'DV', 'apeldoorn': 'APD',
-        'amersfoort': 'AMF', 'zutphen': 'ZP', 'oldenzaal': 'ODZ', 'hilversum': 'HVS',
-        'baarn': 'BRN', 'stroe': 'STO', 'wierden': 'WDN', 'rijssen': 'RSN',
-        'borne': 'BN', 'holten': 'HON', 'bentheim': 'BH',
-        'pon': 'AMFPON', 'odzg': 'ODZ',
-        // Emplacementen en aansluitingen naar het punt in het netwerk waar ze bij horen
-        'amfwwp': 'AMFGE', 'kfhz': 'KFH', 'kfhn': 'KFH',
-        'wgmn': 'WGM', 'wgmz': 'WGM', 'wgmoo': 'WGM', 'wgmwas': 'WGM', 'wgmhsa': 'WGM',
-        'gkgoa': 'GKGF', 'gkgwa': 'GKGF', 'mvtlwa': 'MVT', 'mvtlwr': 'MVT', 'rscwa': 'RWHV', 'whz': 'RWHV', 'whzaz': 'RWHV',
-        'cov': 'COETA',
-        'ehvwpl': 'EHV', 'zlo': 'ZL', 'zlrz': 'ZL',
-        'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
-        'twello': 'TWL', 'olst': 'OST', 'weideweg': 'EEMPOLDER', 'hilhorstweg': 'EEMPOLDER', 'gildehaus': 'GI', 'zenderen': 'ZDR',
-        'teuge': 'TUG', 'assel': 'ASL', 'bathmen': 'BTH', 'harselaar': 'BNVA', 'schüttorf': 'SCHUTTORF'
-    };
-    // Voluit geschreven plaatsen van alle spotgroepen. Ze komen ook voor in
-    // treinnamen ("Rotterdam shuttle"), dus ze tellen alleen vooraan in het
-    // bericht of direct na 'ri'
-    const plaatsnamen = {
-        'hoogovens': 'BVHC', 'beverwijk': 'BV', 'haarlem': 'HLM', 'houtrak': 'HRP', 'petroleumhaven': 'AWH',
-        'westhaven': 'AWH', 'sloterdijk': 'ASS', 'amsterdam': 'ASD', 'bijlmer': 'ASB', 'weesp': 'WP',
-        'watergraafsmeer': 'WGM', 'eemshaven': 'EEM', 'delfzijl': 'DZ', 'groningen': 'GN', 'onnen': 'ON',
-        'veendam': 'VDM', 'wijster': 'VAM', 'coevorden': 'CO', 'zwolle': 'ZL', 'utrecht': 'UT', 'gouda': 'GD',
-        'rotterdam': 'RTD', 'maasvlakte': 'MVT', 'europoort': 'ERP', 'botlek': 'BOT', 'pernis': 'PS',
-        'waalhaven': 'RWHV', 'kijfhoek': 'KFH', 'meteren': 'MBTWAN', 'geldermalsen': 'GDM', 'valburg': 'BRCUP',
-        'arnhem': 'AH', 'zevenaar': 'ZV', 'emmerich': 'EM', 'nijmegen': 'NM', 'den bosch': 'HT',
-        'dordrecht': 'DDR', 'lage zwaluwe': 'ZLW', 'moerdijk': 'MDK', 'oosterhout': 'OTW', 'breda': 'BD',
-        'tilburg': 'TB', 'boxtel': 'BTL', 'eindhoven': 'EHV', 'blerick': 'BR', 'venlo': 'VL',
-        'kaldenkirchen': 'KN', 'roosendaal': 'RSD', 'essen': 'ESN', 'sloehaven': 'SLOE', 'sloe': 'SLOE',
-        'terneuzen': 'TNZ', 'sluiskil': 'SLUDOW', 'weert': 'WT', 'budel': 'BDL', 'roermond': 'RM', 'born': 'BON',
-        'sittard': 'STD', 'chemelot': 'LUTDSM', 'beatrixhaven': 'MTTRIX', 'maastricht': 'MT', 'visé': 'FVS',
-        'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
-    };
     // Plaatsen langs de Bentheimroute en Gooilijn waar vanuit het veld gespot wordt. Als
     // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
     // ze een toelichting ("Bh ri Hgl, 13:20 door De Lutte") en geen via-punt
@@ -264,7 +275,7 @@ export function parseMessage(message) {
         '248', '159', '182', '6193', '7193', '6186', '6189', '2454', '4402', '9902', '9903', '9904', '10100']);
 
     const probeer = (text, index) => {
-        const alias = tokenAliases[text.toLowerCase()];
+        const alias = TOKEN_ALIASES[text.toLowerCase()];
         if (alias && hoofdletterAliases.includes(text.toLowerCase())
             && text !== text.toUpperCase() && text !== text.charAt(0).toUpperCase() + text.slice(1).toLowerCase()) return;
         const station = lookup.get((alias || text).toLowerCase());
@@ -305,8 +316,8 @@ export function parseMessage(message) {
         if (/^rtb$/i.test(token.text) && foundMatches.length && !isRi(vorige)) return;
         const vooraan = tokens.slice(0, i).every(t => /^\d+$/.test(t.text));
         if (vooraan || isRi(vorige)) {
-            const plaats = plaatsnamen[token.text.toLowerCase()]
-                || (next && plaatsnamen[`${token.text} ${next.text}`.toLowerCase()]);
+            const plaats = PLAATSNAMEN[token.text.toLowerCase()]
+                || (next && PLAATSNAMEN[`${token.text} ${next.text}`.toLowerCase()]);
             if (plaats && lookup.has(plaats.toLowerCase())) {
                 foundMatches.push({ station: lookup.get(plaats.toLowerCase()), index: token.index });
                 return;
@@ -320,15 +331,7 @@ export function parseMessage(message) {
     foundMatches = weegTwijfel(foundMatches, message, tokens, { twijfelcodes, zinswoorden });
 
     if (foundMatches.length > 0) {
-        // Spottersafkortingen en pseudo-codes naar de interne code uit trajecten.json.
-        // 'RH' is officieel Rheden, maar wordt in de groep voor Rheine gebruikt;
-        // Rheden ligt op geen enkel traject, dus dit botst in de praktijk niet.
-        const codeAliases = {
-            'RH': 'RHEINE',
-            'SALZBERGEN': 'SBG',
-            'HSAL': 'SBG',
-            'HBTH': 'BH'
-        };
+        const codeAliases = { ...CODE_ALIASES };
         // Een trein voor Pon rijdt eerst naar Amfge; het stuk Amfge - Amfpon is een
         // aparte rit, die pas telt als hij zelf gespot wordt
         const eerste = foundMatches[0].station.code;

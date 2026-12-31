@@ -56,7 +56,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 
 1. Open **https://spotconverter.markeijbaard.nl**
 2. Plak je spotbericht (of tik **📋 Plak** voor het klembord, of **Voorbeeld**)
-3. Kies optioneel een doelstation — dan zie je de verwachte doorkomsttijd daar; je keuze wordt onthouden
+3. Zoek optioneel je doelstation op naam of afkorting — dan zie je de verwachte doorkomsttijd daar; je keuze wordt onthouden
 4. Kopieer of deel het gegenereerde groepsbericht
 
 **Wat de tool herkent in `13:07 Bh ri Asd RFO 193 150 met keteltrein`:**
@@ -132,6 +132,9 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── routing.js      # routeanalyse & ETA-berekening
 │       ├── richting.js     # schat de richting bij een spot met één station
 │       ├── message.js      # groepsbericht-generator
+│       ├── weergave.js     # doelkaart, aftelling en badges (zonder DOM)
+│       ├── zoeker.js       # stations zoeken en suggesties (zonder DOM)
+│       ├── doelkiezer.js   # zoekveld voor het doelstation
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
 │       ├── dienstregeling.js # doorkomststaat (V/D/A-rijen, materieel, snelheid)
 │       ├── pdfstaat.js     # PDF-generator (Courier, kader, logo; geen dependencies)
@@ -320,6 +323,14 @@ MIT © 2025–2026 Mark Eijbaard
 - **Slecht bereik**: komt een databestand of de pagina niet binnen 3 seconden, dan gebruikt de app de opgeslagen kopie. Dat geldt ook bij een storing op de server
 - **Melding** bovenaan als de app met opgeslagen gegevens rekent, met de datum ervan
 - **Informatiepagina's** (bronnen en disclaimer) openen offline als zichzelf in plaats van als de startpagina
+
+### v5.11.0 — Zoekveld voor het doelstation
+
+- **Zoeken in plaats van bladeren**: typ een naam of afkorting ("amf", "den bosch", "amersf goed") en kies uit de beste treffers. Alleen stations waar de app een route over kan rekenen doen mee, inclusief spotplekken
+- **Voordat je typt** staan de stations op de route van je spot er al, met de verwachte tijd, en daaronder de vijf stations die je eerder koos
+- **Afkortingen uit de groep** werken ook hier: "rh" is Rheine, "rotterdam" is Rotterdam Centraal, "denbosch" mag aan elkaar
+- **Geen vast doelstation meer**: dat was Baarn. Koos je nooit zelf een station, dan kies je Baarn nu één keer; een eerder gekozen station blijft staan. Een station dat je in de doelkaart aantikt kun je daar meteen onthouden
+- De **Stations-tab** zoekt op dezelfde manier: de exacte afkorting staat bovenaan ("brn" geeft Baarn vóór Baarn aansluiting) en er staan hooguit zestig resultaten
 
 ### v5.10.1 — Foute afkortingen
 
