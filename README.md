@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.8.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.2 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -130,13 +130,14 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── api.js          # data laden (CSV/JSON)
 │       ├── parser.js       # berichtparser (incl. spottersaliassen zoals RH → Rheine)
 │       ├── routing.js      # routeanalyse & ETA-berekening
+│       ├── richting.js     # schat de richting bij een spot met één station
 │       ├── message.js      # groepsbericht-generator
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
 │       ├── dienstregeling.js # doorkomststaat (V/D/A-rijen, materieel, snelheid)
 │       ├── pdfstaat.js     # PDF-generator (Courier, kader, logo; geen dependencies)
 │       └── ui.js           # rendering (incl. somda-doorkomststaat)
 ├── afstanden_check/        # datascripts (coördinaten, afstanden, validatie)
-├── chatmining/             # chatdump -> kandidaat-data-updates (output in .gitignore)
+├── chatmining/             # chatarchief, meetlat en kandidaat-data-updates (output in .gitignore)
 ├── tests/                  # node --test suite (parser, routering & dienstregeling)
 ├── docker/
 │   ├── nginx.conf          # serverblok van de container (mime, gzip, cache, 404)
@@ -165,12 +166,13 @@ Alle kennis zit in data, niet in code:
 | `afstanden.csv` | Afstandsmatrix in km — grotendeels gegenereerd, zie [Datascripts](#datascripts) |
 | `paden.json` | Goederenpaden als profiel: geordende punten met rijtijden en de startminuten per uur, plus geldigheid. Binnen een profiel rekent de app met deze rijtijden in plaats van met afstand en snelheid (nu: Venlo → Eindhoven) |
 | `goederenpaden.csv` | Vaste passage-minuten per station en rijrichting (Gooilijn + hele Bentheimroute, afgeleid uit 14 maanden groepsspots) |
-| `snelheden.json` | Rekensnelheid per traject (Bentheimroute 70 km/u, Venlo – Eindhoven 82 km/u) en grensoponthoud (BH 15 min), gekalibreerd op de kettinganalyse |
+| `snelheden.json` | Rekensnelheid per traject (Bentheimroute 70 km/u, Venlo – Eindhoven 82 km/u) en grensoponthoud (BH 15 min) met de gemeten spreiding (`grensmarge`), gekalibreerd op de kettinganalyse |
 | `extrapolatie.json` | Regels lading/shuttle → voorspelde bestemming; `alleenOp` beperkt het doortrekken tot de Bentheimroute en de Gooilijn |
 | `heatmap_treinpassages.json` | Passages per station/dag/uur — gegenereerd uit de groepschat via `chatmining/` |
 | `treinpatronen.json` | Bekende systemen met dagen, tijdvensters en frequentie (basis voor het verwachtingsbord) |
 | `werkzaamheden.json` | Geplande werkzaamheden (NS-opendata) — automatisch ververst door de werkzaamheden-workflow |
 | `spoorkaart.json` | Spoorgeometrie (NS Spoorkaart-API) — maandelijks ververst door de spoorkaart-workflow; ontbreekt hij, dan tekent de kaart lijnen tussen de trajectstations |
+| `richtingkennis.json` | Aantallen waaruit de app de rijrichting schat bij een spot met één station — gemaakt door `chatmining/eenstation.mjs --schrijf` |
 | `materieel.json` | Koppeling vervoerder/loctype → afbeelding |
 
 **Nieuw traject toevoegen — drie stappen, geen code:**
@@ -191,10 +193,24 @@ Alle kennis zit in data, niet in code:
 python3 chatmining/analyse_chat.py /pad/naar/_chat.txt
 ```
 
-**`chatmining/backtest.mjs`** — de meetlat voor de rekenmotor. Haalt een groepsexport door de echte app-code en meet parserdekking, lussen en de nauwkeurigheid op strikte locketens (dezelfde loc later op dezelfde dag elders gemeld), met een placebocontrole. Alleen aggregaten; afzenders worden bij het inlezen weggegooid. Draai hem vóór en na elke wijziging aan `routing.js` of de datasets.
+**`chatmining/archief.py`** — voegt groepsexports en/of je eigen WhatsApp-database (WhatsApp voor Mac, of `ChatStorage.sqlite` uit een onversleutelde iPhone-back-up) samen tot één geanonimiseerd archief dat steeds aangroeit, zonder dubbele berichten. Afzenders, telefoonnummers, e-mailadressen en bekende namen van groepsleden gaan eruit; andere namen in de tekst kunnen blijven staan, dus het archief blijft lokaal (`chatmining/_chat-archief.txt`, in `.gitignore`). Gebruik het alleen met instemming van de groep. `analyse_chat.py` en `backtest.mjs` lezen het archief als een gewone export.
+
+```bash
+python3 chatmining/archief.py --export /pad/naar/_chat.txt
+python3 chatmining/archief.py --database                       # toont de groepen
+python3 chatmining/archief.py --database --groep "Groepsnaam"
+```
+
+**`chatmining/backtest.mjs`** — de meetlat voor de rekenmotor. Haalt een groepsexport door de echte app-code en meet parserdekking, lussen en de nauwkeurigheid op strikte locketens (dezelfde loc later op dezelfde dag elders gemeld), met een placebocontrole, en vergelijkt rekenregels voor het oponthoud aan de grens bij Bad Bentheim. Telt ook per lading of de trein via Zutphen/Arnhem of via Amersfoort rijdt. Alleen aggregaten; afzenders worden bij het inlezen weggegooid. Draai hem vóór en na elke wijziging aan `routing.js` of de datasets.
 
 ```bash
 node chatmining/backtest.mjs /pad/naar/_chat.txt
+```
+
+**`chatmining/eenstation.mjs`** — onderzoekt spots met maar één herkend station: welke doelen de parser mist, en hoe goed de rijrichting te schatten is uit station, tijd, dag, vervoerder en lading (geleerd van oudere berichten, getoetst op nieuwere). Met `--schrijf` komt het model (alleen aantallen, geen berichten) in `richtingkennis.json`, waar de app het gebruikt.
+
+```bash
+node chatmining/eenstation.mjs chatmining/_chat-archief.txt --schrijf
 ```
 
 In `afstanden_check/` (allemaal zonder externe dependencies, tenzij vermeld):
@@ -205,11 +221,14 @@ In `afstanden_check/` (allemaal zonder externe dependencies, tenzij vermeld):
 
 **`haal_coords.py`** — zoekt coördinaten op voor trajectstations die nog geen coördinaten hebben (Nominatim, met rate limit). Schrijft naar `out_osm/osm_stations_found.csv` en de coords-JSON.
 
-**`genereer_afstanden.py`** — geen dependencies, geen netwerk. Vult ontbrekende afstanden tussen opeenvolgende trajectstations aan (hemelsbreed × 1,2 spoorfactor; handmatig ingevulde waarden blijven altijd staan) en schrijft samengevoegde coördinaten terug naar `out_osm/osm_stations_coords.json` voor de webapp.
+**`genereer_afstanden.py`** — geen dependencies, geen netwerk. Vult ontbrekende afstanden tussen opeenvolgende trajectstations aan (hemelsbreed × 1,05 spoorfactor; handmatig ingevulde waarden blijven altijd staan) en schrijft samengevoegde coördinaten terug naar `out_osm/osm_stations_coords.json` voor de webapp.
 
 ```bash
 python3 afstanden_check/genereer_afstanden.py --dry-run   # eerst kijken
 python3 afstanden_check/genereer_afstanden.py             # dan schrijven
+python3 afstanden_check/meet_spoorafstanden.py            # schattingen vervangen door spoorlengte (rekent met de bewaarde ProRail-data)
+python3 afstanden_check/bewaar_prorail.py                 # kopie van de open spoordata verversen
+python3 afstanden_check/bewaar_prorail.py --controleer    # bewaarde kopie nalezen, zonder netwerk
 ```
 
 **`osm_station_check.py`** — zoekt stations uit `trajecten.json` op in OpenStreetMap (Nominatim) en slaat coördinaten op. Vereist `pip install pandas requests tqdm`; respecteer de rate limit (`--sleep 0.8`).
@@ -280,6 +299,7 @@ Issues en pull requests welkom via [GitHub Issues](https://github.com/meijbaard/
 - **Nico Spilt** — spottersafkortingen
 - **[treinposities.nl](https://treinposities.nl/)** — vervoerders- en locomotiefdatabase
 - **[ProRail spoorkaart](https://www.prorail.nl/siteassets/homepage/reizen/documenten/pr_spoorkaart_nl2024_web.pdf)** — basis voor trajecten.json
+- **[ProRail Basiskaart](https://data.overheid.nl/dataset/prorail-basiskaart)** (open data, CC-BY 4.0) — kopie van 31 december 2026 in `afstanden_check/prorail/` (GeoJSON, gzip); spoorligging voor de afstanden langs het spoor en voor de spotplekken Bathmen, Teuge en Assel
 - **[michaeldittrich.de](https://www.michaeldittrich.de/abkuerzungen/index.php)** — Duitse stationsafkortingen
 - **[Arthur's Treinenpagina](https://www.arthurstreinenpagina.nl)** — locomotief- en wagonafbeeldingen
 - **OpenStreetMap / Nominatim** — stationscoördinaten (© OSM-bijdragers)
@@ -293,6 +313,36 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.9.2 — PCC via Arnhem
+
+- **PCC ri Dvge** rijdt in de voorspelling via Zutphen en Arnhem verder, met kopmaken op Dvge; PCC ri Dv of ri Amf gaat via Amersfoort. Een trein uit Zutphen naar Dvge rijdt door naar Bad Bentheim
+- **Andere treinen ri Dvge of ri Dv** gaan via Amersfoort; shuttles naar Tilburg liepen bij die doelen onterecht via Arnhem
+- **Hgl ri Zp** gaat via Dvge in plaats van over de diesellijn via Goor
+- **Velperbroek** (Va) doet mee en Presikhaaf ligt nu op de lijn naar Zutphen, niet op die naar Zevenaar
+- **Meetlat**: `chatmining/backtest.mjs` telt per lading en per gemeld doel of de trein via Zutphen/Arnhem of via Amersfoort reed
+
+### v5.9.1 — Eempolder en Pon
+
+- **Eempolder** ligt nu bij de overweg Weideweg (A.P. Hilhorstweg), met de plek uit de ProRail Basiskaart; "Weideweg" en "Hilhorstweg" worden ook herkend
+- **Pon-treinen** rijden in de voorspelling tot Amfge. Amfge – Amfpon is een aparte rit, die telt als hij zelf gespot wordt
+- **Richtingkennis** opnieuw geleerd, nu Amfge een eigen punt is
+
+### v5.9.0 — Tijdmarge aan de grens
+
+- **Tijdmarge bij Bad Bentheim**: treinen uit Duitsland staan daar soms niet en soms ruim een half uur stil. Bij een spot in Bad Bentheim, Salzbergen of Rheine richting Nederland staat die spreiding nu bij de verwachte doorkomst en in de radar; de berekende tijden zelf zijn niet veranderd
+- **Groepsbericht** bij een spot in Bad Bentheim: "Verwacht HGL vanaf 10:22, later bij oponthoud BH" in plaats van "±10:22"
+- **Meetlat**: `chatmining/backtest.mjs` meet het oponthoud aan de grens. Een andere vaste wachttijd en een vast halfuurpad voorspelden het niet beter dan de huidige regel (73 ritten, afgesteld en gemeten op verschillende dagen)
+- **Nieuwe spotplekken**: De Lutte, Gildehaus, Deurningen, Zenderen, Schüttorf, Bathmen, Teuge, Assel, Koppelpoort en Eempolder worden herkend en staan in de tijdlijn; ook Twello, Harselaar en Olst worden als naam gelezen. In het archief noemden honderden spots zo'n plaats zonder dat er een route uit kwam
+- **Spot met één station**: ontbreekt de richting, dan schat de app die op de Bentheimroute en Gooilijn uit station, tijd, dag, vervoerder en lading, met erbij hoe vaak zo'n schatting klopt. Is de schatting te onzeker, dan vraagt de app om de richting. Werkt zodra `richtingkennis.json` gevuld is
+- **Afstanden langs het spoor**: buiten de Bentheimroute en Gooilijn zijn 380 afstanden gemeten op de ProRail Basiskaart (`afstanden_check/meet_spoorafstanden.py`); de oude schatting (hemelsbreed × 1,2) was zo'n 12% te lang. De rekensnelheid ging daar mee van 75 naar 66 km/u, dus de tijden veranderen weinig
+- **Pon**: "pon" is weer lading in plaats van een station. Nieuw is de lijn Amfge – Amfpon (kopmaken, 30 km/u), en Pon-autotreinen naar het westen lopen daarheen door. Ook zand, bulk, RXP, MTR en RTB worden niet meer als station gelezen (RTB nog wel als spotplek of doel)
+- **56 dienstregelpunten van ProRail** toegevoegd aan `stations.csv`
+- **Trajecten voor alle zes spotgroepen** (van 72 naar 115): de hele Betuweroute t/m Emmerich, IJssellijn Zwolle – Essen, Brabantroute t/m Kaldenkirchen, Limburgroute t/m Visé en Aachen, Zeeuwselijn t/m Sloehaven, en de aftakkingen naar havens en terminals (Maasvlakte, Botlek, Waalhaven, Westhaven, Moerdijk, Sloe, Terneuzen, Eemshaven, Onnen, Wijster, Coevorden, Born, Chemelot). Volgorde en afstanden zijn gemeten op de ProRail Basiskaart
+- **Routes gecorrigeerd**: Breda – Roosendaal rijdt rechtstreeks, Moerdijk takt af bij Lage Zwaluwe, Sloehaven bij Lewedorp, en Amfge ligt tussen Amf en Amfga
+- **IJssellijn vanaf Bad Bentheim**: naar Zwolle rijdt de trein door in Deventer, naar Arnhem en verder maakt hij kop op Dvge (35 minuten voor omlopen en remproef)
+- **Plaatsnamen voluit** ("Roosendaal ri Venlo") worden herkend vooraan in het bericht en na "ri"
+- **Chatarchief** `chatmining/archief.py`: exports en de eigen WhatsApp-database geanonimiseerd samenvoegen
 
 ### v5.8.0 — Goederenpaden als profiel & Venlo–Eindhoven
 

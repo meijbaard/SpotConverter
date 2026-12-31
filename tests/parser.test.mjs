@@ -153,7 +153,7 @@ test('UC Onnen krijgt een eigen naam in het groepsbericht', () => {
 });
 
 test('spottersalias Amfge en ri NL', () => {
-    assert.ok(parseMessage('15:24 aankomst Amfge 6418 met buffers').routeCodes.includes('AMFGA'));
+    assert.ok(parseMessage('15:24 aankomst Amfge 6418 met buffers').routeCodes.includes('AMFGE'));
     const nl = parseMessage('17:31 Salzbergen 193 321 met staaltrein ri NL');
     assert.equal(nl.routeCodes.at(-1), 'BH');
 });
@@ -175,4 +175,48 @@ test('paar áchter ri blijft gewoon twee richtingen (Asd/Zd)', () => {
     const p = parseMessage('10:00 Amf. ri Asd/Zd');
     assert.ok(p.routeCodes.includes('ASD'));
     assert.ok(p.routeCodes.includes('ZD'));
+});
+
+test('veldplaatsen langs de Bentheimroute: De Lutte, Gildehaus, Deurningen, Zenderen, Schüttorf', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    assert.deepEqual(codes('10:00 de lutte ri Hgl RFO 193 150'), ['LUTTE', 'HGL']);
+    assert.deepEqual(codes('10:00 Gildehaus ri Bh'), ['GI', 'BH']);
+    assert.deepEqual(codes('10:00 Deurningen ri Hgl'), ['DEURNINGEN', 'HGL']);
+    assert.deepEqual(codes('10:00 Zenderen ri Aml'), ['ZDR', 'AML']);
+    assert.deepEqual(codes('10:00 Twello ri Dv'), ['TWL', 'DV']);
+    assert.deepEqual(codes('10:00 Teuge ri Apd'), ['TUG', 'APD']);
+    assert.deepEqual(codes('10:00 Assel ri Amf'), ['ASL', 'AMF']);
+    assert.deepEqual(codes('10:00 Bathmen ri Dv'), ['BTH', 'DV']);
+    assert.deepEqual(codes('10:00 Harselaar ri Amf'), ['BNVA', 'AMF']);
+    assert.deepEqual(codes('10:00 Schüttorf ri Bh'), ['SCHUTTORF', 'BH']);
+    assert.deepEqual(codes('10:00 Bh ri Hgl, 10:12 door De Lutte'), ['BH', 'HGL'], 'toelichting is geen via-punt');
+});
+
+test('pon is lading, behalve als plaats bij ri; vervoerders en ladingwoorden zijn geen station', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    assert.deepEqual(codes('10:30 Amf ri Bh DBC 189 100 pon'), ['AMF', 'BH']);
+    assert.deepEqual(codes('10:30 Bh ri Pon DBC 189 100'), ['BH', 'AMFGE']);
+    assert.deepEqual(codes('10:30 Pon ri Bh DBC 189 100'), ['AMFPON', 'BH']);
+    assert.deepEqual(codes('10:30 Amfge ri Amfpon DBC 6418'), ['AMFGE', 'AMFPON']);
+    assert.deepEqual(codes('10:30 Hgl RXP met zand'), ['HGL']);
+    assert.deepEqual(codes('10:30 Hgl ri Bh RTB met ketels'), ['HGL', 'BH']);
+    assert.deepEqual(codes('10:30 Rtb ri Rtd 193 150'), ['RTB', 'RTD']);
+    assert.deepEqual(codes('za 10:30 Hgl ri Bh'), ['HGL', 'BH']);
+});
+
+test('voluit geschreven plaatsen tellen vooraan en na ri, niet in een treinnaam', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    assert.deepEqual(codes('10:00 Roosendaal ri Venlo 193 150'), ['RSD', 'VL']);
+    assert.deepEqual(codes('10:00 Den Bosch ri Lage Zwaluwe 193 150'), ['HT', 'ZLW']);
+    assert.deepEqual(codes('10:00 Hgl ri Bh 193 150 Rotterdam shuttle'), ['HGL', 'BH']);
+    assert.deepEqual(codes('10:00 Wgmn ri Bh 193 150'), ['WGM', 'BH']);
+});
+
+test('spotplekken Koppelpoort, Eempolder en Olst', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    assert.deepEqual(codes('10:00 Koppelpoort ri Bh 193 150'), ['KOPPELPOORT', 'BH']);
+    assert.deepEqual(codes('10:00 Eempolder ri Amf 193 150'), ['EEMPOLDER', 'AMF']);
+    assert.deepEqual(codes('10:00 Weideweg ri Amf 193 150'), ['EEMPOLDER', 'AMF']);
+    assert.deepEqual(codes('10:00 Olst ri Zl 193 150'), ['OST', 'ZL']);
+    assert.deepEqual(codes('10:00 Amf (Koppelpoort) ri Bh 193 150'), ['AMF', 'BH']);
 });

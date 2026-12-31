@@ -155,7 +155,7 @@ jobs:
         run: |
           docker run --rm \
             -v "$PWD/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
-            nginx:1.30.4-alpine nginx -t
+            nginx:1.30.9-alpine nginx -t
 
       - name: Buildx klaarzetten
         # Nodig voor een build met meerdere platforms; de standaard-driver

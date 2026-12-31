@@ -21,6 +21,7 @@ export async function initializeData() {
             loadCoords(),
             loadExtrapolationRules(),
             loadSnelheden(),
+            loadRichtingkennis(),
             loadWerkzaamheden(),
             loadSpoorkaart(),
             loadNlOmtrek()
@@ -172,12 +173,22 @@ async function loadSnelheden() {
     }
 }
 
+async function loadRichtingkennis() {
+    try {
+        const data = await fetchJSON(`${BASE_URL}/richtingkennis.json`);
+        if (data.model) updateState('richtingkennis', data.model);
+    } catch (error) {
+        // Zonder kennis blijft een spot met één station zonder route
+    }
+}
+
 async function loadOvergangen() {
     try {
         const data = await fetchJSON(`${BASE_URL}/overgangen.json`);
         if (Array.isArray(data.verboden)) updateState('bannedTurns', data.verboden);
         if (Array.isArray(data.kopmaken)) updateState('reversalTurns', data.kopmaken);
         if (Array.isArray(data.mijden)) updateState('avoidTrajecten', data.mijden);
+        if (Array.isArray(data.alleenLokaal)) updateState('lokaleTrajecten', data.alleenLokaal);
         if (Array.isArray(data.corridors)) updateState('corridors', data.corridors);
     } catch (error) {
         console.warn("Kon overgangen.json niet laden; alle overgangen worden toegestaan.", error);

@@ -1,0 +1,2514 @@
+{
+ "_comment": "Aantallen waaruit assets/js/richting.js de rijrichting schat bij een spot met een station. Gemaakt door: node chatmining/eenstation.mjs <archief> --schrijf. Zolang 'model' null is staat de schatting uit.",
+ "model": {
+  "gemeten": [
+   {
+    "vanaf": 0.8,
+    "n": 524,
+    "goed": 0.8015267175572519
+   },
+   {
+    "vanaf": 0.9,
+    "n": 759,
+    "goed": 0.8972332015810277
+   }
+  ],
+  "totaal": {
+   "oost": 5854,
+   "west": 6109
+  },
+  "telling": {
+   "station:HGL": {
+    "west": 691,
+    "oost": 442
+   },
+   "pad:HGL|5": {
+    "west": 139,
+    "oost": 96
+   },
+   "uur:5": {
+    "west": 1665,
+    "oost": 1253
+   },
+   "weekend:false": {
+    "west": 4129,
+    "oost": 3890
+   },
+   "lading:containers": {
+    "west": 95,
+    "oost": 86
+   },
+   "lading-uur:containers|5": {
+    "west": 19,
+    "oost": 17
+   },
+   "lading-dag:containers|1": {
+    "west": 17,
+    "oost": 12
+   },
+   "station:APD": {
+    "oost": 206,
+    "west": 216
+   },
+   "pad:APD|4": {
+    "oost": 27,
+    "west": 40
+   },
+   "uur:6": {
+    "oost": 683,
+    "west": 932
+   },
+   "vervoerder:RFO": {
+    "oost": 944,
+    "west": 813
+   },
+   "lading:ketels": {
+    "oost": 175,
+    "west": 148
+   },
+   "lading-uur:ketels|6": {
+    "oost": 31,
+    "west": 28
+   },
+   "lading-dag:ketels|1": {
+    "oost": 28,
+    "west": 27
+   },
+   "pad:APD|7": {
+    "oost": 11,
+    "west": 4
+   },
+   "vervoerder:RXP": {
+    "oost": 184,
+    "west": 142
+   },
+   "station:DVC": {
+    "oost": 221,
+    "west": 286
+   },
+   "pad:DVC|4": {
+    "oost": 13,
+    "west": 6
+   },
+   "llt": {
+    "oost": 367,
+    "west": 305
+   },
+   "station:ASDM": {
+    "oost": 215,
+    "west": 83
+   },
+   "pad:ASDM|1": {
+    "oost": 25,
+    "west": 3
+   },
+   "uur:2": {
+    "oost": 498,
+    "west": 366
+   },
+   "vervoerder:RTBC": {
+    "oost": 139,
+    "west": 143
+   },
+   "lading:keteltrein": {
+    "oost": 354,
+    "west": 358
+   },
+   "lading-uur:keteltrein|2": {
+    "oost": 13,
+    "west": 25
+   },
+   "lading-dag:keteltrein|2": {
+    "oost": 47,
+    "west": 43
+   },
+   "station:STO": {
+    "oost": 301,
+    "west": 248
+   },
+   "pad:STO|2": {
+    "oost": 49,
+    "west": 11
+   },
+   "uur:3": {
+    "oost": 1410,
+    "west": 1280
+   },
+   "station:AMF": {
+    "oost": 755,
+    "west": 367
+   },
+   "pad:AMF|9": {
+    "oost": 141,
+    "west": 40
+   },
+   "vervoerder:RRF": {
+    "oost": 167,
+    "west": 118
+   },
+   "lading-uur:keteltrein|3": {
+    "oost": 79,
+    "west": 69
+   },
+   "station:AMA": {
+    "oost": 26,
+    "west": 21
+   },
+   "pad:AMF|3": {
+    "oost": 164,
+    "west": 46
+   },
+   "station:TWL": {
+    "oost": 311,
+    "west": 363
+   },
+   "pad:TWL|9": {
+    "oost": 28,
+    "west": 44
+   },
+   "vervoerder:LTE": {
+    "oost": 233,
+    "west": 265
+   },
+   "pad:TWL|10": {
+    "oost": 10,
+    "west": 10
+   },
+   "pad:AMF|10": {
+    "west": 32,
+    "oost": 45
+   },
+   "vervoerder:DBC": {
+    "west": 469,
+    "oost": 521
+   },
+   "station:UT": {
+    "oost": 43,
+    "west": 8
+   },
+   "uur:4": {
+    "oost": 1748,
+    "west": 1593
+   },
+   "pad:TWL|6": {
+    "oost": 58
+   },
+   "vervoerder:ELL": {
+    "oost": 24,
+    "west": 34
+   },
+   "pad:TWL|2": {
+    "oost": 27,
+    "west": 93
+   },
+   "lading:containertrein": {
+    "oost": 221,
+    "west": 243
+   },
+   "lading-uur:containertrein|4": {
+    "oost": 58,
+    "west": 45
+   },
+   "lading-dag:containertrein|2": {
+    "oost": 38,
+    "west": 36
+   },
+   "pad:TWL|8": {
+    "west": 94,
+    "oost": 14
+   },
+   "vervoerder:TCS": {
+    "oost": 181,
+    "west": 80
+   },
+   "vervoerder:CDC": {
+    "oost": 121,
+    "west": 128
+   },
+   "belading:badl": {
+    "oost": 279,
+    "west": 278
+   },
+   "lading:shuttle": {
+    "oost": 67,
+    "west": 127
+   },
+   "lading-uur:shuttle|6": {
+    "oost": 11,
+    "west": 17
+   },
+   "lading-dag:shuttle|2": {
+    "oost": 13,
+    "west": 8
+   },
+   "station:AML": {
+    "west": 283,
+    "oost": 226
+   },
+   "pad:AML|2": {
+    "west": 68,
+    "oost": 31
+   },
+   "lading:pcc shuttle": {
+    "west": 198,
+    "oost": 178
+   },
+   "lading-uur:pcc shuttle|2": {
+    "west": 39,
+    "oost": 13
+   },
+   "lading-dag:pcc shuttle|3": {
+    "west": 29,
+    "oost": 19
+   },
+   "station:DV": {
+    "oost": 271,
+    "west": 305
+   },
+   "pad:DV|2": {
+    "oost": 13,
+    "west": 45
+   },
+   "lading:katy shuttle": {
+    "west": 173,
+    "oost": 194
+   },
+   "lading-uur:katy shuttle|3": {
+    "west": 43,
+    "oost": 58
+   },
+   "lading-dag:katy shuttle|3": {
+    "west": 35,
+    "oost": 17
+   },
+   "lading:rzepin shuttle": {
+    "west": 147,
+    "oost": 90
+   },
+   "lading-uur:rzepin shuttle|3": {
+    "west": 40,
+    "oost": 18
+   },
+   "lading-dag:rzepin shuttle|3": {
+    "west": 16,
+    "oost": 29
+   },
+   "pad:APD|2": {
+    "west": 5,
+    "oost": 38
+   },
+   "station:DB": {
+    "oost": 60,
+    "west": 4
+   },
+   "pad:DB|4": {
+    "oost": 10
+   },
+   "lading-uur:containers|4": {
+    "oost": 22,
+    "west": 22
+   },
+   "lading-dag:containers|3": {
+    "oost": 18,
+    "west": 8
+   },
+   "station:RTD": {
+    "west": 9,
+    "oost": 46
+   },
+   "lading-uur:ketels|4": {
+    "oost": 55,
+    "west": 44
+   },
+   "lading-dag:ketels|3": {
+    "oost": 28,
+    "west": 14
+   },
+   "vervoerder:DPB": {
+    "oost": 9,
+    "west": 4
+   },
+   "lading-uur:keteltrein|5": {
+    "oost": 93,
+    "west": 91
+   },
+   "lading-dag:keteltrein|3": {
+    "oost": 63,
+    "west": 37
+   },
+   "pad:AML|8": {
+    "oost": 16,
+    "west": 59
+   },
+   "lading-uur:katy shuttle|6": {
+    "oost": 29,
+    "west": 22
+   },
+   "uur:7": {
+    "west": 250,
+    "oost": 243
+   },
+   "pad:STO|5": {
+    "west": 9,
+    "oost": 11
+   },
+   "vervoerder:LNS": {
+    "west": 267,
+    "oost": 148
+   },
+   "lading-dag:katy shuttle|4": {
+    "west": 25,
+    "oost": 44
+   },
+   "station:ASL": {
+    "west": 21,
+    "oost": 34
+   },
+   "pad:AMF|2": {
+    "oost": 85,
+    "west": 72
+   },
+   "lading:pon": {
+    "oost": 51,
+    "west": 49
+   },
+   "lading-uur:pon|3": {
+    "oost": 27,
+    "west": 25
+   },
+   "lading-dag:pon|4": {
+    "oost": 11,
+    "west": 5
+   },
+   "pad:APD|11": {
+    "oost": 17,
+    "west": 9
+   },
+   "pad:TWL|0": {
+    "oost": 23,
+    "west": 7
+   },
+   "station:ZDR": {
+    "oost": 103,
+    "west": 100
+   },
+   "pad:ZDR|3": {
+    "oost": 20,
+    "west": 1
+   },
+   "lading-uur:katy shuttle|4": {
+    "oost": 52,
+    "west": 35
+   },
+   "pad:TWL|7": {
+    "oost": 37,
+    "west": 6
+   },
+   "lading-uur:pon|4": {
+    "oost": 21,
+    "west": 5
+   },
+   "station:BH": {
+    "west": 300,
+    "oost": 42
+   },
+   "pad:BH|8": {
+    "west": 26,
+    "oost": 2
+   },
+   "lading-uur:ketels|5": {
+    "oost": 34,
+    "west": 36
+   },
+   "lading-dag:ketels|4": {
+    "oost": 28,
+    "west": 18
+   },
+   "pad:DV|7": {
+    "west": 71,
+    "oost": 43
+   },
+   "vervoerder:MTR": {
+    "west": 63,
+    "oost": 68
+   },
+   "lading-dag:containers|4": {
+    "west": 13,
+    "oost": 10
+   },
+   "pad:DV|9": {
+    "oost": 13,
+    "west": 12
+   },
+   "station:HVL": {
+    "west": 43,
+    "oost": 32
+   },
+   "station:HON": {
+    "oost": 56,
+    "west": 110
+   },
+   "pad:HON|7": {
+    "oost": 18,
+    "west": 4
+   },
+   "station:RSN": {
+    "oost": 272,
+    "west": 298
+   },
+   "pad:RSN|8": {
+    "oost": 80,
+    "west": 3
+   },
+   "pad:RSN|0": {
+    "oost": 50,
+    "west": 5
+   },
+   "pad:HGL|0": {
+    "oost": 128,
+    "west": 79
+   },
+   "station:AH": {
+    "oost": 31,
+    "west": 17
+   },
+   "pad:AH|3": {
+    "oost": 15,
+    "west": 3
+   },
+   "vervoerder:FL": {
+    "oost": 7,
+    "west": 17
+   },
+   "lading-dag:keteltrein|4": {
+    "west": 51,
+    "oost": 56
+   },
+   "pad:DV|5": {
+    "oost": 17,
+    "west": 10
+   },
+   "pad:HGL|6": {
+    "west": 41,
+    "oost": 26
+   },
+   "vervoerder:HSL": {
+    "oost": 104,
+    "west": 159
+   },
+   "lading-uur:rzepin shuttle|7": {
+    "oost": 9,
+    "west": 3
+   },
+   "lading-dag:rzepin shuttle|4": {
+    "oost": 13,
+    "west": 17
+   },
+   "station:TB": {
+    "oost": 12,
+    "west": 2
+   },
+   "station:WH": {
+    "oost": 28,
+    "west": 10
+   },
+   "vervoerder:SR": {
+    "west": 45,
+    "oost": 57
+   },
+   "pad:RSN|2": {
+    "oost": 8,
+    "west": 6
+   },
+   "station:GI": {
+    "west": 100,
+    "oost": 25
+   },
+   "pad:GI|4": {
+    "west": 8,
+    "oost": 3
+   },
+   "lading-uur:containertrein|5": {
+    "west": 47,
+    "oost": 38
+   },
+   "lading-dag:containertrein|0": {
+    "west": 38,
+    "oost": 38
+   },
+   "pad:GI|6": {
+    "west": 13
+   },
+   "pad:AML|9": {
+    "oost": 25,
+    "west": 17
+   },
+   "vervoerder:PKP": {
+    "oost": 9,
+    "west": 9
+   },
+   "lading:lovosice shuttle": {
+    "oost": 45,
+    "west": 39
+   },
+   "lading-uur:lovosice shuttle|5": {
+    "oost": 7,
+    "west": 4
+   },
+   "station:BN": {
+    "west": 115,
+    "oost": 130
+   },
+   "pad:BN|9": {
+    "west": 3,
+    "oost": 8
+   },
+   "pad:BN|10": {
+    "oost": 19,
+    "west": 3
+   },
+   "pad:AML|11": {
+    "oost": 17,
+    "west": 1
+   },
+   "lading:volvo": {
+    "oost": 18,
+    "west": 117
+   },
+   "lading-uur:volvo|5": {
+    "oost": 2,
+    "west": 66
+   },
+   "pad:BN|0": {
+    "west": 45,
+    "oost": 9
+   },
+   "pad:HGL|2": {
+    "oost": 11,
+    "west": 14
+   },
+   "pad:GI|5": {
+    "west": 15,
+    "oost": 2
+   },
+   "pad:HGL|1": {
+    "oost": 45,
+    "west": 27
+   },
+   "pad:APD|3": {
+    "west": 34,
+    "oost": 4
+   },
+   "station:ZLW": {
+    "oost": 12,
+    "west": 7
+   },
+   "lading-uur:katy shuttle|2": {
+    "oost": 9,
+    "west": 21
+   },
+   "lading-dag:katy shuttle|1": {
+    "oost": 31,
+    "west": 17
+   },
+   "station:WDN": {
+    "west": 251,
+    "oost": 229
+   },
+   "pad:WDN|8": {
+    "west": 44,
+    "oost": 31
+   },
+   "pad:WDN|9": {
+    "oost": 56,
+    "west": 39
+   },
+   "lading-dag:keteltrein|1": {
+    "oost": 71,
+    "west": 51
+   },
+   "pad:WDN|7": {
+    "oost": 17,
+    "west": 2
+   },
+   "pad:APD|10": {
+    "west": 44,
+    "oost": 2
+   },
+   "pad:DV|1": {
+    "west": 67,
+    "oost": 20
+   },
+   "station:BTH": {
+    "oost": 26,
+    "west": 24
+   },
+   "pad:BTH|5": {
+    "oost": 4,
+    "west": 11
+   },
+   "pad:HGL|7": {
+    "west": 28,
+    "oost": 4
+   },
+   "lading:staaltrein": {
+    "west": 185,
+    "oost": 113
+   },
+   "lading-uur:staaltrein|5": {
+    "west": 23,
+    "oost": 39
+   },
+   "lading-dag:staaltrein|1": {
+    "west": 42,
+    "oost": 3
+   },
+   "station:DVGE": {
+    "oost": 133,
+    "west": 62
+   },
+   "pad:DVGE|6": {
+    "oost": 8,
+    "west": 2
+   },
+   "pad:DVC|7": {
+    "west": 41,
+    "oost": 5
+   },
+   "station:AMRI": {
+    "west": 93,
+    "oost": 85
+   },
+   "pad:AMRI|1": {
+    "west": 36,
+    "oost": 11
+   },
+   "lading-uur:containertrein|6": {
+    "west": 59,
+    "oost": 17
+   },
+   "lading-dag:containertrein|1": {
+    "west": 37,
+    "oost": 30
+   },
+   "pad:WDN|2": {
+    "west": 57,
+    "oost": 22
+   },
+   "pad:WDN|3": {
+    "oost": 11,
+    "west": 59
+   },
+   "pad:DV|8": {
+    "west": 35,
+    "oost": 44
+   },
+   "pad:HGL|11": {
+    "west": 179,
+    "oost": 38
+   },
+   "pad:STO|0": {
+    "west": 62,
+    "oost": 16
+   },
+   "lading-dag:volvo|1": {
+    "west": 20,
+    "oost": 3
+   },
+   "lading-uur:containertrein|2": {
+    "oost": 55,
+    "west": 14
+   },
+   "pad:STO|11": {
+    "oost": 39,
+    "west": 12
+   },
+   "vervoerder:VR": {
+    "oost": 42,
+    "west": 33
+   },
+   "lading-dag:pon|2": {
+    "west": 24,
+    "oost": 17
+   },
+   "pad:TWL|3": {
+    "west": 63,
+    "oost": 64
+   },
+   "lading-uur:shuttle|3": {
+    "west": 34,
+    "oost": 6
+   },
+   "pad:DV|11": {
+    "west": 7,
+    "oost": 10
+   },
+   "pad:AMF|4": {
+    "oost": 51,
+    "west": 27
+   },
+   "pad:BH|6": {
+    "west": 28,
+    "oost": 3
+   },
+   "pad:BH|9": {
+    "west": 17,
+    "oost": 2
+   },
+   "lading-uur:containertrein|3": {
+    "west": 50,
+    "oost": 46
+   },
+   "pad:DVC|3": {
+    "oost": 12,
+    "west": 11
+   },
+   "lading-uur:keteltrein|4": {
+    "oost": 107,
+    "west": 100
+   },
+   "station:NS": {
+    "oost": 10,
+    "west": 4
+   },
+   "pad:GI|8": {
+    "west": 10,
+    "oost": 2
+   },
+   "station:HGLO": {
+    "west": 90,
+    "oost": 37
+   },
+   "pad:HGLO|11": {
+    "west": 15,
+    "oost": 2
+   },
+   "pad:GI|11": {
+    "west": 7,
+    "oost": 3
+   },
+   "pad:AMF|8": {
+    "oost": 82,
+    "west": 78
+   },
+   "pad:RSN|4": {
+    "west": 54,
+    "oost": 6
+   },
+   "pad:HGL|4": {
+    "oost": 53,
+    "west": 57
+   },
+   "lading:praag shuttle": {
+    "west": 20,
+    "oost": 30
+   },
+   "pad:AMF|6": {
+    "west": 16,
+    "oost": 27
+   },
+   "station:AMFGE": {
+    "oost": 13,
+    "west": 4
+   },
+   "lading-uur:staaltrein|2": {
+    "oost": 6,
+    "west": 11
+   },
+   "lading-dag:staaltrein|3": {
+    "oost": 9,
+    "west": 12
+   },
+   "lading:poznan shuttle": {
+    "west": 46,
+    "oost": 23
+   },
+   "lading-uur:poznan shuttle|2": {
+    "west": 6,
+    "oost": 4
+   },
+   "pad:BH|10": {
+    "west": 22,
+    "oost": 3
+   },
+   "lading:nosta shuttle": {
+    "west": 72,
+    "oost": 20
+   },
+   "lading-dag:nosta shuttle|3": {
+    "west": 29,
+    "oost": 6
+   },
+   "pad:APD|1": {
+    "oost": 35,
+    "west": 3
+   },
+   "lading-uur:nosta shuttle|3": {
+    "west": 20,
+    "oost": 3
+   },
+   "station:BLOA": {
+    "oost": 8,
+    "west": 3
+   },
+   "lading:kąty shuttle": {
+    "oost": 31,
+    "west": 26
+   },
+   "pad:HVL|10": {
+    "oost": 13,
+    "west": 1
+   },
+   "lading-uur:nosta shuttle|4": {
+    "west": 19,
+    "oost": 5
+   },
+   "station:APDO": {
+    "oost": 21,
+    "west": 32
+   },
+   "pad:AMRI|10": {
+    "oost": 27
+   },
+   "pad:AMRI|3": {
+    "oost": 12,
+    "west": 3
+   },
+   "lading:trailers": {
+    "oost": 20,
+    "west": 18
+   },
+   "lading-uur:trailers|4": {
+    "oost": 7,
+    "west": 6
+   },
+   "station:SBG": {
+    "west": 290,
+    "oost": 17
+   },
+   "pad:SBG|2": {
+    "west": 43,
+    "oost": 1
+   },
+   "pad:AML|10": {
+    "oost": 50,
+    "west": 11
+   },
+   "pad:SBG|0": {
+    "west": 28,
+    "oost": 1
+   },
+   "lading-uur:katy shuttle|5": {
+    "west": 48,
+    "oost": 43
+   },
+   "pad:RSN|10": {
+    "west": 52,
+    "oost": 6
+   },
+   "pad:AML|1": {
+    "west": 61,
+    "oost": 23
+   },
+   "pad:APD|6": {
+    "west": 10,
+    "oost": 8
+   },
+   "pad:AML|7": {
+    "oost": 9,
+    "west": 29
+   },
+   "station:DEURNINGEN": {
+    "west": 126,
+    "oost": 59
+   },
+   "lading-dag:volvo|3": {
+    "west": 26,
+    "oost": 1
+   },
+   "pad:HGL|8": {
+    "oost": 12,
+    "west": 10
+   },
+   "pad:AMF|0": {
+    "oost": 40,
+    "west": 15
+   },
+   "station:DDZD": {
+    "west": 3,
+    "oost": 10
+   },
+   "pad:TWL|1": {
+    "oost": 14,
+    "west": 1
+   },
+   "lading-dag:containertrein|4": {
+    "oost": 36,
+    "west": 35
+   },
+   "lading-uur:ketels|3": {
+    "oost": 42,
+    "west": 25
+   },
+   "pad:TWL|4": {
+    "west": 15,
+    "oost": 26
+   },
+   "pad:AMF|7": {
+    "oost": 27,
+    "west": 10
+   },
+   "pad:SBG|9": {
+    "west": 24,
+    "oost": 1
+   },
+   "pad:SBG|1": {
+    "west": 35,
+    "oost": 1
+   },
+   "pad:SBG|11": {
+    "west": 11,
+    "oost": 3
+   },
+   "pad:TWL|5": {
+    "west": 14,
+    "oost": 8
+   },
+   "station:ODZ": {
+    "west": 191,
+    "oost": 105
+   },
+   "pad:ODZ|10": {
+    "west": 13,
+    "oost": 4
+   },
+   "pad:HGLO|5": {
+    "west": 6,
+    "oost": 8
+   },
+   "pad:STO|6": {
+    "west": 61,
+    "oost": 15
+   },
+   "station:MP": {
+    "oost": 7,
+    "west": 8
+   },
+   "lading:uc onnen": {
+    "oost": 66,
+    "west": 27
+   },
+   "lading-uur:uc onnen|6": {
+    "oost": 15,
+    "west": 2
+   },
+   "lading-dag:uc onnen|4": {
+    "oost": 11,
+    "west": 5
+   },
+   "pad:DVGE|4": {
+    "oost": 14,
+    "west": 2
+   },
+   "weekend:true": {
+    "oost": 1964,
+    "west": 1980
+   },
+   "station:DR": {
+    "oost": 56,
+    "west": 10
+   },
+   "pad:DR|5": {
+    "oost": 23,
+    "west": 4
+   },
+   "pad:BH|11": {
+    "west": 25,
+    "oost": 2
+   },
+   "lading-dag:ketels|5": {
+    "west": 30,
+    "oost": 28
+   },
+   "station:WP": {
+    "oost": 23,
+    "west": 14
+   },
+   "pad:DVGE|2": {
+    "oost": 22,
+    "west": 5
+   },
+   "lading-dag:containertrein|5": {
+    "oost": 28,
+    "west": 39
+   },
+   "pad:HGL|3": {
+    "west": 46,
+    "oost": 9
+   },
+   "pad:SBG|6": {
+    "west": 38,
+    "oost": 1
+   },
+   "pad:DVC|9": {
+    "oost": 30,
+    "west": 7
+   },
+   "lading-uur:containers|3": {
+    "oost": 18,
+    "west": 23
+   },
+   "lading-dag:containers|5": {
+    "oost": 16,
+    "west": 21
+   },
+   "pad:ODZ|2": {
+    "west": 20,
+    "oost": 17
+   },
+   "lading-uur:staaltrein|3": {
+    "west": 54,
+    "oost": 22
+   },
+   "lading-dag:staaltrein|5": {
+    "west": 68,
+    "oost": 20
+   },
+   "lading-dag:keteltrein|5": {
+    "west": 53,
+    "oost": 42
+   },
+   "pad:DVC|1": {
+    "west": 39,
+    "oost": 4
+   },
+   "pad:HON|4": {
+    "west": 32
+   },
+   "pad:HON|8": {
+    "oost": 7,
+    "west": 4
+   },
+   "pad:WDN|0": {
+    "oost": 20,
+    "west": 3
+   },
+   "pad:ODZ|0": {
+    "west": 18,
+    "oost": 10
+   },
+   "pad:AMF|11": {
+    "west": 14,
+    "oost": 39
+   },
+   "lading-dag:pcc shuttle|6": {
+    "west": 30,
+    "oost": 38
+   },
+   "station:RHEINE": {
+    "west": 48
+   },
+   "lading:eanos": {
+    "oost": 24,
+    "west": 29
+   },
+   "lading-uur:eanos|3": {
+    "oost": 7,
+    "west": 6
+   },
+   "lading-dag:rzepin shuttle|6": {
+    "west": 31,
+    "oost": 31
+   },
+   "pad:DV|4": {
+    "oost": 55,
+    "west": 16
+   },
+   "pad:ZDR|7": {
+    "west": 25,
+    "oost": 1
+   },
+   "lading-dag:ketels|6": {
+    "west": 34,
+    "oost": 21
+   },
+   "pad:ZDR|10": {
+    "oost": 22,
+    "west": 1
+   },
+   "lading-dag:keteltrein|6": {
+    "west": 75,
+    "oost": 39
+   },
+   "pad:ZDR|0": {
+    "west": 26
+   },
+   "pad:DVC|6": {
+    "west": 73,
+    "oost": 23
+   },
+   "station:TBR": {
+    "oost": 12,
+    "west": 4
+   },
+   "lading-dag:katy shuttle|6": {
+    "oost": 13,
+    "west": 33
+   },
+   "station:BNVA": {
+    "west": 110,
+    "oost": 113
+   },
+   "pad:BNVA|2": {
+    "west": 14,
+    "oost": 10
+   },
+   "pad:DEURNINGEN|10": {
+    "west": 30
+   },
+   "lading-uur:pcc shuttle|4": {
+    "west": 55,
+    "oost": 77
+   },
+   "lading-dag:containertrein|6": {
+    "west": 24,
+    "oost": 22
+   },
+   "station:LUTTE": {
+    "west": 230,
+    "oost": 185
+   },
+   "pad:LUTTE|6": {
+    "west": 22,
+    "oost": 19
+   },
+   "lading-uur:pcc shuttle|5": {
+    "oost": 45,
+    "west": 32
+   },
+   "lading-uur:staaltrein|6": {
+    "oost": 11,
+    "west": 47
+   },
+   "lading-dag:staaltrein|6": {
+    "oost": 45,
+    "west": 12
+   },
+   "lading-uur:keteltrein|6": {
+    "oost": 46,
+    "west": 59
+   },
+   "lading-uur:pcc shuttle|6": {
+    "oost": 7,
+    "west": 15
+   },
+   "uur:1": {
+    "oost": 12,
+    "west": 12
+   },
+   "pad:BNVA|11": {
+    "oost": 26
+   },
+   "station:HT": {
+    "oost": 6,
+    "west": 6
+   },
+   "pad:BNVA|8": {
+    "oost": 6,
+    "west": 13
+   },
+   "lading-dag:pon|0": {
+    "oost": 15,
+    "west": 10
+   },
+   "pad:HGLO|4": {
+    "west": 10,
+    "oost": 3
+   },
+   "pad:DVC|0": {
+    "west": 68,
+    "oost": 5
+   },
+   "lading-dag:keteltrein|0": {
+    "oost": 36,
+    "west": 48
+   },
+   "pad:APDO|3": {
+    "west": 10,
+    "oost": 1
+   },
+   "pad:GI|9": {
+    "west": 13,
+    "oost": 2
+   },
+   "belading:ladl": {
+    "west": 115,
+    "oost": 61
+   },
+   "uur:0": {
+    "oost": 7,
+    "west": 11
+   },
+   "lading:gasketels": {
+    "oost": 36,
+    "west": 53
+   },
+   "lading-dag:gasketels|1": {
+    "oost": 10,
+    "west": 5
+   },
+   "pad:SBG|3": {
+    "west": 34,
+    "oost": 3
+   },
+   "lading-uur:uc onnen|3": {
+    "west": 1,
+    "oost": 20
+   },
+   "lading-dag:uc onnen|1": {
+    "west": 3,
+    "oost": 23
+   },
+   "pad:BH|0": {
+    "west": 32,
+    "oost": 3
+   },
+   "pad:DVC|10": {
+    "oost": 15,
+    "west": 4
+   },
+   "pad:BH|5": {
+    "west": 40,
+    "oost": 2
+   },
+   "station:SPA": {
+    "west": 54,
+    "oost": 29
+   },
+   "pad:DV|10": {
+    "west": 14,
+    "oost": 16
+   },
+   "lading-dag:shuttle|1": {
+    "west": 11,
+    "oost": 10
+   },
+   "pad:RSN|7": {
+    "oost": 46
+   },
+   "pad:WDN|5": {
+    "west": 9,
+    "oost": 4
+   },
+   "lading-uur:containertrein|7": {
+    "west": 24,
+    "oost": 4
+   },
+   "lading-dag:praag shuttle|1": {
+    "west": 4,
+    "oost": 6
+   },
+   "lading-uur:shuttle|7": {
+    "oost": 10,
+    "west": 11
+   },
+   "station:RTB": {
+    "oost": 14,
+    "west": 1
+   },
+   "vervoerder:RTB": {
+    "oost": 85,
+    "west": 95
+   },
+   "lading-uur:pcc shuttle|3": {
+    "oost": 30,
+    "west": 53
+   },
+   "lading-dag:pcc shuttle|2": {
+    "oost": 15,
+    "west": 20
+   },
+   "pad:SBG|10": {
+    "west": 17
+   },
+   "pad:AMF|1": {
+    "west": 10,
+    "oost": 22
+   },
+   "lading-uur:poznan shuttle|4": {
+    "west": 11,
+    "oost": 4
+   },
+   "pad:SBG|5": {
+    "west": 14,
+    "oost": 2
+   },
+   "pad:ODZ|7": {
+    "west": 13,
+    "oost": 13
+   },
+   "pad:ODZ|11": {
+    "west": 8,
+    "oost": 7
+   },
+   "pad:DVC|8": {
+    "west": 13,
+    "oost": 36
+   },
+   "pad:BN|4": {
+    "oost": 22
+   },
+   "pad:APD|9": {
+    "west": 41,
+    "oost": 9
+   },
+   "lading-dag:volvo|2": {
+    "west": 25,
+    "oost": 2
+   },
+   "pad:DEURNINGEN|3": {
+    "west": 16,
+    "oost": 1
+   },
+   "vervoerder:ECCO": {
+    "oost": 8,
+    "west": 4
+   },
+   "lading:brwinów shuttle": {
+    "west": 11,
+    "oost": 8
+   },
+   "pad:SBG|4": {
+    "west": 29,
+    "oost": 1
+   },
+   "pad:APDO|9": {
+    "oost": 2,
+    "west": 9
+   },
+   "pad:APD|5": {
+    "oost": 44,
+    "west": 16
+   },
+   "pad:STO|7": {
+    "west": 34,
+    "oost": 11
+   },
+   "station:SCHUTTORF": {
+    "west": 45,
+    "oost": 2
+   },
+   "lading-dag:containertrein|3": {
+    "west": 34,
+    "oost": 29
+   },
+   "pad:STO|4": {
+    "oost": 15,
+    "west": 2
+   },
+   "lading-uur:shuttle|5": {
+    "west": 27,
+    "oost": 15
+   },
+   "lading-dag:shuttle|3": {
+    "west": 28,
+    "oost": 9
+   },
+   "station:RTA": {
+    "oost": 44,
+    "west": 15
+   },
+   "pad:RTA|4": {
+    "oost": 14
+   },
+   "pad:STO|1": {
+    "oost": 36,
+    "west": 21
+   },
+   "lading-uur:rzepin shuttle|4": {
+    "oost": 32,
+    "west": 48
+   },
+   "pad:HGL|10": {
+    "west": 50,
+    "oost": 18
+   },
+   "pad:STO|8": {
+    "west": 17,
+    "oost": 19
+   },
+   "lading-dag:poznan shuttle|4": {
+    "west": 12,
+    "oost": 4
+   },
+   "pad:ODZ|8": {
+    "west": 33,
+    "oost": 6
+   },
+   "pad:STO|10": {
+    "oost": 62,
+    "west": 6
+   },
+   "pad:DVC|5": {
+    "oost": 61,
+    "west": 9
+   },
+   "pad:LUTTE|3": {
+    "oost": 19,
+    "west": 6
+   },
+   "pad:LUTTE|10": {
+    "west": 20,
+    "oost": 15
+   },
+   "station:HVS": {
+    "oost": 46,
+    "west": 30
+   },
+   "pad:HVS|0": {
+    "oost": 16,
+    "west": 1
+   },
+   "pad:HVS|6": {
+    "oost": 11,
+    "west": 6
+   },
+   "pad:BN|11": {
+    "oost": 35
+   },
+   "lading-uur:kąty shuttle|5": {
+    "oost": 10,
+    "west": 5
+   },
+   "lading-dag:kąty shuttle|5": {
+    "oost": 10,
+    "west": 3
+   },
+   "pad:DVGE|5": {
+    "west": 4,
+    "oost": 17
+   },
+   "lading-uur:rzepin shuttle|5": {
+    "west": 34,
+    "oost": 23
+   },
+   "lading-dag:rzepin shuttle|5": {
+    "west": 40,
+    "oost": 5
+   },
+   "lading-dag:pcc shuttle|5": {
+    "west": 44,
+    "oost": 42
+   },
+   "station:TUG": {
+    "oost": 48,
+    "west": 42
+   },
+   "pad:AML|3": {
+    "oost": 24,
+    "west": 23
+   },
+   "pad:AMRI|7": {
+    "west": 32,
+    "oost": 5
+   },
+   "lading-uur:nosta shuttle|5": {
+    "west": 30,
+    "oost": 5
+   },
+   "lading-dag:nosta shuttle|5": {
+    "west": 43,
+    "oost": 4
+   },
+   "pad:AMRI|8": {
+    "west": 8,
+    "oost": 4
+   },
+   "lading-uur:lovosice shuttle|3": {
+    "west": 18,
+    "oost": 18
+   },
+   "lading-dag:lovosice shuttle|6": {
+    "west": 23,
+    "oost": 32
+   },
+   "station:KFH": {
+    "oost": 11
+   },
+   "pad:ZDR|1": {
+    "west": 22,
+    "oost": 2
+   },
+   "lading-uur:shuttle|4": {
+    "west": 32,
+    "oost": 19
+   },
+   "lading-dag:shuttle|6": {
+    "west": 16,
+    "oost": 16
+   },
+   "pad:BN|3": {
+    "oost": 17,
+    "west": 2
+   },
+   "lading-uur:staaltrein|4": {
+    "west": 37,
+    "oost": 35
+   },
+   "pad:DV|6": {
+    "oost": 20,
+    "west": 6
+   },
+   "pad:AMF|5": {
+    "oost": 32,
+    "west": 7
+   },
+   "lading-dag:staaltrein|0": {
+    "oost": 23,
+    "west": 13
+   },
+   "lading-dag:pcc shuttle|0": {
+    "oost": 19,
+    "west": 25
+   },
+   "station:BRNA": {
+    "oost": 8,
+    "west": 5
+   },
+   "lading-dag:containers|0": {
+    "oost": 10,
+    "west": 7
+   },
+   "lading-dag:katy shuttle|0": {
+    "west": 35,
+    "oost": 21
+   },
+   "lading-uur:containers|2": {
+    "west": 9,
+    "oost": 8
+   },
+   "pad:SPA|11": {
+    "oost": 5,
+    "west": 9
+   },
+   "pad:LUTTE|0": {
+    "west": 18,
+    "oost": 13
+   },
+   "pad:RSN|11": {
+    "west": 8,
+    "oost": 26
+   },
+   "pad:DVC|2": {
+    "west": 9,
+    "oost": 9
+   },
+   "pad:LUTTE|2": {
+    "oost": 38,
+    "west": 28
+   },
+   "pad:DVGE|7": {
+    "oost": 5,
+    "west": 10
+   },
+   "pad:RSN|9": {
+    "west": 60,
+    "oost": 17
+   },
+   "lading-uur:pon|2": {
+    "west": 13,
+    "oost": 1
+   },
+   "pad:ODZ|3": {
+    "west": 14,
+    "oost": 8
+   },
+   "pad:BH|4": {
+    "west": 27,
+    "oost": 5
+   },
+   "pad:BH|2": {
+    "west": 20,
+    "oost": 4
+   },
+   "lading-uur:volvo|6": {
+    "west": 44,
+    "oost": 2
+   },
+   "pad:WDN|10": {
+    "oost": 15,
+    "west": 15
+   },
+   "pad:BNVA|7": {
+    "west": 26,
+    "oost": 3
+   },
+   "vervoerder:CT": {
+    "west": 11,
+    "oost": 11
+   },
+   "pad:RTA|10": {
+    "oost": 19
+   },
+   "lading-dag:pcc shuttle|4": {
+    "oost": 18,
+    "west": 29
+   },
+   "lading-uur:uc onnen|4": {
+    "west": 12,
+    "oost": 10
+   },
+   "lading:auto": {
+    "oost": 7,
+    "west": 6
+   },
+   "pad:BN|1": {
+    "west": 12,
+    "oost": 4
+   },
+   "pad:TWL|11": {
+    "west": 16,
+    "oost": 2
+   },
+   "lading-dag:shuttle|4": {
+    "west": 22,
+    "oost": 6
+   },
+   "station:GD": {
+    "oost": 31,
+    "west": 8
+   },
+   "pad:ODZ|6": {
+    "oost": 16,
+    "west": 13
+   },
+   "pad:ASDM|10": {
+    "west": 20,
+    "oost": 5
+   },
+   "station:ASD": {
+    "west": 5,
+    "oost": 28
+   },
+   "station:HVSM": {
+    "west": 8,
+    "oost": 2
+   },
+   "station:NWK": {
+    "west": 10,
+    "oost": 8
+   },
+   "station:BMN": {
+    "oost": 10,
+    "west": 2
+   },
+   "lading-dag:katy shuttle|5": {
+    "oost": 55,
+    "west": 14
+   },
+   "pad:DVGE|8": {
+    "oost": 14,
+    "west": 6
+   },
+   "pad:STO|3": {
+    "oost": 16,
+    "west": 8
+   },
+   "lading:staal": {
+    "oost": 14,
+    "west": 42
+   },
+   "lading-uur:staal|3": {
+    "oost": 6,
+    "west": 10
+   },
+   "lading-dag:staal|6": {
+    "oost": 9,
+    "west": 1
+   },
+   "pad:BH|3": {
+    "west": 23,
+    "oost": 6
+   },
+   "pad:DV|3": {
+    "west": 17,
+    "oost": 10
+   },
+   "pad:WP|9": {
+    "west": 2,
+    "oost": 8
+   },
+   "pad:TUG|6": {
+    "oost": 12,
+    "west": 1
+   },
+   "vervoerder:SBB": {
+    "oost": 5,
+    "west": 10
+   },
+   "station:WD": {
+    "west": 15,
+    "oost": 33
+   },
+   "lading:brwinow shuttle": {
+    "west": 19,
+    "oost": 25
+   },
+   "lading-uur:brwinow shuttle|5": {
+    "west": 3,
+    "oost": 8
+   },
+   "pad:DVGE|10": {
+    "west": 6,
+    "oost": 5
+   },
+   "pad:ASDM|2": {
+    "oost": 108,
+    "west": 1
+   },
+   "lading-dag:shuttle|0": {
+    "west": 24,
+    "oost": 6
+   },
+   "lading-dag:kąty shuttle|0": {
+    "west": 4,
+    "oost": 7
+   },
+   "pad:SPA|10": {
+    "oost": 5,
+    "west": 6
+   },
+   "station:ZL": {
+    "oost": 15,
+    "west": 3
+   },
+   "station:BRN": {
+    "oost": 77,
+    "west": 37
+   },
+   "pad:BRN|1": {
+    "oost": 20
+   },
+   "lading-dag:rzepin shuttle|1": {
+    "west": 31,
+    "oost": 7
+   },
+   "lading-uur:uc onnen|5": {
+    "oost": 8,
+    "west": 12
+   },
+   "pad:DR|6": {
+    "oost": 16,
+    "west": 3
+   },
+   "lading:uc buna werke": {
+    "oost": 34,
+    "west": 13
+   },
+   "lading-uur:uc buna werke|6": {
+    "oost": 22,
+    "west": 2
+   },
+   "lading-dag:uc buna werke|1": {
+    "oost": 14,
+    "west": 2
+   },
+   "pad:BNVA|9": {
+    "west": 8,
+    "oost": 2
+   },
+   "station:AHZ": {
+    "west": 11,
+    "oost": 15
+   },
+   "lading:ketel": {
+    "west": 13,
+    "oost": 12
+   },
+   "lading-uur:ketel|4": {
+    "west": 5,
+    "oost": 5
+   },
+   "lading-dag:ketels|2": {
+    "west": 13,
+    "oost": 25
+   },
+   "pad:HGLO|3": {
+    "west": 19
+   },
+   "lading-dag:pon|3": {
+    "oost": 5,
+    "west": 5
+   },
+   "pad:HGLO|10": {
+    "west": 17,
+    "oost": 1
+   },
+   "pad:AMA|9": {
+    "west": 5,
+    "oost": 5
+   },
+   "lading-dag:staaltrein|4": {
+    "west": 29,
+    "oost": 5
+   },
+   "pad:HGL|9": {
+    "west": 21,
+    "oost": 2
+   },
+   "lading-uur:keteltrein|7": {
+    "west": 12,
+    "oost": 16
+   },
+   "pad:AML|0": {
+    "oost": 13,
+    "west": 4
+   },
+   "pad:ASDM|4": {
+    "west": 26,
+    "oost": 5
+   },
+   "lading-dag:poznan shuttle|5": {
+    "oost": 8,
+    "west": 11
+   },
+   "pad:HON|11": {
+    "west": 15,
+    "oost": 10
+   },
+   "pad:APD|8": {
+    "oost": 9,
+    "west": 3
+   },
+   "lading-dag:containers|6": {
+    "west": 17,
+    "oost": 9
+   },
+   "station:BSMZ": {
+    "west": 3,
+    "oost": 8
+   },
+   "pad:TUG|9": {
+    "west": 16,
+    "oost": 3
+   },
+   "pad:DEURNINGEN|0": {
+    "oost": 7,
+    "west": 5
+   },
+   "pad:DEURNINGEN|7": {
+    "oost": 10,
+    "west": 2
+   },
+   "pad:BRN|8": {
+    "oost": 10,
+    "west": 1
+   },
+   "lading-dag:ketels|0": {
+    "oost": 17,
+    "west": 12
+   },
+   "pad:DEURNINGEN|2": {
+    "oost": 5,
+    "west": 21
+   },
+   "pad:BRN|7": {
+    "oost": 16
+   },
+   "lading:graantrein": {
+    "west": 33,
+    "oost": 43
+   },
+   "lading-uur:graantrein|5": {
+    "west": 8,
+    "oost": 7
+   },
+   "pad:ASDM|9": {
+    "west": 7,
+    "oost": 4
+   },
+   "pad:DEURNINGEN|9": {
+    "west": 16
+   },
+   "pad:STO|9": {
+    "oost": 12,
+    "west": 5
+   },
+   "lading-uur:rzepin shuttle|6": {
+    "oost": 4,
+    "west": 10
+   },
+   "lading-dag:pcc shuttle|1": {
+    "west": 21,
+    "oost": 27
+   },
+   "pad:RSN|3": {
+    "west": 79
+   },
+   "pad:RSN|1": {
+    "oost": 18,
+    "west": 2
+   },
+   "station:DLD": {
+    "west": 2,
+    "oost": 20
+   },
+   "lading:graanwagens": {
+    "west": 33,
+    "oost": 26
+   },
+   "lading-uur:graanwagens|4": {
+    "west": 5,
+    "oost": 13
+   },
+   "pad:DEURNINGEN|1": {
+    "oost": 21,
+    "west": 2
+   },
+   "pad:RSN|5": {
+    "west": 24,
+    "oost": 6
+   },
+   "lading-uur:poznan shuttle|5": {
+    "west": 9,
+    "oost": 3
+   },
+   "lading-uur:staal|5": {
+    "west": 12,
+    "oost": 3
+   },
+   "lading-dag:staal|1": {
+    "west": 12
+   },
+   "lading-dag:staaltrein|2": {
+    "west": 9,
+    "oost": 8
+   },
+   "lading-uur:praag shuttle|5": {
+    "oost": 7,
+    "west": 4
+   },
+   "pad:WDN|1": {
+    "oost": 33,
+    "west": 1
+   },
+   "lading-uur:graantrein|6": {
+    "oost": 7,
+    "west": 3
+   },
+   "lading-dag:graantrein|2": {
+    "oost": 7,
+    "west": 3
+   },
+   "lading-dag:rzepin shuttle|2": {
+    "west": 11,
+    "oost": 4
+   },
+   "lading-uur:containers|6": {
+    "oost": 16,
+    "west": 19
+   },
+   "lading-dag:containers|2": {
+    "oost": 11,
+    "west": 12
+   },
+   "lading-uur:praag shuttle|3": {
+    "west": 6,
+    "oost": 8
+   },
+   "pad:ASDM|7": {
+    "oost": 22
+   },
+   "pad:BN|6": {
+    "west": 31,
+    "oost": 1
+   },
+   "station:BKL": {
+    "oost": 7,
+    "west": 3
+   },
+   "pad:DVGE|0": {
+    "oost": 7,
+    "west": 6
+   },
+   "lading-uur:gasketels|5": {
+    "west": 6,
+    "oost": 7
+   },
+   "lading-dag:gasketels|4": {
+    "west": 11,
+    "oost": 4
+   },
+   "lading-dag:volvo|4": {
+    "west": 26,
+    "oost": 7
+   },
+   "pad:BRN|2": {
+    "oost": 21,
+    "west": 3
+   },
+   "pad:BRN|4": {
+    "west": 10,
+    "oost": 1
+   },
+   "lading-uur:gasketels|3": {
+    "west": 20,
+    "oost": 6
+   },
+   "lading-dag:gasketels|5": {
+    "west": 10,
+    "oost": 6
+   },
+   "pad:BNVA|6": {
+    "oost": 11,
+    "west": 5
+   },
+   "pad:LUTTE|11": {
+    "oost": 4,
+    "west": 17
+   },
+   "lading-dag:shuttle|5": {
+    "oost": 7,
+    "west": 18
+   },
+   "pad:LUTTE|7": {
+    "west": 25,
+    "oost": 16
+   },
+   "lading-dag:staal|5": {
+    "west": 17,
+    "oost": 2
+   },
+   "pad:LUTTE|1": {
+    "oost": 21,
+    "west": 15
+   },
+   "pad:RTD|5": {
+    "oost": 12
+   },
+   "pad:LUTTE|5": {
+    "west": 20,
+    "oost": 10
+   },
+   "lading-uur:staal|6": {
+    "west": 14
+   },
+   "pad:BNVA|1": {
+    "west": 27,
+    "oost": 2
+   },
+   "pad:ASDM|11": {
+    "west": 8,
+    "oost": 9
+   },
+   "lading-dag:trailers|6": {
+    "west": 6,
+    "oost": 5
+   },
+   "pad:GD|0": {
+    "oost": 15,
+    "west": 3
+   },
+   "pad:ASL|4": {
+    "oost": 10,
+    "west": 5
+   },
+   "lading-uur:lovosice shuttle|4": {
+    "oost": 7,
+    "west": 9
+   },
+   "pad:BH|7": {
+    "west": 29,
+    "oost": 4
+   },
+   "station:ZP": {
+    "oost": 16,
+    "west": 28
+   },
+   "pad:BRN|10": {
+    "west": 16
+   },
+   "pad:AML|4": {
+    "oost": 8,
+    "west": 7
+   },
+   "lading-uur:uc onnen|7": {
+    "oost": 13
+   },
+   "station:BVGE": {
+    "oost": 11
+   },
+   "pad:WD|2": {
+    "oost": 13,
+    "west": 3
+   },
+   "lading-uur:brwinow shuttle|4": {
+    "west": 7,
+    "oost": 4
+   },
+   "lading-dag:katy shuttle|2": {
+    "west": 14,
+    "oost": 13
+   },
+   "pad:BNVA|5": {
+    "oost": 35,
+    "west": 3
+   },
+   "lading-dag:gasketels|3": {
+    "oost": 8,
+    "west": 11
+   },
+   "lading-uur:shuttle|2": {
+    "west": 6,
+    "oost": 6
+   },
+   "lading-uur:kąty shuttle|4": {
+    "oost": 11,
+    "west": 12
+   },
+   "pad:WD|3": {
+    "oost": 8,
+    "west": 2
+   },
+   "pad:HON|9": {
+    "west": 7,
+    "oost": 3
+   },
+   "pad:DVC|11": {
+    "west": 6,
+    "oost": 8
+   },
+   "lading:militaire": {
+    "oost": 7,
+    "west": 3
+   },
+   "lading-dag:gasketels|0": {
+    "west": 8,
+    "oost": 3
+   },
+   "lading-uur:gasketels|4": {
+    "west": 18,
+    "oost": 10
+   },
+   "pad:RSN|6": {
+    "oost": 9,
+    "west": 5
+   },
+   "pad:ODZ|9": {
+    "west": 31,
+    "oost": 4
+   },
+   "pad:ZDR|11": {
+    "oost": 21,
+    "west": 3
+   },
+   "lading-uur:poznan shuttle|3": {
+    "west": 14,
+    "oost": 3
+   },
+   "pad:DV|0": {
+    "oost": 10,
+    "west": 5
+   },
+   "lading-uur:gasketels|6": {
+    "west": 5,
+    "oost": 8
+   },
+   "lading-dag:uc buna werke|3": {
+    "oost": 9,
+    "west": 1
+   },
+   "pad:WDN|4": {
+    "west": 12,
+    "oost": 2
+   },
+   "lading-uur:staaltrein|7": {
+    "west": 12
+   },
+   "lading-uur:pcc shuttle|7": {
+    "west": 4,
+    "oost": 6
+   },
+   "lading-uur:rzepin shuttle|2": {
+    "west": 12,
+    "oost": 3
+   },
+   "pad:ODZ|1": {
+    "oost": 10,
+    "west": 16
+   },
+   "pad:LUTTE|4": {
+    "west": 12,
+    "oost": 10
+   },
+   "pad:ASDM|8": {
+    "oost": 19
+   },
+   "station:NKK": {
+    "oost": 7,
+    "west": 6
+   },
+   "lading:trailertrein": {
+    "west": 12,
+    "oost": 4
+   },
+   "lading:graan": {
+    "west": 6,
+    "oost": 4
+   },
+   "lading-uur:graantrein|4": {
+    "west": 5,
+    "oost": 17
+   },
+   "lading-dag:graantrein|1": {
+    "west": 8,
+    "oost": 3
+   },
+   "pad:DLD|7": {
+    "oost": 10
+   },
+   "pad:DVGE|1": {
+    "west": 8,
+    "oost": 3
+   },
+   "lading-dag:uc buna werke|4": {
+    "oost": 9,
+    "west": 5
+   },
+   "station:AHP": {
+    "oost": 8,
+    "west": 4
+   },
+   "pad:DEURNINGEN|6": {
+    "oost": 12,
+    "west": 3
+   },
+   "lading-uur:graanwagens|5": {
+    "oost": 5,
+    "west": 6
+   },
+   "pad:DVGE|3": {
+    "oost": 15,
+    "west": 2
+   },
+   "station:NDB": {
+    "west": 10,
+    "oost": 16
+   },
+   "pad:AMA|3": {
+    "oost": 7,
+    "west": 3
+   },
+   "pad:WDN|11": {
+    "oost": 12,
+    "west": 9
+   },
+   "pad:LUTTE|8": {
+    "oost": 3,
+    "west": 21
+   },
+   "pad:LUTTE|9": {
+    "west": 26,
+    "oost": 17
+   },
+   "lading-dag:volvo|5": {
+    "west": 19,
+    "oost": 2
+   },
+   "pad:DEURNINGEN|11": {
+    "oost": 1,
+    "west": 11
+   },
+   "pad:HON|10": {
+    "west": 24,
+    "oost": 8
+   },
+   "station:ASB": {
+    "oost": 9,
+    "west": 5
+   },
+   "pad:HON|0": {
+    "west": 6,
+    "oost": 4
+   },
+   "lading-dag:poznan shuttle|0": {
+    "oost": 4,
+    "west": 9
+   },
+   "pad:BH|1": {
+    "oost": 6,
+    "west": 11
+   },
+   "pad:ASDM|5": {
+    "west": 11,
+    "oost": 2
+   },
+   "pad:HVL|9": {
+    "oost": 2,
+    "west": 13
+   },
+   "pad:ZDR|2": {
+    "oost": 5,
+    "west": 5
+   },
+   "pad:SBG|7": {
+    "west": 9,
+    "oost": 2
+   },
+   "lading-uur:graantrein|3": {
+    "oost": 9,
+    "west": 11
+   },
+   "pad:ZP|8": {
+    "oost": 7,
+    "west": 7
+   },
+   "lading-dag:gasketels|2": {
+    "west": 7,
+    "oost": 4
+   },
+   "pad:ODZ|5": {
+    "west": 9,
+    "oost": 6
+   },
+   "lading-dag:graantrein|5": {
+    "oost": 18,
+    "west": 3
+   },
+   "pad:BTH|6": {
+    "oost": 6,
+    "west": 5
+   },
+   "pad:HVL|8": {
+    "west": 9,
+    "oost": 1
+   },
+   "pad:DVGE|9": {
+    "oost": 10,
+    "west": 6
+   },
+   "lading-dag:graantrein|6": {
+    "oost": 4,
+    "west": 13
+   },
+   "lading-dag:eanos|2": {
+    "west": 6,
+    "oost": 5
+   },
+   "pad:BNVA|0": {
+    "west": 4,
+    "oost": 7
+   },
+   "pad:DVGE|11": {
+    "west": 5,
+    "oost": 13
+   },
+   "lading-uur:eanos|4": {
+    "west": 6,
+    "oost": 4
+   },
+   "lading-dag:eanos|3": {
+    "west": 9,
+    "oost": 3
+   },
+   "pad:GI|0": {
+    "west": 10,
+    "oost": 2
+   },
+   "pad:BN|2": {
+    "west": 6,
+    "oost": 8
+   },
+   "pad:TUG|3": {
+    "west": 8,
+    "oost": 7
+   },
+   "pad:ZDR|6": {
+    "west": 11,
+    "oost": 3
+   },
+   "pad:ZDR|4": {
+    "oost": 18,
+    "west": 1
+   },
+   "lading-uur:eanos|5": {
+    "west": 8,
+    "oost": 3
+   },
+   "lading-dag:graanwagens|3": {
+    "west": 6,
+    "oost": 5
+   },
+   "lading-uur:graanwagens|6": {
+    "oost": 2,
+    "west": 8
+   },
+   "lading-dag:uc onnen|5": {
+    "oost": 30,
+    "west": 19
+   },
+   "lading-uur:brwinow shuttle|6": {
+    "oost": 7,
+    "west": 3
+   },
+   "pad:ASDM|3": {
+    "oost": 8,
+    "west": 6
+   },
+   "station:DT": {
+    "oost": 13,
+    "west": 1
+   },
+   "station:UTLN": {
+    "oost": 10,
+    "west": 3
+   },
+   "lading:gasketelwagens": {
+    "west": 8,
+    "oost": 8
+   },
+   "lading-uur:ketels|7": {
+    "oost": 9,
+    "west": 9
+   },
+   "station:UTO": {
+    "oost": 11,
+    "west": 1
+   },
+   "station:BR": {
+    "oost": 11,
+    "west": 20
+   },
+   "pad:AMRI|11": {
+    "oost": 10
+   },
+   "lading-dag:brwinow shuttle|5": {
+    "oost": 6,
+    "west": 6
+   },
+   "lading-uur:eanos|6": {
+    "oost": 4,
+    "west": 8
+   },
+   "station:GV": {
+    "oost": 15
+   },
+   "lading-dag:graantrein|4": {
+    "west": 3,
+    "oost": 8
+   },
+   "pad:AMRI|2": {
+    "west": 5,
+    "oost": 5
+   },
+   "station:AHPR": {
+    "west": 2,
+    "oost": 9
+   },
+   "station:EM": {
+    "oost": 7,
+    "west": 20
+   }
+  }
+ }
+}

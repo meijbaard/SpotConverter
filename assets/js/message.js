@@ -77,6 +77,14 @@ export function foutUitleg(reden, parsed = null) {
     }
 }
 
+/** Uitleg over de tijdmarge door oponthoud aan de grens, of '' zonder marge. */
+export function grensmargeTekst(marge, naam) {
+    if (!marge) return '';
+    return marge.gespot
+        ? `Deze trein kan in ${naam} blijven staan. De tijden gelden als hij meteen doorrijdt; ongeveer de helft komt minstens ${marge.helft} minuten later, een kwart minstens ${marge.kwart} minuten.`
+        : `Het oponthoud in ${naam} wisselt sterk. Ongeveer een kwart van de treinen komt daarna minstens ${marge.vroeger} minuten eerder dan berekend, een kwart minstens ${marge.later} minuten later.`;
+}
+
 /**
  * Bouwt het spotbericht. `includeEta` voegt een tweede regel toe met de
  * verwachte doorkomst op het doelstation (of het eindpunt van de reis).
@@ -115,7 +123,11 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
         const target = journey[doelIndex];
 
         if (target && target.code !== journey[0].code) {
-            let etaLine = `Verwacht ${berichtCode(target.code)} ±${target.time}`;
+            // Gespot op de grens: de tijd is de vroegste, want de trein kan er staan
+            const grens = analysis.grensmarge?.gespot ? analysis.grensmarge.code : null;
+            let etaLine = grens
+                ? `Verwacht ${berichtCode(target.code)} vanaf ${target.time}, later bij oponthoud ${berichtCode(grens)}`
+                : `Verwacht ${berichtCode(target.code)} ±${target.time}`;
             // Alleen oponthoud vóór of op het doelstation telt voor deze tijd
             const onderweg = journey.slice(1, doelIndex + 1);
             for (const s of onderweg) {
@@ -125,6 +137,7 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
                 }
                 if (s.kopmaken) etaLine += `, kop maken ${berichtCode(s.code)}`;
             }
+            if (analysis.richtingSchatting) etaLine += ', richting geschat';
             etaLine += tijdVolgensPad(target)
                 ? ` (volgens goederenpad, via ${SITE})`
                 : ` (berekend via ${SITE})`;

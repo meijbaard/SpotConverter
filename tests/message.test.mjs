@@ -37,14 +37,14 @@ test('groepsbericht: wachttijd Amersfoort, sitevermelding, geen padclaim op Asd'
     assert.equal(asd.code, 'ASD');
     assert.equal(tijdVolgensPad(asd), false);
     const regel = buildGroupMessage(a).split('\n')[1];
-    assert.equal(regel, `Verwacht Asd ±${asd.time}, na ±7 min wachttijd Amf (berekend via ${SITE})`);
+    assert.equal(regel, `Verwacht Asd vanaf ${asd.time}, later bij oponthoud Bh, na ±7 min wachttijd Amf (berekend via ${SITE})`);
 });
 
 test('groepsbericht: oponthoud ná het doelstation wordt niet genoemd', () => {
     const a = analyse('13:07 Bh ri Asd RFO 193 150 met keteltrein');
     const hvs = a.journey.find(s => s.code === 'HVS');
     const regelHvs = buildGroupMessage(a, { targetCode: 'HVS' }).split('\n')[1];
-    assert.match(regelHvs, new RegExp(`^Verwacht Hvs ±${hvs.time}, na ±7 min wachttijd Amf`));
+    assert.match(regelHvs, new RegExp(`^Verwacht Hvs vanaf ${hvs.time}, later bij oponthoud Bh, na ±7 min wachttijd Amf`));
 
     const regelDv = buildGroupMessage(a, { targetCode: 'DV' }).split('\n')[1];
     assert.doesNotMatch(regelDv, /wachttijd/, 'Amersfoort ligt na Deventer');
@@ -86,7 +86,7 @@ test('groepsbericht: doorgetrokken eindpunt komt niet in het bericht', () => {
     assert.ok(a.doorgetrokkenNaar, 'route is doorgetrokken');
     assert.notEqual(a.journey.at(-1).code, 'DV');
     const regel = buildGroupMessage(a).split('\n')[1];
-    assert.match(regel, /^Verwacht Dv ±\d{2}:\d{2}/);
+    assert.match(regel, /^Verwacht Dv vanaf \d{2}:\d{2}/);
 });
 
 test('groepsbericht: zonder ETA alleen de kopregel', () => {

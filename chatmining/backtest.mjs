@@ -10,7 +10,10 @@
 //      dezelfde dag elders opnieuw gemeld — hoe ver zat de voorspelling
 //      vanuit de eerste melding ernaast;
 //   d. een placebocontrole: dezelfde koppelregel tegen een andere dag;
-//   e. padminuten per station en richting op de Bentheimroute en Gooilijn.
+//   e. padminuten per station en richting op de Bentheimroute en Gooilijn;
+//   f. grenspassage: hoe lang treinen uit Duitsland in Bad Bentheim blijven
+//      staan, en welke rekenregel dat het best voorspelt;
+//   g. route per lading: via Zutphen/Arnhem of via Amersfoort.
 //
 // Privacy: de afzender wordt bij het inlezen weggegooid en de berichttekst
 // wordt na het parsen niet bewaard. De uitvoer bestaat alleen uit aggregaten.
@@ -25,7 +28,7 @@ import { resolve } from 'node:path';
 import { laadTestData } from '../tests/helpers/data.mjs';
 import { getState } from '../assets/js/state.js';
 import { parseMessage } from '../assets/js/parser.js';
-import { analyzeTrajectory } from '../assets/js/routing.js';
+import { analyzeTrajectory, bevatTerm } from '../assets/js/routing.js';
 
 // --- Instellingen ------------------------------------------------------------
 
@@ -214,7 +217,7 @@ export function maakIndeling() {
 }
 
 /** 'oost' of 'west' tussen twee stations; op de as volgens de trajectvolgorde, anders op lengtegraad. */
-function richtingTussen(van, naar, indeling) {
+export function richtingTussen(van, naar, indeling) {
     const { positie, lon } = indeling;
     if (positie.has(van) && positie.has(naar) && positie.get(van) !== positie.get(naar)) {
         return positie.get(naar) > positie.get(van) ? 'oost' : 'west';
@@ -291,6 +294,72 @@ export function plaatsSpottijd(tijdMin, verzendMin) {
     return { plausibel: false, dagDelta: 0 };
 }
 
+// Deventer uit gaat een trein naar de Randstad of het zuiden via de IJssellijn
+// of over de Veluwe; een genoemde plaats op een van beide verraadt de route
+const IJSSEL = new Set(['ZP', 'BMN', 'DR', 'RH', 'VP', 'AHP', 'AH', 'AHPR', 'AHZ']);
+const VELUWE = new Set(['TWL', 'TUG', 'APDO', 'APDA', 'APD', 'ASL', 'STO', 'BNVA', 'BNV', 'HVL', 'AMA', 'KOPPELPOORT',
+    'AMF', 'AMFGE', 'AMFGA', 'EEMPOLDER', 'BRNA', 'BRN', 'HVS', 'HVSM', 'CRAO', 'CRAW', 'BSMZ', 'NDB', 'KV', 'WP']);
+
+/** 'ijssel', 'veluwe' of null (niets genoemd, of allebei). */
+export function routeVan(codes) {
+    const ijssel = codes.some(c => IJSSEL.has(c)), veluwe = codes.some(c => VELUWE.has(c));
+    return ijssel === veluwe ? null : (ijssel ? 'ijssel' : 'veluwe');
+}
+
+/** Labels van de extrapolatieregels waarvan een naam in het bericht staat. */
+function ladingenVan(tekst) {
+    const klein = tekst.toLowerCase();
+    return (getState().extrapolationRules?.west || [])
+        .filter(regel => regel.anyOf?.some(term => bevatTerm(klein, term))).map(regel => regel.label);
+}
+
+/**
+ * Hoe vaak elke lading via Zutphen/Arnhem en via Amersfoort gemeld is. Dagen
+ * tellen zwaarder dan meldingen: op de Veluwe staan meer spotters, dus één
+ * trein geeft daar meer berichten.
+ */
+export function meetRoutes(waarnemingen) {
+    const per = {};
+    for (const w of waarnemingen) {
+        if (!w.route || w.meerdereTreinen) continue;
+        for (const lading of w.ladingen || []) {
+            const k = per[lading] ||= { ijssel: { n: 0, dagen: new Set() }, veluwe: { n: 0, dagen: new Set() } };
+            k[w.route].n++;
+            k[w.route].dagen.add(w.datum);
+        }
+    }
+    return Object.fromEntries(Object.entries(per).map(([lading, k]) => {
+        const maanden = {};
+        for (const route of ['ijssel', 'veluwe']) {
+            for (const dag of k[route].dagen) (maanden[dag.slice(0, 7)] ||= { ijssel: 0, veluwe: 0 })[route]++;
+        }
+        return [lading, {
+            ijssel: { n: k.ijssel.n, dagen: k.ijssel.dagen.size }, veluwe: { n: k.veluwe.n, dagen: k.veluwe.dagen.size },
+            maanden: Object.fromEntries(Object.entries(maanden).sort())
+        }];
+    }));
+}
+
+/**
+ * Treinen uit Duitsland of Twente: waar is dezelfde loc later die dag gezien,
+ * per gemeld doel? Toetst of 'ri Dvge' via Zutphen/Arnhem betekent.
+ */
+export function meetDoelen(ketens, indeling) {
+    const tel = {};
+    for (const { eerste, latere } of ketens) {
+        const alle = [eerste, ...latere];
+        alle.forEach((w, i) => {
+            if (!['DVGE', 'DV', 'AMF'].includes(w.doel) || w.doel === w.station) return;
+            if (!['Duitsland', 'Twente'].includes(indeling.groep.get(w.station))) return;
+            const later = alle.slice(i + 1).find(x => routeVan([x.station]));
+            if (!later || later.tijdMin - w.tijdMin > MAX_KETEN_MIN) return;
+            const soort = w.doel + (w.ladingen?.some(l => /pcc/i.test(l)) ? ' (PCC)' : '');
+            (tel[soort] ||= { ijssel: 0, veluwe: 0 })[routeVan([later.station])]++;
+        });
+    }
+    return tel;
+}
+
 /**
  * Haalt één bericht door parseMessage en analyzeTrajectory en houdt alleen
  * afgeleide gegevens over (geen tekst, geen afzender).
@@ -326,6 +395,9 @@ export function analyseerBericht(bericht, id = 0) {
         tijdMin: null,
         station: heeftStation ? parsed.routeCodes[0] : null,
         locs: volledigeLocs(parsed.locomotive),
+        route: routeVan(parsed.routeCodes),
+        doel: heeftStation ? parsed.routeCodes[parsed.routeCodes.length - 1] : null,
+        ladingen: ladingenVan(bericht.tekst),
         meerdereTreinen: false,
         plausibel: false,
         reis: null,
@@ -566,6 +638,9 @@ export function meetNauwkeurigheid(ketens, { maxMinuten = MAX_KETEN_MIN, indelin
                 corridor: opAs ? 'Bentheimroute + Gooilijn' : 'overig',
                 richting: richtingTussen(van, naar, deIndeling),
                 baanvak: opAs ? `${deIndeling.groep.get(van)} > ${deIndeling.groep.get(naar)}` : 'overig',
+                ankerMin: eerste.tijdMin,
+                dagNr: eerste.dagNr,
+                voorspeld: punt.verstreken,
                 minutenLater,
                 fout: punt.verstreken - minutenLater
             });
@@ -646,6 +721,128 @@ export function meetPadminuten(waarnemingen, { minimum = MIN_PADWAARNEMINGEN, in
     return rijen;
 }
 
+// --- f. Grenspassage --------------------------------------------------------
+
+const GRENS = 'BH';
+const halfuurWacht = (aankomst, minimaal, start) => {
+    const klaar = aankomst + minimaal;
+    return minimaal + ((((start - klaar) % 30) + 30) % 30);
+};
+
+function kwantiel(getallen, q) {
+    if (!getallen.length) return null;
+    const s = [...getallen].sort((a, b) => a - b);
+    return s[Math.round((s.length - 1) * q)];
+}
+
+const gemAbs = fouten => fouten.reduce((t, f) => t + Math.abs(f), 0) / fouten.length;
+
+function kiesBeste(ritten, kandidaten, wachtVan) {
+    let beste = null;
+    for (const k of kandidaten) {
+        const score = gemAbs(ritten.map(r => wachtVan(r, k) - r.oponthoud));
+        if (!beste || score < beste.score) beste = { score, k };
+    }
+    return beste.k;
+}
+
+/**
+ * Oponthoud van westwaartse treinen aan de grens: de werkelijke reistijd min
+ * de rijtijd waar de motor mee rekent. Per rit telt alleen de eerste melding
+ * voorbij de grens (vóór Amersfoort, waar de motor zelf ook wacht), zodat een
+ * vaak gemelde trein niet zwaarder weegt.
+ *
+ * De rekenregels worden afgesteld op de ene helft van de dagen en gemeten op
+ * de andere (en omgekeerd); een regel die alleen toeval napraat valt zo door
+ * de mand.
+ */
+export function meetGrens(paren, { indeling = null } = {}) {
+    const { positie, groep } = indeling || maakIndeling();
+    const vast = getState().speedProfile?.grensoponthoud?.[GRENS] || 0;
+    const perAnker = new Map();
+    for (const p of paren) {
+        if (p.richting !== 'west' || groep.get(p.van) !== 'Duitsland' || p.naar === 'AMF') continue;
+        if (!['Twente', 'IJssel-Veluwe'].includes(groep.get(p.naar))) continue;
+        const vorige = perAnker.get(p.anker);
+        if (!vorige || positie.get(p.naar) > positie.get(vorige.naar)) perAnker.set(p.anker, p);
+    }
+    // Rijtijd van het anker tot de grens: uit de motor zelf
+    const totGrens = new Map([[GRENS, 0]]);
+    const { distanceMatrix, speedProfile, trajectories } = getState();
+    const snelheid = speedProfile?.trajecten?.[HOOFDTRAJECT] || speedProfile?.standaard || 75;
+    const lijn = trajectories[HOOFDTRAJECT] || [];
+    const grensIndex = lijn.indexOf(GRENS);
+    let km = 0;
+    for (let i = grensIndex - 1; i >= 0; i--) {
+        km += distanceMatrix[lijn[i]]?.[lijn[i + 1]] || distanceMatrix[lijn[i + 1]]?.[lijn[i]] || 0;
+        totGrens.set(lijn[i], km / snelheid * 60);
+    }
+
+    const ritten = [...perAnker.values()].filter(p => totGrens.has(p.van)).map(p => {
+        const nu = p.van === GRENS ? 0 : vast;
+        return {
+            van: p.van, dagNr: p.dagNr, nu,
+            aankomst: p.ankerMin + totGrens.get(p.van),
+            oponthoud: p.minutenLater - (p.voorspeld - nu)
+        };
+    });
+
+    const perVan = {};
+    for (const van of lijn.slice(0, grensIndex + 1)) {
+        const o = ritten.filter(r => r.van === van).map(r => r.oponthoud);
+        if (!o.length) continue;
+        perVan[van] = {
+            n: o.length, p25: kwantiel(o, 0.25), mediaan: mediaan(o), p75: kwantiel(o, 0.75),
+            tot5: aandeel(o.filter(x => x <= 5).length, o.length),
+            boven30: aandeel(o.filter(x => x > 30).length, o.length)
+        };
+    }
+
+    // Vertrekminuut in Bad Bentheim, in vakken van vijf minuten
+    const vertrek = new Array(12).fill(0);
+    for (const r of ritten) vertrek[Math.floor(((((r.aankomst + r.oponthoud) % 60) + 60) % 60) / 5) % 12]++;
+
+    const minuten = Array.from({ length: 61 }, (_, i) => i);
+    const halfuren = [];
+    for (let minimaal = 0; minimaal <= 30; minimaal += 5) {
+        for (let start = 0; start < 30; start++) halfuren.push([minimaal, start]);
+    }
+    const bijGrens = r => r.van === GRENS;
+    const regels = {
+        'nu (0 bij spot in Bh, anders vast)': () => r => r.nu,
+        'vast, apart voor spot in Bh': train => {
+            const deel = test => {
+                const eigen = train.filter(r => bijGrens(r) === test);
+                return eigen.length ? kiesBeste(eigen, minuten, (_, k) => k) : (test ? 0 : vast);
+            };
+            const opGrens = deel(true), ervoor = deel(false);
+            return r => (bijGrens(r) ? opGrens : ervoor);
+        },
+        'vertrek op vast halfuurpad': train => {
+            const wacht = (r, [minimaal, start]) => halfuurWacht(r.aankomst, bijGrens(r) ? 0 : minimaal, start);
+            const k = kiesBeste(train, halfuren, wacht);
+            return r => wacht(r, k);
+        }
+    };
+    const vergelijking = {};
+    const helften = [0, 1].map(rest => ritten.filter(r => Math.abs(r.dagNr) % 2 === rest));
+    if (helften.every(h => h.length >= 5)) {
+        for (const [naam, stelAf] of Object.entries(regels)) {
+            const fouten = helften.flatMap((toets, i) => {
+                const wacht = stelAf(helften[1 - i]);
+                return toets.map(r => wacht(r) - r.oponthoud);
+            });
+            vergelijking[naam] = { ...kengetallen(fouten), gemiddeldAbs: gemAbs(fouten) };
+        }
+    }
+    const afgesteld = ritten.length ? {
+        spotInBh: ritten.some(bijGrens) ? kiesBeste(ritten.filter(bijGrens), minuten, (_, k) => k) : null,
+        spotErvoor: ritten.some(r => !bijGrens(r)) ? kiesBeste(ritten.filter(r => !bijGrens(r)), minuten, (_, k) => k) : null,
+        halfuurpad: kiesBeste(ritten, halfuren, (r, [m, s]) => halfuurWacht(r.aankomst, bijGrens(r) ? 0 : m, s))
+    } : null;
+    return { n: ritten.length, perVan, vertrek, vergelijking, afgesteld };
+}
+
 // --- Alles bij elkaar --------------------------------------------------------
 
 /**
@@ -683,7 +880,10 @@ export function backtest(tekst, { van = null, tot = null } = {}) {
         },
         nauwkeurigheid,
         placebo: meetPlacebo(waarnemingen, { echt, indeling }),
-        padminuten: meetPadminuten(waarnemingen, { indeling })
+        padminuten: meetPadminuten(waarnemingen, { indeling }),
+        grens: meetGrens(paren, { indeling }),
+        routes: meetRoutes(waarnemingen),
+        doelen: meetDoelen(ketens, indeling)
     };
 }
 
@@ -765,6 +965,38 @@ export function samenvatting(resultaat) {
     for (const rij of r.padminuten) {
         const top = rij.top.map(t => `.${String(t.minuut).padStart(2, '0')} (${t.aantal})`).join('  ');
         regels.push(`  ${rij.station.padEnd(7)} ${rij.richting.padEnd(5)} n=${String(rij.n).padStart(4)}   ${top}`);
+    }
+
+    const g = r.grens;
+    kop('f. Grenspassage westwaarts: oponthoud in Bad Bentheim (minuten boven de rijtijd)');
+    regels.push(`  ritten: ${g.n}`);
+    for (const [van, k] of Object.entries(g.perVan)) {
+        regels.push(`  gespot in ${van.padEnd(7)} n=${String(k.n).padStart(3)}   kwart ≤ ${getal(k.p25)}   mediaan ${getal(k.mediaan)}   driekwart ≤ ${getal(k.p75)}   `
+            + `≤5 min:${pct(k.tot5)}   >30 min:${pct(k.boven30)}`);
+    }
+    if (g.n) regels.push(`  vertrekminuut Bh per 5 min (.00 .05 … .55): ${g.vertrek.join(' ')}`);
+    if (Object.keys(g.vergelijking).length) {
+        regels.push('  rekenregels, afgesteld op de ene helft van de dagen en gemeten op de andere:');
+        for (const [naam, k] of Object.entries(g.vergelijking)) {
+            regels.push(`${meetRegel(`  ${naam}`, k)}   gemiddeld ${k.gemiddeldAbs.toFixed(1)}`);
+        }
+        const a = g.afgesteld;
+        regels.push(`  beste waarden op alles: spot in Bh ${getal(a.spotInBh)} min, spot ervoor ${getal(a.spotErvoor)} min; `
+            + `halfuurpad .${String(a.halfuurpad[1]).padStart(2, '0')}/.${a.halfuurpad[1] + 30} na minstens ${a.halfuurpad[0]} min`);
+    } else {
+        regels.push('  te weinig ritten om rekenregels te vergelijken');
+    }
+
+    kop('g. Route per lading: via Zutphen/Arnhem of via Amersfoort (dagen, tussen haakjes meldingen)');
+    for (const [lading, k] of Object.entries(r.routes).sort((a, b) => b[1].ijssel.dagen - a[1].ijssel.dagen)) {
+        regels.push(`  ${lading.padEnd(36)} Zutphen/Arnhem ${String(k.ijssel.dagen).padStart(4)} (${k.ijssel.n})   Amersfoort ${String(k.veluwe.dagen).padStart(4)} (${k.veluwe.n})`);
+        if (k.ijssel.dagen >= 5) {
+            regels.push(`    per maand Zutphen-Amersfoort: ${Object.entries(k.maanden).map(([m, x]) => `${m} ${x.ijssel}-${x.veluwe}`).join('  ')}`);
+        }
+    }
+    regels.push('  gemeld doel vanuit Twente/Duitsland, en waar dezelfde loc later die dag gezien is:');
+    for (const [doel, k] of Object.entries(r.doelen)) {
+        regels.push(`    ri ${doel.padEnd(11)} Zutphen/Arnhem ${String(k.ijssel).padStart(4)}   Amersfoort ${String(k.veluwe).padStart(4)}`);
     }
     return regels.join('\n');
 }

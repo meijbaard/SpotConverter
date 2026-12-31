@@ -11,9 +11,11 @@ const state = {
     bannedTurns: [],
     reversalTurns: [],
     avoidTrajecten: [],
+    lokaleTrajecten: [],
     corridors: null,    // trajectparen met voorrang op het kortste pad (overgangen.json)
     extrapolationRules: null,
     speedProfile: null,
+    richtingkennis: null, // model voor spots met één station (richting.js)
     werkzaamheden: [],
     spoorkaart: null,
     nlOmtrek: null,

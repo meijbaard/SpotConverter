@@ -10,7 +10,7 @@
 # uit te voeren en kan het image voor amd64 en arm64 tegelijk worden
 # samengesteld zonder emulatie. De nginx-configuratie wordt in de workflow
 # gecontroleerd, in aparte stappen die wel native draaien.
-FROM nginx:1.30.4-alpine
+FROM nginx:1.30.9-alpine
 
 # Eigen serverblok in plaats van de standaard default.conf van het image.
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf

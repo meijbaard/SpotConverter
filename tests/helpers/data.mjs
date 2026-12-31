@@ -61,6 +61,7 @@ export function laadTestData() {
     updateState('bannedTurns', overgangen.verboden || []);
     updateState('reversalTurns', overgangen.kopmaken || []);
     updateState('avoidTrajecten', overgangen.mijden || []);
+    updateState('lokaleTrajecten', overgangen.alleenLokaal || []);
     updateState('corridors', Array.isArray(overgangen.corridors) ? overgangen.corridors : null);
 
     updateState('pathProfiles', normaliseerProfielen(JSON.parse(readFileSync(join(root, 'paden.json'), 'utf8'))));

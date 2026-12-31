@@ -157,7 +157,8 @@ export function parseMessage(message) {
     const stations = getState().stations;
     // Codes die ook een gewoon Nederlands woord zijn, matchen alleen als ze
     // exact als code geschreven staan (EN of En, niet 'en' in lopende tekst)
-    const commonWords = ['en', 'in', 'op', 'te', 'de', 'het', 'een', 'met', 'van', 'tot', 'na', 'was', 'als', 'af', 'g', 'o'];
+    const commonWords = ['en', 'in', 'op', 'te', 'de', 'het', 'een', 'met', 'van', 'tot', 'na', 'was', 'als', 'af', 'g', 'o',
+        'za', 'ma', 'gr', 'ok', 'vet', 'bunde'];
     const lookup = getStationLookup(stations);
 
     // Voluit getypte namen (ri Hengelo, ri Almelo) en spottersafkortingen
@@ -169,9 +170,40 @@ export function parseMessage(message) {
         'amersfoort': 'AMF', 'zutphen': 'ZP', 'oldenzaal': 'ODZ', 'hilversum': 'HVS',
         'baarn': 'BRN', 'stroe': 'STO', 'wierden': 'WDN', 'rijssen': 'RSN',
         'borne': 'BN', 'holten': 'HON', 'bentheim': 'BH',
-        'amfge': 'AMFGA', 'amfpon': 'AMF', 'kfhz': 'KFH', 'odzg': 'ODZ',
-        'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH'
+        'pon': 'AMFPON', 'odzg': 'ODZ',
+        // Emplacementen en aansluitingen naar het punt in het netwerk waar ze bij horen
+        'amfwwp': 'AMFGE', 'kfhz': 'KFH', 'kfhn': 'KFH',
+        'wgmn': 'WGM', 'wgmz': 'WGM', 'wgmoo': 'WGM', 'wgmwas': 'WGM', 'wgmhsa': 'WGM',
+        'gkgoa': 'GKGF', 'gkgwa': 'GKGF', 'mvtlwa': 'MVT', 'mvtlwr': 'MVT', 'rscwa': 'RWHV', 'whz': 'RWHV', 'whzaz': 'RWHV',
+        'cov': 'COETA',
+        'ehvwpl': 'EHV', 'zlo': 'ZL', 'zlrz': 'ZL',
+        'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
+        'twello': 'TWL', 'olst': 'OST', 'weideweg': 'EEMPOLDER', 'hilhorstweg': 'EEMPOLDER', 'gildehaus': 'GI', 'zenderen': 'ZDR',
+        'teuge': 'TUG', 'assel': 'ASL', 'bathmen': 'BTH', 'harselaar': 'BNVA', 'schüttorf': 'SCHUTTORF'
     };
+    // Voluit geschreven plaatsen van alle spotgroepen. Ze komen ook voor in
+    // treinnamen ("Rotterdam shuttle"), dus ze tellen alleen vooraan in het
+    // bericht of direct na 'ri'
+    const plaatsnamen = {
+        'hoogovens': 'BVHC', 'beverwijk': 'BV', 'haarlem': 'HLM', 'houtrak': 'HRP', 'petroleumhaven': 'AWH',
+        'westhaven': 'AWH', 'sloterdijk': 'ASS', 'amsterdam': 'ASD', 'bijlmer': 'ASB', 'weesp': 'WP',
+        'watergraafsmeer': 'WGM', 'eemshaven': 'EEM', 'delfzijl': 'DZ', 'groningen': 'GN', 'onnen': 'ON',
+        'veendam': 'VDM', 'wijster': 'VAM', 'coevorden': 'CO', 'zwolle': 'ZL', 'utrecht': 'UT', 'gouda': 'GD',
+        'rotterdam': 'RTD', 'maasvlakte': 'MVT', 'europoort': 'ERP', 'botlek': 'BOT', 'pernis': 'PS',
+        'waalhaven': 'RWHV', 'kijfhoek': 'KFH', 'meteren': 'MBTWAN', 'geldermalsen': 'GDM', 'valburg': 'BRCUP',
+        'arnhem': 'AH', 'zevenaar': 'ZV', 'emmerich': 'EM', 'nijmegen': 'NM', 'den bosch': 'HT',
+        'dordrecht': 'DDR', 'lage zwaluwe': 'ZLW', 'moerdijk': 'MDK', 'oosterhout': 'OTW', 'breda': 'BD',
+        'tilburg': 'TB', 'boxtel': 'BTL', 'eindhoven': 'EHV', 'blerick': 'BR', 'venlo': 'VL',
+        'kaldenkirchen': 'KN', 'roosendaal': 'RSD', 'essen': 'ESN', 'sloehaven': 'SLOE', 'sloe': 'SLOE',
+        'terneuzen': 'TNZ', 'sluiskil': 'SLUDOW', 'weert': 'WT', 'budel': 'BDL', 'roermond': 'RM', 'born': 'BON',
+        'sittard': 'STD', 'chemelot': 'LUTDSM', 'beatrixhaven': 'MTTRIX', 'maastricht': 'MT', 'visé': 'FVS',
+        'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
+    };
+    // Plaatsen langs de Bentheimroute en Gooilijn waar vanuit het veld gespot wordt. Als
+    // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
+    // ze een toelichting ("Bh ri Hgl, 13:20 door De Lutte") en geen via-punt
+    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF', 'TUG', 'ASL', 'BTH',
+        'KOPPELPOORT', 'EEMPOLDER']);
     const hoofdletterAliases = ['nl']; // alleen als NL/Nl geschreven, niet in lopende tekst
 
     // Vervoerdersafkortingen die óók een stationscode zijn (RTB = Rotterdam
@@ -210,6 +242,25 @@ export function parseMessage(message) {
         // 'UC' is bijna altijd unit cargo; alleen aan het begin van het bericht
         // kan het het raccordement Unitcentre (Waalhaven) zijn
         if (token.text.toUpperCase() === 'UC' && token.index > 0) return;
+        const isRi = t => !!t && /^(ri|ric|richting)$/i.test(t.text);
+        const vorige = tokens[i - 1];
+        // 'pon' is bijna altijd de lading (Pon-autotrein); alleen vlak na of
+        // vóór 'ri' is het de plaats. 'zand' en 'bulk' zijn altijd lading.
+        if (/^pon$/i.test(token.text) && !isRi(vorige) && !isRi(next)) return;
+        if (/^(zand|bulk)$/i.test(token.text)) return;
+        // RXP en MTR zijn vervoerders; RTB is Rotterdam Blaak alleen als
+        // spotplek (voorop of na de tijd) of als doel
+        if (/^(rxp|mtr)$/i.test(token.text)) return;
+        if (/^rtb$/i.test(token.text) && foundMatches.length && !isRi(vorige)) return;
+        const vooraan = tokens.slice(0, i).every(t => /^\d+$/.test(t.text));
+        if (vooraan || isRi(vorige)) {
+            const plaats = plaatsnamen[token.text.toLowerCase()]
+                || (next && plaatsnamen[`${token.text} ${next.text}`.toLowerCase()]);
+            if (plaats && lookup.has(plaats.toLowerCase())) {
+                foundMatches.push({ station: lookup.get(plaats.toLowerCase()), index: token.index });
+                return;
+            }
+        }
         probeer(token.text, token.index);
         if (next) probeer(`${token.text} ${next.text}`, token.index);
     });
@@ -226,10 +277,18 @@ export function parseMessage(message) {
             'HSAL': 'SBG',
             'HBTH': 'BH'
         };
+        // Een trein voor Pon rijdt eerst naar Amfge; het stuk Amfge - Amfpon is een
+        // aparte rit, die pas telt als hij zelf gespot wordt
+        const eerste = foundMatches[0].station.code;
+        if (!['AMF', 'AMFGE', 'AMFPON'].includes(eerste)) codeAliases.AMFPON = 'AMFGE';
         const uniqueRouteCodes = [];
+        // Overige stations in het bericht, zonder de veldplaatsen
+        const anders = new Set(foundMatches.map(m => codeAliases[m.station.code] || m.station.code)
+            .filter(code => !veldplaatsen.has(code)));
         let lastCode = null;
         foundMatches.forEach(m => {
             const code = codeAliases[m.station.code] || m.station.code;
+            if (veldplaatsen.has(code) && uniqueRouteCodes.length && anders.size > 1) return;
             if (code !== lastCode) {
                 uniqueRouteCodes.push(code);
                 lastCode = code;

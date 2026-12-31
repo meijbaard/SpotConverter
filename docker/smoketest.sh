@@ -143,7 +143,7 @@ echo; echo "Data"
 for bestand in stations.csv afstanden.csv goederenpaden.csv \
                trajecten.json materieel.json overgangen.json snelheden.json \
                treinpatronen.json heatmap_treinpassages.json extrapolatie.json paden.json \
-               nl_omtrek.json spoorkaart.json werkzaamheden.json; do
+               nl_omtrek.json spoorkaart.json werkzaamheden.json richtingkennis.json; do
     status "/$bestand" 200
 done
 # Dit bestand valt onder een .gitignore-regel maar staat wél in git; juist

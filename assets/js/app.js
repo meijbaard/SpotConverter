@@ -2,7 +2,7 @@
 import { initializeData } from './api.js';
 import { getState } from './state.js';
 import { parseMessage } from './parser.js';
-import { analyzeTrajectory } from './routing.js';
+import { analyseerSpot } from './richting.js';
 import { renderRadar } from './radar.js';
 import * as UI from './ui.js';
 
@@ -192,9 +192,8 @@ function processMessage() {
     }
 
     const parsedMessage = parseMessage(messageInput);
-    const targetStationCode = document.getElementById('targetStationSelect')?.value || null;
 
-    const analysis = analyzeTrajectory(parsedMessage, targetStationCode);
+    const analysis = analyseerSpot(parsedMessage);
     UI.displayResults(analysis);
 }
 

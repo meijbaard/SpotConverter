@@ -7,7 +7,7 @@
 import { parseMessage } from './parser.js';
 import { analyzeTrajectory, werkzaamhedenOpRoute } from './routing.js';
 import { getStationByCode } from './state.js';
-import { shortCode } from './message.js';
+import { shortCode, grensmargeTekst } from './message.js';
 import { padLabel } from './paden.js';
 
 // WhatsApp-exportkop: [29-08-2026, 11:55:35] Naam: bericht  (seconden optioneel)
@@ -213,7 +213,7 @@ export function projectTrain(trein, nu = new Date()) {
         }));
 
     const pad = journey?.[0]?.pad || null;
-    return { journey, komend, driftMinuten, pad };
+    return { journey, komend, driftMinuten, pad, grensmarge: analysis.grensmarge || null };
 }
 
 /** Volledige radaranalyse: van geplakte tekst naar geprojecteerde treinen. */
@@ -301,6 +301,10 @@ export function renderRadar(raw, containerId = 'radar-output') {
                 <li><span class="radar-tijd">${s.time}</span> ${esc(s.name)}
                     <span class="countdown">over ${s.overMinuten} min</span></li>`).join('')}
             </ul>`;
+            if (trein.grensmarge) {
+                const naam = getStationByCode(trein.grensmarge.code)?.name_long || trein.grensmarge.code;
+                komendHtml += `<p class="route-notitie">${esc(grensmargeTekst(trein.grensmarge, naam))}</p>`;
+            }
         }
 
         return `

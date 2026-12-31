@@ -43,7 +43,7 @@ def laad_json(pad):
 def km_tussen(matrix, a, b):
     km = matrix.get(a, {}).get(b) or matrix.get(b, {}).get(a) or "0"
     try:
-        return int(float(km)) if km.strip() else 0
+        return float(km) if km.strip() else 0
     except ValueError:
         return 0
 
@@ -198,11 +198,12 @@ def main():
             fouten.append(f"trajecten.json [{naam}]: dubbele codes {sorted(dubbel)}")
         for a, b in zip(route, route[1:]):
             km = matrix.get(a, {}).get(b) or matrix.get(b, {}).get(a) or "0"
-            if not km.strip() or int(float(km)) == 0:
+            if not km.strip() or float(km) == 0:
                 waarschuwingen.append(f"[{naam}] {a}-{b}: geen afstand (fallback wordt gebruikt)")
 
     for bestand in ["extrapolatie.json", "materieel.json", "treinpatronen.json",
-                    "heatmap_treinpassages.json", "manifest.json", "overgangen.json"]:
+                    "heatmap_treinpassages.json", "manifest.json", "overgangen.json",
+                    "richtingkennis.json"]:
         laad_json(os.path.join(ROOT, bestand))
 
     overgangen = laad_json(os.path.join(ROOT, "overgangen.json")) or {}
@@ -222,6 +223,12 @@ def main():
             fouten.append(f"overgangen.json mijden: traject '{naam}' bestaat niet")
 
     extrapolatie = laad_json(os.path.join(ROOT, "extrapolatie.json")) or {}
+    for naam in overgangen.get("alleenLokaal", []):
+        if naam not in namen:
+            fouten.append(f"overgangen.json alleenLokaal: traject '{naam}' bestaat niet")
+
+    extrapolatie = laad_json(os.path.join(ROOT, "extrapolatie.json")) or {}
+
     alleen_op = [("alleenOp", extrapolatie.get("alleenOp"))]
     alleen_op.append(("east.alleenOp", (extrapolatie.get("east") or {}).get("alleenOp")))
     for regel in extrapolatie.get("west", []):
