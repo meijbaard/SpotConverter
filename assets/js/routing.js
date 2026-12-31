@@ -657,6 +657,8 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         const maaktKop = doorgaand
             && reversals.has(`${journeyStations[i - 1]}|${stationCode}|${journeyStations[i + 1]}`);
 
+        const kopMinuten = maaktKop ? (getState().speedProfile?.kopmaken?.[stationCode] ?? KOPMAAK_MINUTEN) : 0;
+
         // Grensoponthoud (bijv. Bad Bentheim): vaste wachttijd bij doorgaande
         // passage; de getoonde tijd is het vertrek, de aankomst ligt ervoor
         const grensMinuten = doorgaand ? (grensoponthoud[stationCode] || 0) : 0;
@@ -672,11 +674,12 @@ export function analyzeTrajectory(parsedData, opties = {}) {
             waitTime: wachtMinuten,
             grens: grensMinuten > 0,
             kopmaken: maaktKop,
+            kopMinuten,
             viaPad: false, // true als de tijd op een goederenpad valt
             pad: null      // { id, naam, bron, start, afwijking, opSlot, verouderd, tussenpunt } binnen een profiel
         });
 
-        vertrekMs = aankomstMs + wachtMinuten * MINUUT + (maaktKop ? KOPMAAK_MINUTEN * MINUUT : 0);
+        vertrekMs = aankomstMs + wachtMinuten * MINUUT + kopMinuten * MINUUT;
     }
 
     const schuifOp = (vanaf, minuten) => {

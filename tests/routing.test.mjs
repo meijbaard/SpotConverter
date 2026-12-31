@@ -230,5 +230,8 @@ test('IJssellijn vanaf Bad Bentheim: naar Zwolle doorrijden, naar Arnhem kopmake
         assert.ok(!reis(m).some(s => s.code === 'DV'), m);
     }
     assert.deepEqual(kop('10:00 Zl ri Ah 193 150'), []);
+    const [dvge, zp] = reis('10:00 Bh ri Arnhem 193 150').filter(s => ['DVGE', 'ZP'].includes(s.code));
+    assert.equal(dvge.kopMinuten, 35);
+    assert.ok(zp.finalTime - dvge.finalTime > 40 * 60000, 'omlopen en remproef tellen mee');
     assert.deepEqual(analyzeTrajectory(parseMessage('10:00 Bh ri Dv ri Ah 193 150')).opmerkingen, []);
 });

@@ -324,7 +324,7 @@ MIT © 2025–2026 Mark Eijbaard
 - **56 dienstregelpunten van ProRail** toegevoegd aan `stations.csv`
 - **Trajecten voor alle zes spotgroepen** (van 72 naar 115): de hele Betuweroute t/m Emmerich, IJssellijn Zwolle – Essen, Brabantroute t/m Kaldenkirchen, Limburgroute t/m Visé en Aachen, Zeeuwselijn t/m Sloehaven, en de aftakkingen naar havens en terminals (Maasvlakte, Botlek, Waalhaven, Westhaven, Moerdijk, Sloe, Terneuzen, Eemshaven, Onnen, Wijster, Coevorden, Born, Chemelot). Volgorde en afstanden zijn gemeten op de ProRail Basiskaart
 - **Routes gecorrigeerd**: Breda – Roosendaal rijdt rechtstreeks, Moerdijk takt af bij Lage Zwaluwe, Sloehaven bij Lewedorp, en Amfge ligt tussen Amf en Amfga
-- **IJssellijn vanaf Bad Bentheim**: naar Zwolle rijdt de trein door in Deventer, naar Arnhem en verder maakt hij kop op Dvge
+- **IJssellijn vanaf Bad Bentheim**: naar Zwolle rijdt de trein door in Deventer, naar Arnhem en verder maakt hij kop op Dvge (35 minuten voor omlopen en remproef)
 - **Plaatsnamen voluit** ("Roosendaal ri Venlo") worden herkend vooraan in het bericht en na "ri"
 - **Chatarchief** `chatmining/archief.py`: exports en de eigen WhatsApp-database geanonimiseerd samenvoegen
 
