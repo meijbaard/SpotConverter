@@ -284,3 +284,19 @@ test('grens: zonder ritten geen vergelijking en geen fout', () => {
     laadData();
     assert.equal(meetGrens([]).n, 0);
 });
+
+test('route per lading: via Zutphen/Arnhem of via Amersfoort, zonder tekst', () => {
+    const r = backtest([
+        '[03-03-2026, 10:32:00] Zendertje Qwx: 10:30 Zp ri Ah 193 150 pcc shuttle',
+        '[03-03-2026, 10:52:00] Zendertje Qwx: 10:50 Ah ri Est 193 150 pcc shuttle',
+        '[04-03-2026, 10:32:00] Afzender Vlmzq: 10:30 Apd ri Amf 193 151 pcc shuttle',
+        '[05-03-2026, 10:32:00] Afzender Vlmzq: 10:30 Hgl ri Dvge 193 151 pcc shuttle'
+    ].join('\n'));
+    const pcc = r.routes['PCC shuttle naar Pernis'];
+    assert.deepEqual(pcc.ijssel, { n: 2, dagen: 1 });
+    assert.deepEqual(pcc.veluwe, { n: 1, dagen: 1 });
+    assert.deepEqual(pcc.maanden, { '2026-03': { ijssel: 1, veluwe: 1 } });
+    const uitvoer = samenvatting(r);
+    assert.match(uitvoer, /g\. Route per lading/);
+    zonderAfzender(uitvoer);
+});
