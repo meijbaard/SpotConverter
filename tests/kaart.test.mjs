@@ -1,5 +1,6 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { laadTestData } from './helpers/data.mjs';
 import { parseMessage } from '../assets/js/parser.js';
 import { analyzeTrajectory } from '../assets/js/routing.js';
@@ -84,4 +85,9 @@ test('stationinfo: lege payloads geven een lege samenvatting', () => {
     const info = vatStationInfoSamen([], []);
     assert.equal(info.ovfiets, null);
     assert.deepEqual(info.eten, []);
+});
+
+test('Ama ligt tussen Hoevelaken en de Koppelpoort, niet aan de westkant van Amersfoort', () => {
+    const c = JSON.parse(readFileSync(new URL('../afstanden_check/out_osm/osm_stations_coords.json', import.meta.url)));
+    assert.ok(c.AMA.lon > c.KOPPELPOORT.lon && c.AMA.lon < c.HVL.lon);
 });

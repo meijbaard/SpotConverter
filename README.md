@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.3 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.4 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -313,6 +313,10 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.9.4 — Amersfoort aansluiting op de kaart
+
+- **Amersfoort aansluiting** (Ama) stond op de plek van de aansluiting Vlasakkers, aan de andere kant van Amersfoort. De routekaart liep daardoor een stuk terug; de tijden veranderen niet
 
 ### v5.9.3 — Doelstation-info bij een storing
 
