@@ -37,7 +37,7 @@ export const PLAATSNAMEN = {
     'kaldenkirchen': 'KN', 'roosendaal': 'RSD', 'essen': 'ESN', 'sloehaven': 'SLOE', 'sloe': 'SLOE',
     'terneuzen': 'TNZ', 'sluiskil': 'SLUDOW', 'weert': 'WT', 'budel': 'BDL', 'roermond': 'RM', 'born': 'BON',
     'sittard': 'STD', 'chemelot': 'LUTDSM', 'beatrixhaven': 'MTTRIX', 'maastricht': 'MT', 'visé': 'FVS',
-    'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
+    'barneveld': 'BNC', 'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
 };
 
 // Spottersafkortingen en pseudo-codes naar de interne code uit trajecten.json.
@@ -289,7 +289,7 @@ export function parseMessage(message) {
     // Plaatsen langs de Bentheimroute en Gooilijn waar vanuit het veld gespot wordt. Als
     // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
     // ze een toelichting ("Bh ri Hgl, 13:20 door De Lutte") en geen via-punt
-    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF', 'TUG', 'ASL', 'BTH',
+    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF', 'TUG', 'ASL', 'BTH', 'DIJKERHOEK',
         'KOPPELPOORT', 'EEMPOLDER']);
     const hoofdletterAliases = ['nl']; // alleen als NL/Nl geschreven, niet in lopende tekst
 
