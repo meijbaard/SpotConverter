@@ -236,10 +236,10 @@ test('IJssellijn vanaf Bad Bentheim: naar Zwolle doorrijden, naar Arnhem kopmake
     assert.deepEqual(analyzeTrajectory(parseMessage('10:00 Bh ri Dv ri Ah 193 150')).opmerkingen, []);
 });
 
-test('ri Dvge betekent via Zutphen en Arnhem; ri Dv of Amf over de Veluwe', () => {
+test('PCC ri Dvge gaat via Zutphen en Arnhem, ri Dv of Amf over de Veluwe', () => {
     const reis = m => analyzeTrajectory(parseMessage(m)).journey;
     const codes = m => reis(m).map(s => s.code);
-    for (const m of ['16:26 Hgl ri Dvge 193 564 pcc shuttle', '16:26 Hgl ri Zp 193 564 pcc shuttle', '16:26 Hgl ri Dvge 193 564 Kąty shuttle']) {
+    for (const m of ['16:26 Hgl ri Dvge 193 564 pcc shuttle', '16:26 Hgl ri Zp 193 564 pcc shuttle']) {
         const r = codes(m);
         assert.ok(r.includes('ZP') && r.includes('AH') && !r.includes('AMF'), `${m}: ${r.join(' ')}`);
         assert.deepEqual(reis(m).filter(s => s.kopmaken).map(s => s.code), ['DVGE'], m);
@@ -249,8 +249,11 @@ test('ri Dvge betekent via Zutphen en Arnhem; ri Dv of Amf over de Veluwe', () =
         assert.ok(r.includes('AMF') && !r.includes('AH'), r.join(' '));
         assert.equal(r.at(-1), 'PS');
     }
-    // Een doel op de Veluwe wint: Pon rijdt niet om via Arnhem
-    assert.ok(!codes('16:26 Hgl ri Dvge 189 100 pon').includes('AH'));
+    // Andere treinen ri Dvge rijden over de Veluwe
+    for (const lading of ['pon', 'Kąty shuttle', 'Rzepin shuttle']) {
+        const r = codes(`16:26 Hgl ri Dvge 189 100 ${lading}`);
+        assert.ok(r.includes('AMF') && !r.includes('AH'), `${lading}: ${r.join(' ')}`);
+    }
     // Uit Zutphen naar Dvge: door naar Bad Bentheim
     for (const m of ['09:19 Ahpr ri Dvge 193 498 pcc shuttle', '09:19 Zp ri Dvge 193 498 pcc shuttle']) assert.equal(codes(m).at(-1), 'BH', m);
 });

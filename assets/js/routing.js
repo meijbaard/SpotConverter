@@ -440,12 +440,10 @@ function extrapolatieKandidaten(parsedData, basis, adj) {
     const oostwaarts = oostDoel && adj.has(richtpunt)
         && netwerkKm(adj, laatste, richtpunt) < netwerkKm(adj, voorlaatste, richtpunt);
 
-    // Sommige doelen zeggen hoe de trein verder rijdt (vervolg in extrapolatie.json)
-    const vervolg = regels.vervolg?.[laatste] || [];
-
     if (oostwaarts) {
-        if (vervolg.includes(voorlaatste) && !stations.includes(oostDoel)) return [[oostDoel]];
-        if (stations.includes(oostDoel) || !opCorridor(regels.east.alleenOp ?? regels.alleenOp)) return [];
+        const rijdtDoor = regels.oostVervolg?.[laatste]?.includes(voorlaatste)
+            || opCorridor(regels.east.alleenOp ?? regels.alleenOp);
+        if (stations.includes(oostDoel) || !rijdtDoor) return [];
         return [[oostDoel]];
     }
 
@@ -460,7 +458,7 @@ function extrapolatieKandidaten(parsedData, basis, adj) {
     // het oosten rijdt (Volvo via Utrecht), niet dat een trein die al ten
     // zuiden of westen ervan rijdt terug moet (Tb ri ... volvo: direct naar Rsd)
     const kandidaten = [];
-    for (const lijst of [vervolg, regel.via || []]) {
+    for (const lijst of [regel.vervolg?.[laatste] || [], regel.via || []]) {
         const via = lijst.filter(code => !stations.includes(code));
         if (!via.length) continue;
         const punten = [laatste, ...via, regel.dest];

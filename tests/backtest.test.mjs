@@ -297,7 +297,7 @@ test('route per lading: via Zutphen/Arnhem of via Amersfoort, zonder tekst', () 
     assert.deepEqual(pcc.ijssel, { n: 2, dagen: 1 });
     assert.deepEqual(pcc.veluwe, { n: 1, dagen: 1 });
     assert.deepEqual(pcc.maanden, { '2026-03': { ijssel: 1, veluwe: 1 } });
-    assert.deepEqual(r.doelen, { DVGE: { ijssel: 1, veluwe: 0 } });
+    assert.deepEqual(r.doelen, { 'DVGE (PCC)': { ijssel: 1, veluwe: 0 } });
     const uitvoer = samenvatting(r);
     assert.match(uitvoer, /g\. Route per lading/);
     zonderAfzender(uitvoer);

@@ -353,7 +353,8 @@ export function meetDoelen(ketens, indeling) {
             if (!['Duitsland', 'Twente'].includes(indeling.groep.get(w.station))) return;
             const later = alle.slice(i + 1).find(x => routeVan([x.station]));
             if (!later || later.tijdMin - w.tijdMin > MAX_KETEN_MIN) return;
-            (tel[w.doel] ||= { ijssel: 0, veluwe: 0 })[routeVan([later.station])]++;
+            const soort = w.doel + (w.ladingen?.some(l => /pcc/i.test(l)) ? ' (PCC)' : '');
+            (tel[soort] ||= { ijssel: 0, veluwe: 0 })[routeVan([later.station])]++;
         });
     }
     return tel;
@@ -995,7 +996,7 @@ export function samenvatting(resultaat) {
     }
     regels.push('  gemeld doel vanuit Twente/Duitsland, en waar dezelfde loc later die dag gezien is:');
     for (const [doel, k] of Object.entries(r.doelen)) {
-        regels.push(`    ri ${doel.padEnd(5)} Zutphen/Arnhem ${String(k.ijssel).padStart(4)}   Amersfoort ${String(k.veluwe).padStart(4)}`);
+        regels.push(`    ri ${doel.padEnd(11)} Zutphen/Arnhem ${String(k.ijssel).padStart(4)}   Amersfoort ${String(k.veluwe).padStart(4)}`);
     }
     return regels.join('\n');
 }
