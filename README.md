@@ -205,6 +205,12 @@ python3 chatmining/archief.py --database --groep "Groepsnaam"
 node chatmining/backtest.mjs /pad/naar/_chat.txt
 ```
 
+**`chatmining/eenstation.mjs`** — onderzoekt spots met maar één herkend station: welke doelen de parser mist, en hoe goed de rijrichting te schatten is uit station, tijd, dag, vervoerder en lading (geleerd van oudere berichten, getoetst op nieuwere). De app gebruikt deze schatting nog niet.
+
+```bash
+node chatmining/eenstation.mjs chatmining/_chat-archief.txt
+```
+
 In `afstanden_check/` (allemaal zonder externe dependencies, tenzij vermeld):
 
 **`valideer_trajecten_geometrie.py`** — legt trajecten.json langs de echte spoorgeometrie (spoorkaart.json): ligt elk station op het spoor, ligt er spoor tussen opeenvolgende stations, en klopt de geregistreerde afstand met de hemelsbrede? Diagnostisch hulpmiddel (niet in CI): de NS-kaart dekt alleen het reizigersnet, dus haven- en goederenlijnen geven verwachte meldingen.

@@ -216,7 +216,7 @@ export function maakIndeling() {
 }
 
 /** 'oost' of 'west' tussen twee stations; op de as volgens de trajectvolgorde, anders op lengtegraad. */
-function richtingTussen(van, naar, indeling) {
+export function richtingTussen(van, naar, indeling) {
     const { positie, lon } = indeling;
     if (positie.has(van) && positie.has(naar) && positie.get(van) !== positie.get(naar)) {
         return positie.get(naar) > positie.get(van) ? 'oost' : 'west';
