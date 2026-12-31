@@ -41,7 +41,8 @@ export function kiesDoel(code) {
 export function initDoelkiezer({ getAnalyse = () => null, onKies = () => {} } = {}) {
     bijKeuze = onKies;
     doel = getStationByCode(lees(DOEL_SLEUTEL))?.code || '';
-    recent = leesRecent(lees(RECENT_SLEUTEL));
+    // Een doelstation van vóór de lijst met eerdere keuzes hoort er ook in
+    recent = voegRecentToe(leesRecent(lees(RECENT_SLEUTEL)), doel);
 
     const kiezer = document.getElementById('doelkiezer');
     const veld = document.getElementById('doelstation');
@@ -91,11 +92,25 @@ export function initDoelkiezer({ getAnalyse = () => null, onKies = () => {} } = 
           <span class="doel-extra">${escHtml(tijd || code)}</span>
         </li>`;
 
-    /** Op een telefoon dekt het toetsenbord de lijst af: schuif het veld omhoog. */
+    /**
+     * Op een telefoon dekken het toetsenbord en de tabbalk de lijst af: schuif
+     * het veld omhoog en maak de lijst zo nodig lager. Niet bij inzoomen, dan
+     * zou de pagina onder je vingers verspringen.
+     */
     const houdInBeeld = () => {
-        if (!isOpen()) return;
-        const zichtbaar = window.visualViewport?.height ?? window.innerHeight;
-        if (lijst.getBoundingClientRect().bottom > zichtbaar) kiezer.scrollIntoView({ block: 'start' });
+        const beeld = window.visualViewport;
+        if (!isOpen() || beeld?.scale > 1.01) return;
+        const balk = document.getElementById('tab-container');
+        const grens = Math.min(
+            beeld ? beeld.offsetTop + beeld.height : window.innerHeight,
+            balk && getComputedStyle(balk).position === 'fixed' ? balk.getBoundingClientRect().top : Infinity
+        );
+        lijst.style.maxHeight = '';
+        if (lijst.getBoundingClientRect().bottom <= grens) return;
+        kiezer.scrollIntoView({ block: 'start' });
+        const { top, bottom } = lijst.getBoundingClientRect();
+        if (bottom > grens) lijst.style.maxHeight = `${Math.max(grens - top - 8, 96)}px`;
+        if (actief >= 0) markeer(actief);
     };
 
     const vul = () => {
@@ -135,10 +150,31 @@ export function initDoelkiezer({ getAnalyse = () => null, onKies = () => {} } = 
         kiesDoel(code);
     };
 
-    veld.addEventListener('focus', () => { veld.select(); vul(); });
-    veld.addEventListener('click', () => { if (!isOpen()) vul(); });
+    // Terug uit een ander venster krijgt het veld vanzelf weer focus; dan gaat
+    // de lijst niet open, want daar vroeg niemand om
+    let vensterWeg = false;
+    veld.addEventListener('focus', () => {
+        veld.select();
+        if (!vensterWeg) vul();
+        vensterWeg = false;
+    });
+    // Klik in het veld dat al focus heeft: weer alles selecteren, anders komt
+    // nieuwe tekst midden in de oude naam. De browser heft een bestaande
+    // selectie pas ná de klik op, dus die gaat er bij het indrukken al af.
+    veld.addEventListener('mousedown', () => {
+        if (document.activeElement === veld && !isOpen() && !getypt) veld.setSelectionRange(0, 0);
+    });
+    veld.addEventListener('click', () => {
+        if (isOpen()) return;
+        if (!getypt) veld.select();
+        vul();
+    });
     veld.addEventListener('input', () => { getypt = true; vul(); });
-    veld.addEventListener('blur', () => { sluit(); toonDoel(); });
+    veld.addEventListener('blur', () => {
+        vensterWeg = document.activeElement === veld;
+        sluit();
+        toonDoel();
+    });
     veld.addEventListener('keydown', e => {
         if (e.isComposing) return;
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

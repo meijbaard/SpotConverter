@@ -3,6 +3,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { laadTestData } from './helpers/data.mjs';
+import { getStationByCode } from '../assets/js/state.js';
 import { parseMessage } from '../assets/js/parser.js';
 import { analyzeTrajectory } from '../assets/js/routing.js';
 import { doelKaartHtml } from '../assets/js/weergave.js';
@@ -28,9 +29,10 @@ test('de exacte afkorting staat bovenaan', () => {
 
 test('elk station in het netwerk is te vinden op zijn code en op zijn naam', () => {
     for (const code of netwerkCodes()) {
-        assert.equal(codes(code)[0], code, `code ${code}`);
-        const { resultaten } = zoekStations(code, { alleenNetwerk: true });
-        assert.equal(codes(resultaten[0].name_long)[0], code, `naam ${resultaten[0].name_long}`);
+        // Rh is in de groep Rheine; Rheden staat er direct onder
+        assert.equal(codes(code)[code === 'RH' ? 1 : 0], code, `code ${code}`);
+        const naam = getStationByCode(code).name_long;
+        assert.ok(codes(naam).slice(0, 2).includes(code), `naam ${naam}`);
     }
 });
 
@@ -42,6 +44,20 @@ test('zoeken op naam: begin, losse woorden, korte naam en zonder accent', () => 
     assert.equal(codes("'t hout")[0], 'HMH');
     assert.equal(codes('visé').join(), codes('vise').join());
     assert.equal(codes('de lutte')[0], 'LUTTE');
+});
+
+test('namen en afkortingen betekenen hetzelfde als in een spotbericht', () => {
+    const verwacht = {
+        amsterdam: 'ASD', rotterdam: 'RTD', utrecht: 'UT', westhaven: 'AWH', rh: 'RHEINE', hbth: 'BH',
+        kfhn: 'KFH', harselaar: 'BNVA', denbosch: 'HT', badbentheim: 'BH', shertogenbosch: 'HT',
+        'amsterdam cs': 'ASD', 'utrecht cs': 'UT', 'rotterdam cs': 'RTD'
+    };
+    for (const [vraag, code] of Object.entries(verwacht)) assert.equal(codes(vraag)[0], code, vraag);
+});
+
+test('Stations-tab: grote stations eerst en een stuk uit de code werkt', () => {
+    assert.equal(codes('amsterdam', {})[0], 'ASD');
+    assert.ok(codes('wwp', {}).includes('AMFWWP'));
 });
 
 test('alleen het netwerk, tenzij de Stations-tab om alles vraagt', () => {

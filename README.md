@@ -132,6 +132,9 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── routing.js      # routeanalyse & ETA-berekening
 │       ├── richting.js     # schat de richting bij een spot met één station
 │       ├── message.js      # groepsbericht-generator
+│       ├── weergave.js     # doelkaart, aftelling en badges (zonder DOM)
+│       ├── zoeker.js       # stations zoeken en suggesties (zonder DOM)
+│       ├── doelkiezer.js   # zoekveld voor het doelstation
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
 │       ├── dienstregeling.js # doorkomststaat (V/D/A-rijen, materieel, snelheid)
 │       ├── pdfstaat.js     # PDF-generator (Courier, kader, logo; geen dependencies)
@@ -318,7 +321,8 @@ MIT © 2025–2026 Mark Eijbaard
 
 - **Zoeken in plaats van bladeren**: typ een naam of afkorting ("amf", "den bosch", "amersf goed") en kies uit de beste treffers. Alleen stations waar de app een route over kan rekenen doen mee, inclusief spotplekken
 - **Voordat je typt** staan de stations op de route van je spot er al, met de verwachte tijd, en daaronder de vijf stations die je eerder koos
-- **Geen vast doelstation meer bij het eerste bezoek**: dat was Baarn. Een station dat je in de doelkaart aantikt kun je daar meteen onthouden
+- **Afkortingen uit de groep** werken ook hier: "rh" is Rheine, "rotterdam" is Rotterdam Centraal, "denbosch" mag aan elkaar
+- **Geen vast doelstation meer**: dat was Baarn. Koos je nooit zelf een station, dan kies je Baarn nu één keer; een eerder gekozen station blijft staan. Een station dat je in de doelkaart aantikt kun je daar meteen onthouden
 - De **Stations-tab** zoekt op dezelfde manier: de exacte afkorting staat bovenaan ("brn" geeft Baarn vóór Baarn aansluiting) en er staan hooguit zestig resultaten
 
 ### v5.10.0 — Doelkaart: het antwoord bovenaan

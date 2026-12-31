@@ -21,7 +21,6 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 - ✅ Datapipeline: coördinaten ophalen, afstanden genereren, samenhang valideren — plus testsuite en CI
 
 **Bekende beperkingen:**
-- Doelstation kiezen = scrollen door 1600+ opties; het groepsbericht staat onderaan een soms lange tijdlijn (fase 1)
 - Goederenpaden dekken alleen de Gooilijn; alle andere corridors tonen "± schatting" (🧊 geparkeerd)
 - Spottersaliassen (RH → Rheine, Oss → O) staan nog in code in plaats van in data
 
@@ -32,8 +31,8 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 *Doel: de bestaande functionaliteit sneller, duidelijker en robuuster maken. Geen nieuwe architectuur.*
 
 ### UX
-- 📋 **Groepsbericht prominenter**: het bericht is hét eindproduct — toon het direct onder de analyse-header (tijdlijn inklapbaar), of maak de kopieerknop sticky op mobiel
-- 📋 **Doelstation als zoekveld**: vervang de 1600-opties-dropdown door een combobox met zoeken, recente keuzes en favorieten
+- ✅ **Groepsbericht prominenter** (v5.10.0): Kopieer en Deel staan in de doelkaart bovenaan het resultaat
+- ✅ **Doelstation als zoekveld** (v5.11.0): zoeken op naam of afkorting, met de route van de spot en de laatste keuzes als suggestie
 - 📋 **Herkenning zichtbaar maken**: toon als chips wat de parser herkende (tijd · station · richting · loc · lading). Vergroot vertrouwen én stuurt spotters richting de Gouden Formule
 - 📋 **Betere foutmelding**: bij "geen geldig traject" tonen wélke stations herkend zijn en een suggestie doen ("UTM herkend — bedoelde je ri Ut of ri Amf?")
 - 📋 **Tijdlijn-filter**: technische punten (aansluitingen, overloopwissels) standaard inklappen achter "toon alle punten"
@@ -71,7 +70,7 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 
 - ✅ **v5.1 — Huisstijl "Perron"**: flessengroen met crème, afgeronde segmenten, pill-knoppen, zwevende tabbar; tijdlijn-filter (tussenstations inklapbaar) meegenomen
 - ✅ **v5.2 (eerste stap) — Somda-doorkomststaat**: de officiële embedbare afbeeldingsfeed van somda.nl toont de dienstregeling rond de verwachte doorkomst op het doelstation. 📋 Vervolg: échte conflictdetectie vergt machine-leesbare data — daarvoor de somda-beheerder benaderen over een datafeed
-- 📋 **Resterende fase-1-UX-punten**: doelstation als zoekveld, parser-chips, betere foutmelding met suggestie, donkere modus
+- 📋 **Resterende fase-1-UX-punten**: parser-chips, betere foutmelding met suggestie, donkere modus
 
 ---
 

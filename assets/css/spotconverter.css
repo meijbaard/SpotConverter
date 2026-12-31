@@ -175,11 +175,12 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 .doel-wis:hover { background: var(--waas); }
 .doel-wis:focus-visible { outline: 2px solid var(--groen-donker); outline-offset: -4px; }
 .doel-lijst {
-  position: absolute; z-index: 30; top: calc(100% + 0.35rem); right: 0;
+  position: absolute; z-index: 70; top: calc(100% + 0.35rem); right: 0;
   width: max(100%, 20rem); max-width: calc(100vw - 2rem); max-height: 19rem; overflow-y: auto;
   overscroll-behavior: contain;
   margin: 0; padding: 0.35rem; list-style: none;
   background: var(--wit); border-radius: var(--rond-klein);
+  border: 1px solid transparent; /* zichtbaar in de hoogcontrastmodus */
   box-shadow: 0 10px 30px rgba(33, 71, 54, 0.22), inset 0 0 0 1px var(--waas-diep);
 }
 .doel-lijst ul { margin: 0; padding: 0; list-style: none; }
@@ -188,7 +189,8 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
   min-height: 44px; padding: 0.35rem 0.75rem; border-radius: 10px; cursor: pointer;
 }
 .doel-lijst [role="option"]:hover { background: var(--waas); }
-.doel-lijst [role="option"][aria-selected="true"] { background: var(--waas-diep); }
+.doel-lijst [role="option"][aria-selected="true"] { background: var(--waas-diep); outline: 2px solid var(--groen); outline-offset: -2px; }
+.doel-lijst [aria-selected="true"] .doel-extra { color: var(--inkt); }
 .doel-naam { font-weight: 600; overflow-wrap: anywhere; }
 .doel-extra { font-size: 0.82rem; color: #5f6a62; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .doel-groep { padding: 0.5rem 0.75rem 0.2rem; font-size: 0.78rem; font-weight: 700; color: var(--groen); }
