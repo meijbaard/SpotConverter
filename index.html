@@ -103,11 +103,16 @@
             <button id="paste-btn" class="btn" type="button" title="Plak vanaf klembord">📋 Plak</button>
             <button id="example-btn" class="btn btn-ghost" type="button">Voorbeeld</button>
             <div class="doel-keuze">
-              <label for="targetStationSelect">Doelstation</label>
-              <select id="targetStationSelect" class="input select-pill" title="Optioneel, voor de doorkomsttijd. Je keuze wordt onthouden op dit apparaat."></select>
+              <label for="doelstation">Doelstation</label>
+              <div class="doelkiezer" id="doelkiezer">
+                <input type="text" id="doelstation" class="input" role="combobox" aria-expanded="false" aria-controls="doelstation-lijst" aria-autocomplete="list" aria-describedby="doelstation-hint" placeholder="Waar spot je meestal?" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" />
+                <button type="button" id="doelstation-wis" class="doel-wis" aria-label="Doelstation wissen" hidden>×</button>
+                <ul id="doelstation-lijst" class="doel-lijst" role="listbox" aria-label="Stations" hidden></ul>
+                <span id="doelstation-status" class="alleen-voorlezen" role="status"></span>
+              </div>
             </div>
           </div>
-          <p class="field-hint">Doelstation is optioneel (voor de doorkomsttijd) en wordt onthouden op dit apparaat.</p>
+          <p class="field-hint" id="doelstation-hint">Doelstation is optioneel (voor de doorkomsttijd). Zoek op naam of afkorting; je keuze wordt onthouden op dit apparaat.</p>
         </div>
 
         <div id="journey-output" class="journey-output" aria-live="polite">
@@ -224,7 +229,7 @@
         </nav>
       </div>
       <div class="container footer-onder">
-        <p>Versie 5.10.1 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
+        <p>Versie 5.11.0 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
         <p>Gebouwd op openbare bronnen — zie <a href="bronnen.html">Bronnen &amp; spelregels</a>. Geen officiële dienst van NS of ProRail.</p>
         <p>Fotografie: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></p>
       </div>

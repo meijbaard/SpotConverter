@@ -1,15 +1,19 @@
 // app.js
 import { initializeData } from './api.js';
-import { getState } from './state.js';
 import { parseMessage } from './parser.js';
 import { analyseerSpot } from './richting.js';
 import { renderRadar } from './radar.js';
+import { initDoelkiezer } from './doelkiezer.js';
+import { zoekStations } from './zoeker.js';
 import * as UI from './ui.js';
 
 const EXAMPLE_MESSAGE = '13:07 Bh ri Asd RFO 193 150 met keteltrein';
 
 let debounceTimeout = null;
 let searchDebounceTimeout = null;
+let laatsteAnalyse = null; // voor de stations op de route in het zoekveld
+
+const MAX_ZOEKRESULTATEN = 60;
 
 async function initApp() {
     UI.toggleLoader(true);
@@ -17,7 +21,8 @@ async function initApp() {
         await initializeData();
 
         // UI initialiseren na succesvol laden
-        UI.populateStationDropdowns();
+        initDoelkiezer({ getAnalyse: () => laatsteAnalyse, onKies: processMessage });
+        UI.populateHeatmapStations();
         UI.populateHeatmapDayDropdown();
         UI.updateHeatmap();
         UI.renderPatronen();
@@ -118,14 +123,6 @@ function setupEventListeners() {
         });
     }
 
-    const targetStationSelect = document.getElementById('targetStationSelect');
-    if (targetStationSelect) {
-        targetStationSelect.addEventListener('change', () => {
-            UI.saveTargetStation(targetStationSelect.value);
-            processMessage();
-        });
-    }
-
     const stationSearchInput = document.getElementById('stationSearchInput');
     if (stationSearchInput) {
         stationSearchInput.addEventListener('input', () => {
@@ -187,6 +184,7 @@ function processMessage() {
     if (uitleg) uitleg.style.display = (!messageInput || !messageInput.trim()) ? '' : 'none';
 
     if (!messageInput || !messageInput.trim()) {
+        laatsteAnalyse = null;
         const journeyOutput = document.getElementById('journey-output');
         if (journeyOutput) journeyOutput.innerHTML = '<p class="muted">Plak een spotbericht om het reisoverzicht te genereren.</p>';
         const parsedOutput = document.getElementById('parsed-data-output');
@@ -196,25 +194,14 @@ function processMessage() {
 
     const parsedMessage = parseMessage(messageInput);
 
-    const analysis = analyseerSpot(parsedMessage);
-    UI.displayResults(analysis);
+    laatsteAnalyse = analyseerSpot(parsedMessage);
+    UI.displayResults(laatsteAnalyse);
 }
 
 function searchStations() {
-    const query = document.getElementById('stationSearchInput')?.value.toLowerCase().trim();
-    const stations = getState().stations;
-    if (!stations.length || !query) {
-        UI.renderSearchResults([], false);
-        return;
-    }
-
-    const results = stations.filter(t => {
-        const code = t.code || "";
-        const name = t.name_long || "";
-        return code.toLowerCase().includes(query) || name.toLowerCase().includes(query);
-    });
-
-    UI.renderSearchResults(results, true);
+    const query = document.getElementById('stationSearchInput')?.value.trim();
+    const { resultaten, totaal } = zoekStations(query, { max: MAX_ZOEKRESULTATEN });
+    UI.renderSearchResults(resultaten, !!query, totaal);
 }
 
 // Initieer de applicatie zodra de pagina is geladen

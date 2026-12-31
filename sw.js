@@ -5,7 +5,7 @@
 //   beschikbaar blijft maar online altijd vers is.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.10.1';
+const VERSION = 'v5.11.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -31,6 +31,8 @@ const PRECACHE_URLS = [
   'assets/js/dienstregeling.js',
   'assets/js/pdfstaat.js',
   'assets/js/weergave.js',
+  'assets/js/zoeker.js',
+  'assets/js/doelkiezer.js',
   'assets/js/ui.js',
   'manifest.json',
   'assets/images/favicon.svg',

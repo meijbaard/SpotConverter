@@ -120,9 +120,9 @@ function doelNotities(analysis, index, werkzaamheden) {
  * De doelkaart: wanneer komt deze trein bij jouw station, en het bericht voor
  * de groep. `werkzaamheden` zijn die tussen de spotplek en het doelstation;
  * `tijdelijkVoor` is het bewaarde doelstation als er voor deze spot een ander
- * station is aangetikt.
+ * station is aangetikt, `tijdelijk` zegt dát er een is aangetikt.
  */
-export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamheden = [], tijdelijkVoor = null } = {}) {
+export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamheden = [], tijdelijk = false, tijdelijkVoor = null } = {}) {
     const { station, index, status } = vindDoel(analysis, targetCode);
     const spot = analysis.journey[0];
     const marge = analysis.grensmarge;
@@ -144,8 +144,12 @@ export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamh
     if (margeTelt) regels.push(`<li>${escHtml(grensmargeTekst(marge, stationNaam(marge.code)))}</li>`);
 
     let keuze = '';
-    if (tijdelijkVoor) {
-        keuze = `<p class="doelkaart-keuze"><button type="button" class="doelkaart-station" data-doel="">Terug naar ${escHtml(stationNaam(tijdelijkVoor))}</button></p>`;
+    if (tijdelijk || tijdelijkVoor) {
+        const terug = tijdelijkVoor ? `Terug naar ${escHtml(stationNaam(tijdelijkVoor))}` : 'Ander station';
+        keuze = `<div class="doelkaart-keuze">
+          <button type="button" class="doelkaart-station" data-doel="">${terug}</button>
+          <button type="button" class="doelkaart-station" data-onthoud="${escHtml(station.code)}">Onthoud als doelstation</button>
+        </div>`;
     } else if (status !== 'op-route') {
         const knoppen = keuzeStations(analysis, { nu, zonder: station.code })
             .map(s => `<button type="button" class="doelkaart-station" data-doel="${escHtml(s.code)}">${escHtml(s.name)} <span>${escHtml(s.time)}</span></button>`);
