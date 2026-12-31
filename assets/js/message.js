@@ -36,18 +36,12 @@ export function tijdVolgensPad(station) {
     return !!station.viaPad;
 }
 
-/** Staat het enige herkende station achter 'ri'? Dan ontbreekt juist de spotplek. */
-function doelIsHetEneStation(parsed) {
-    const tekst = parsed.originalMessage || '';
-    const ri = tekst.search(/(?:^|\s)(?:ri|ric|richting)(?:\s|\.)/i);
-    return parsed.routeCodes.length === 1 && Number.isInteger(parsed.eersteIndex) && ri !== -1 && parsed.eersteIndex > ri;
-}
-
 /**
  * Korte, behulpzame uitleg waarom er geen route is, per `reden` uit
- * analyzeTrajectory. Geeft { titel, tekst } terug (platte tekst).
+ * analyzeTrajectory. Geeft { titel, tekst } terug (platte tekst). `details`
+ * (uit foutDetails) noemt het woord of de stations waar het om gaat.
  */
-export function foutUitleg(reden, parsed = null) {
+export function foutUitleg(reden, parsed = null, { onbekend = null, alleenRichting = false, stations = [], buiten = [] } = {}) {
     const voorbeeld = '„13:07 Bh ri Asd RFO 193 150”';
     switch (reden) {
         case 'geen-tijd':
@@ -62,11 +56,29 @@ export function foutUitleg(reden, parsed = null) {
                     tekst: `Gebruik de stationsafkorting waar je hem zag en de richting, bijvoorbeeld ${voorbeeld}. Twijfel je over een afkorting? Zoek hem op in het tabblad Stations.`
                 };
             }
-            if (parsed?.hasDirectionMarker && doelIsHetEneStation(parsed)) {
+            if (alleenRichting || parsed?.plekken?.alleenDoel) {
                 const doel = berichtCode(parsed.routeCodes[0]);
                 return {
                     titel: `Waar is de trein richting ${doel} gezien?`,
                     tekst: `${doel} is herkend als richting, maar de plek waar je hem zag niet. Zet die vóór „ri”, bijvoorbeeld ${voorbeeld}. Klopt de afkorting? Controleer hem in het tabblad Stations.`
+                };
+            }
+            if (buiten.length) {
+                return {
+                    titel: `${buiten[0]} ligt buiten het goederennetwerk`,
+                    tekst: 'SpotConverter kan vanaf dit station geen route berekenen. Klopt de afkorting? Gebruik anders het dichtstbijzijnde station op de route.'
+                };
+            }
+            if (onbekend) {
+                return {
+                    titel: `„${onbekend}” is niet herkend als station`,
+                    tekst: `${stations[0] ? `Gespot in ${stations[0]}, maar de richting ontbreekt. ` : ''}Gebruik na „ri” een stationsafkorting. Twijfel je? Zoek hem op in het tabblad Stations.`
+                };
+            }
+            if (stations.length === 1) {
+                return {
+                    titel: 'De richting ontbreekt',
+                    tekst: `Gespot in ${stations[0]}. Zet er „ri” en een station bij, bijvoorbeeld ${voorbeeld}.`
                 };
             }
             return {
@@ -76,12 +88,15 @@ export function foutUitleg(reden, parsed = null) {
         case 'buiten-netwerk':
             return {
                 titel: 'Station buiten het goederennetwerk',
-                tekst: 'De herkende stations liggen niet op het netwerk dat SpotConverter doorrekent. Gebruik een station op de route zelf, bijvoorbeeld het dichtstbijzijnde knooppunt.'
+                tekst: buiten.length
+                    ? `${buiten.join(' en ')} ${buiten.length > 1 ? 'liggen' : 'ligt'} niet op het netwerk dat SpotConverter doorrekent. Klopt de afkorting? Gebruik anders het dichtstbijzijnde station op de route.`
+                    : 'De herkende stations liggen niet op het netwerk dat SpotConverter doorrekent. Gebruik een station op de route zelf, bijvoorbeeld het dichtstbijzijnde knooppunt.'
             };
         case 'geen-verbinding':
             return {
                 titel: 'Geen route tussen deze stations',
-                tekst: 'De stations liggen in het netwerk, maar er is geen goederenroute in deze volgorde. Zet eerst waar je hem zag, dan „ri” en de richting, en laat tussenstations weg die niet op de route liggen.'
+                tekst: (stations.length > 1 ? `Gelezen als: ${stations.join(' → ')}. ` : '')
+                    + 'De stations liggen in het netwerk, maar er is geen goederenroute in deze volgorde. Zet eerst waar je hem zag, dan „ri” en de richting, en laat tussenstations weg die niet op de route liggen.'
             };
         default:
             return {

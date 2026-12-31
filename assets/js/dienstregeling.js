@@ -15,6 +15,19 @@ function datumTekst(datum) {
     return `${weekdag} ${String(datum.getDate()).padStart(2, '0')} ${maand} ${datum.getFullYear()}`.toUpperCase();
 }
 
+/**
+ * Aankomst en vertrek ("HH:MM") op een station waar de trein wacht of kopmaakt,
+ * anders null. finalTime ligt ná het wachten en vóór het kopmaken.
+ */
+export function stopTijden({ finalTime, waitTime = 0, kopmaken = false, kopMinuten = 0 }) {
+    if (!(waitTime > 0) && !kopmaken) return null;
+    const kop = kopmaken ? (kopMinuten || KOPMAAK_MINUTEN) : 0;
+    return {
+        aankomst: HHMM(new Date(finalTime.getTime() - Math.max(0, waitTime) * 60000)),
+        vertrek: HHMM(new Date(finalTime.getTime() + kop * 60000))
+    };
+}
+
 /** Materieel als tekst, volgens dezelfde regels als het groepsbericht. */
 export function materieelTekst(p) {
     const parts = [];
@@ -77,15 +90,10 @@ export function buildDienstregeling(analysis, datum = new Date(), { targetCode =
             rijen.push({ ...basis, type: 'V', tijd: HHMM(station.finalTime) });
         } else if (i === laatste) {
             rijen.push({ ...basis, type: 'A', tijd: HHMM(station.finalTime) });
-        } else if (station.waitTime > 0) {
-            // finalTime is het vertrek (na de wachttijd); de aankomst ligt ervoor
-            const aankomst = new Date(station.finalTime.getTime() - station.waitTime * 60000);
-            rijen.push({ ...basis, type: 'A', tijd: HHMM(aankomst) });
-            rijen.push({ ...basis, type: 'V', tijd: HHMM(station.finalTime) });
-        } else if (station.kopmaken) {
-            const vertrek = new Date(station.finalTime.getTime() + (station.kopMinuten || KOPMAAK_MINUTEN) * 60000);
-            rijen.push({ ...basis, type: 'A', tijd: HHMM(station.finalTime) });
-            rijen.push({ ...basis, type: 'V', tijd: HHMM(vertrek) });
+        } else if (stopTijden(station)) {
+            const { aankomst, vertrek } = stopTijden(station);
+            rijen.push({ ...basis, type: 'A', tijd: aankomst });
+            rijen.push({ ...basis, type: 'V', tijd: vertrek });
         } else {
             rijen.push({ ...basis, type: 'D', tijd: HHMM(station.finalTime) });
         }
