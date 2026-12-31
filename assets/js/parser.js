@@ -171,7 +171,7 @@ export function parseMessage(message) {
         'borne': 'BN', 'holten': 'HON', 'bentheim': 'BH',
         'amfge': 'AMFGA', 'amfpon': 'AMF', 'kfhz': 'KFH', 'odzg': 'ODZ',
         'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
-        'gildehaus': 'GI', 'zenderen': 'ZDR', 'schüttorf': 'SCHUTTORF'
+        'twello': 'TWL', 'gildehaus': 'GI', 'zenderen': 'ZDR', 'schüttorf': 'SCHUTTORF'
     };
     // Plaatsen langs de Bentheimroute waar vanuit het veld gespot wordt. Als
     // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
