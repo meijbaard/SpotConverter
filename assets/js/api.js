@@ -188,6 +188,7 @@ async function loadOvergangen() {
         if (Array.isArray(data.verboden)) updateState('bannedTurns', data.verboden);
         if (Array.isArray(data.kopmaken)) updateState('reversalTurns', data.kopmaken);
         if (Array.isArray(data.mijden)) updateState('avoidTrajecten', data.mijden);
+        if (Array.isArray(data.alleenLokaal)) updateState('lokaleTrajecten', data.alleenLokaal);
         if (Array.isArray(data.corridors)) updateState('corridors', data.corridors);
     } catch (error) {
         console.warn("Kon overgangen.json niet laden; alle overgangen worden toegestaan.", error);

@@ -1,5 +1,5 @@
 {
-  "_comment": "Regels voor automatische route-extrapolatie. Regels worden in volgorde geëvalueerd; de eerste match wint. 'anyOf' = minstens één term in het bericht, 'allOf' = uit elke groep minstens één term, 'cargoAnyOf' = herkende ladingcategorie, 'via' = tussenstations die vóór de bestemming worden toegevoegd (via-punten waar de trein al langs is vervallen). Korte termen (t/m vier tekens) matchen alleen aan het begin van een woord. 'alleenOp' = trajecten waarop zonder naam wordt doorgetrokken: voor de oostregel en voor een westregel die alleen op de ladingsoort matcht moet het laatste baanvak van de route op een van deze trajecten liggen, tenzij het bericht zelf om doortrekken vraagt (e.v.). Een westregel die op een naam in het bericht matcht geldt overal. De rijrichting volgt uit het netwerk: komt de trein dichter bij 'east.voorbij' (het punt voorbij het oostelijke eindpunt), dan geldt de oostregel, anders de eerste westregel die matcht. Een verlengde route die een station twee keer aandoet wordt niet gebruikt.",
+  "_comment": "Regels voor automatische route-extrapolatie. Regels worden in volgorde geëvalueerd; de eerste match wint. 'anyOf' = minstens één term in het bericht, 'allOf' = uit elke groep minstens één term, 'cargoAnyOf' = herkende ladingcategorie, 'via' = tussenstations die vóór de bestemming worden toegevoegd (via-punten waar de trein al langs is vervallen). Korte termen (t/m vier tekens) matchen alleen aan het begin van een woord. 'alleenOp' = trajecten waarop zonder naam wordt doorgetrokken: voor de oostregel en voor een westregel die alleen op de ladingsoort matcht moet het laatste baanvak van de route op een van deze trajecten liggen, tenzij het bericht zelf om doortrekken vraagt (e.v.). Een westregel die op een naam in het bericht matcht geldt overal. De rijrichting volgt uit het netwerk: komt de trein dichter bij 'east.voorbij' (het punt voorbij het oostelijke eindpunt), dan geldt de oostregel, anders de eerste westregel die matcht. 'vervolg' = tussenstations bij een bepaald gemeld doel; een vervolg in een regel gaat voor het algemene. Treinen ri Dvge of ri Dv gaan via Amersfoort (backtest: 13 van 13 teruggeziene locs ri Dvge), PCC ri Dvge gaat via Zutphen en Arnhem. Een vervolg dat een flinke omweg is vervalt. 'oostVervolg' = doelen waar een trein die van het genoemde station komt doorrijdt naar het oosten (uit Zutphen naar Dvge: door naar Bad Bentheim). Een verlengde route die een station twee keer aandoet wordt niet gebruikt.",
   "alleenOp": [
     "Bentheimroute",
     "Gooilijn-Amsterdam",
@@ -7,6 +7,8 @@
     "Gooilijn-Rotterdam Haven (Havens in passeervolgorde)",
     "Gooilijn-Kijfhoek (noord)"
   ],
+  "vervolg": { "DVGE": ["AMF"], "DV": ["AMF"] },
+  "oostVervolg": { "DVGE": ["ZP"] },
   "east": { "append": "BH", "voorbij": "RHEINE" },
   "west": [
     { "label": "UC Onnen (DBC keteltrein)",        "anyOf": ["onnen"],                                                  "dest": "ON", "via": ["ZL"] },
@@ -23,7 +25,7 @@
     { "label": "Tilburg shuttles",                 "anyOf": ["rzepin", "chengdu", "nanjing", "tilburg"],                "dest": "TB" },
     { "label": "Sloehaven (kolen/erts/Nosta)",     "anyOf": ["kolen", "erts", "ijzererts", "nosta", "nostra", "sloe"],  "dest": "SLOE", "via": ["TB"] },
     { "label": "Europoort shuttles",               "anyOf": ["lovosice", "poznań", "poznan"],                           "dest": "ERP" },
-    { "label": "PCC shuttle naar Pernis",          "anyOf": ["pcc"],                                                    "dest": "PS" },
+    { "label": "PCC shuttle naar Pernis",          "anyOf": ["pcc"],                                                    "dest": "PS", "vervolg": { "DVGE": ["ZP", "AH"] } },
     { "label": "Brwinów shuttle naar Botlek",      "anyOf": ["brwinów", "brwinow", "brinow"],                           "dest": "BOT" },
     { "label": "Maasvlakte shuttles",              "anyOf": ["magdeburg"],                                              "dest": "MVT" },
     { "label": "Overige vloeistoffen/containers",  "anyOf": ["zonnebloem", "biodiesel", "lotos"], "cargoAnyOf": ["container", "trailer"], "dest": "KFH" }

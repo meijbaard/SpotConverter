@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.1 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.2 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -201,7 +201,7 @@ python3 chatmining/archief.py --database                       # toont de groepe
 python3 chatmining/archief.py --database --groep "Groepsnaam"
 ```
 
-**`chatmining/backtest.mjs`** — de meetlat voor de rekenmotor. Haalt een groepsexport door de echte app-code en meet parserdekking, lussen en de nauwkeurigheid op strikte locketens (dezelfde loc later op dezelfde dag elders gemeld), met een placebocontrole, en vergelijkt rekenregels voor het oponthoud aan de grens bij Bad Bentheim. Alleen aggregaten; afzenders worden bij het inlezen weggegooid. Draai hem vóór en na elke wijziging aan `routing.js` of de datasets.
+**`chatmining/backtest.mjs`** — de meetlat voor de rekenmotor. Haalt een groepsexport door de echte app-code en meet parserdekking, lussen en de nauwkeurigheid op strikte locketens (dezelfde loc later op dezelfde dag elders gemeld), met een placebocontrole, en vergelijkt rekenregels voor het oponthoud aan de grens bij Bad Bentheim. Telt ook per lading of de trein via Zutphen/Arnhem of via Amersfoort rijdt. Alleen aggregaten; afzenders worden bij het inlezen weggegooid. Draai hem vóór en na elke wijziging aan `routing.js` of de datasets.
 
 ```bash
 node chatmining/backtest.mjs /pad/naar/_chat.txt
@@ -313,6 +313,14 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.9.2 — PCC via Arnhem
+
+- **PCC ri Dvge** rijdt in de voorspelling via Zutphen en Arnhem verder, met kopmaken op Dvge; PCC ri Dv of ri Amf gaat via Amersfoort. Een trein uit Zutphen naar Dvge rijdt door naar Bad Bentheim
+- **Andere treinen ri Dvge of ri Dv** gaan via Amersfoort; shuttles naar Tilburg liepen bij die doelen onterecht via Arnhem
+- **Hgl ri Zp** gaat via Dvge in plaats van over de diesellijn via Goor
+- **Velperbroek** (Va) doet mee en Presikhaaf ligt nu op de lijn naar Zutphen, niet op die naar Zevenaar
+- **Meetlat**: `chatmining/backtest.mjs` telt per lading en per gemeld doel of de trein via Zutphen/Arnhem of via Amersfoort reed
 
 ### v5.9.1 — Eempolder en Pon
 

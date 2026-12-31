@@ -235,3 +235,38 @@ test('IJssellijn vanaf Bad Bentheim: naar Zwolle doorrijden, naar Arnhem kopmake
     assert.ok(zp.finalTime - dvge.finalTime > 40 * 60000, 'omlopen en remproef tellen mee');
     assert.deepEqual(analyzeTrajectory(parseMessage('10:00 Bh ri Dv ri Ah 193 150')).opmerkingen, []);
 });
+
+test('PCC ri Dvge gaat via Zutphen en Arnhem, ri Dv of Amf over de Veluwe', () => {
+    const reis = m => analyzeTrajectory(parseMessage(m)).journey;
+    const codes = m => reis(m).map(s => s.code);
+    for (const m of ['16:26 Hgl ri Dvge 193 564 pcc shuttle', '16:26 Hgl ri Zp 193 564 pcc shuttle']) {
+        const r = codes(m);
+        assert.ok(r.includes('ZP') && r.includes('AH') && !r.includes('AMF'), `${m}: ${r.join(' ')}`);
+        assert.deepEqual(reis(m).filter(s => s.kopmaken).map(s => s.code), ['DVGE'], m);
+    }
+    for (const doel of ['Dv', 'Amf']) {
+        const r = codes(`16:26 Hgl ri ${doel} 193 564 pcc shuttle`);
+        assert.ok(r.includes('AMF') && !r.includes('AH'), r.join(' '));
+        assert.equal(r.at(-1), 'PS');
+    }
+    // Andere treinen ri Dvge rijden over de Veluwe
+    for (const lading of ['pon', 'Kąty shuttle', 'Rzepin shuttle']) {
+        const r = codes(`16:26 Hgl ri Dvge 189 100 ${lading}`);
+        assert.ok(r.includes('AMF') && !r.includes('AH'), `${lading}: ${r.join(' ')}`);
+    }
+    // Uit Zutphen naar Dvge: door naar Bad Bentheim
+    for (const m of ['09:19 Ahpr ri Dvge 193 498 pcc shuttle', '09:19 Zp ri Dvge 193 498 pcc shuttle']) assert.equal(codes(m).at(-1), 'BH', m);
+});
+
+test('Velperbroek en Presikhaaf: juiste kant van de splitsing', () => {
+    const codes = m => analyzeTrajectory(parseMessage(m)).journey.map(s => s.code);
+    assert.deepEqual(codes('11:21 Va ri Zp 193 150').slice(0, 3), ['VA', 'AHPR', 'VP']);
+    assert.deepEqual(codes('11:21 Ah ri Zv 193 150').slice(0, 4), ['AH', 'AHP', 'VA', 'WTV']);
+    assert.ok(!codes('12:18 Ahpr ri Dvge 193 150').includes('AH'));
+});
+
+test('diesellijn Zutphen - Hengelo: alleen voor spots op de lijn zelf', () => {
+    const codes = m => analyzeTrajectory(parseMessage(m)).journey.map(s => s.code);
+    assert.ok(codes('10:00 Hgl ri Zp 193 150').includes('DVGE'));
+    assert.deepEqual(codes('10:00 Lc ri Zp 193 150'), ['LC', 'ZP']);
+});
