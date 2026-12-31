@@ -44,6 +44,7 @@ spoorkaart/
 werkzaamheden/
 afstanden_check/*.py
 afstanden_check/out_osm/*.csv
+afstanden_check/prorail/
 **/__pycache__
 
 # Lokale rommel

@@ -226,7 +226,9 @@ In `afstanden_check/` (allemaal zonder externe dependencies, tenzij vermeld):
 ```bash
 python3 afstanden_check/genereer_afstanden.py --dry-run   # eerst kijken
 python3 afstanden_check/genereer_afstanden.py             # dan schrijven
-python3 afstanden_check/meet_spoorafstanden.py            # schattingen vervangen door spoorlengte (netwerk: maps.prorail.nl)
+python3 afstanden_check/meet_spoorafstanden.py            # schattingen vervangen door spoorlengte (rekent met de bewaarde ProRail-data)
+python3 afstanden_check/bewaar_prorail.py                 # kopie van de open spoordata verversen
+python3 afstanden_check/bewaar_prorail.py --controleer    # bewaarde kopie nalezen, zonder netwerk
 ```
 
 **`osm_station_check.py`** — zoekt stations uit `trajecten.json` op in OpenStreetMap (Nominatim) en slaat coördinaten op. Vereist `pip install pandas requests tqdm`; respecteer de rate limit (`--sleep 0.8`).
@@ -297,7 +299,7 @@ Issues en pull requests welkom via [GitHub Issues](https://github.com/meijbaard/
 - **Nico Spilt** — spottersafkortingen
 - **[treinposities.nl](https://treinposities.nl/)** — vervoerders- en locomotiefdatabase
 - **[ProRail spoorkaart](https://www.prorail.nl/siteassets/homepage/reizen/documenten/pr_spoorkaart_nl2024_web.pdf)** — basis voor trajecten.json
-- **[ProRail Basiskaart](https://data.overheid.nl/dataset/prorail-basiskaart)** (open data, CC-BY 4.0) — spoorligging voor de afstanden langs het spoor en voor de spotplekken Bathmen, Teuge en Assel
+- **[ProRail Basiskaart](https://data.overheid.nl/dataset/prorail-basiskaart)** (open data, CC-BY 4.0) — kopie van 31 december 2026 in `afstanden_check/prorail/` (GeoJSON, gzip); spoorligging voor de afstanden langs het spoor en voor de spotplekken Bathmen, Teuge en Assel
 - **[michaeldittrich.de](https://www.michaeldittrich.de/abkuerzungen/index.php)** — Duitse stationsafkortingen
 - **[Arthur's Treinenpagina](https://www.arthurstreinenpagina.nl)** — locomotief- en wagonafbeeldingen
 - **OpenStreetMap / Nominatim** — stationscoördinaten (© OSM-bijdragers)
