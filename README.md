@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -311,6 +311,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.9.1 — Eempolder en Pon
+
+- **Eempolder** ligt nu bij de overweg Weideweg (A.P. Hilhorstweg), met de plek uit de ProRail Basiskaart; "Weideweg" en "Hilhorstweg" worden ook herkend
+- **Pon-treinen** rijden in de voorspelling tot Amfge. Amfge – Amfpon is een aparte rit, die telt als hij zelf gespot wordt
+- **Richtingkennis** opnieuw geleerd, nu Amfge een eigen punt is
 
 ### v5.9.0 — Tijdmarge aan de grens
 

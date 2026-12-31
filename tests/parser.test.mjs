@@ -195,7 +195,7 @@ test('veldplaatsen langs de Bentheimroute: De Lutte, Gildehaus, Deurningen, Zend
 test('pon is lading, behalve als plaats bij ri; vervoerders en ladingwoorden zijn geen station', () => {
     const codes = m => parseMessage(m).routeCodes;
     assert.deepEqual(codes('10:30 Amf ri Bh DBC 189 100 pon'), ['AMF', 'BH']);
-    assert.deepEqual(codes('10:30 Bh ri Pon DBC 189 100'), ['BH', 'AMFPON']);
+    assert.deepEqual(codes('10:30 Bh ri Pon DBC 189 100'), ['BH', 'AMFGE']);
     assert.deepEqual(codes('10:30 Pon ri Bh DBC 189 100'), ['AMFPON', 'BH']);
     assert.deepEqual(codes('10:30 Amfge ri Amfpon DBC 6418'), ['AMFGE', 'AMFPON']);
     assert.deepEqual(codes('10:30 Hgl RXP met zand'), ['HGL']);
@@ -216,6 +216,7 @@ test('spotplekken Koppelpoort, Eempolder en Olst', () => {
     const codes = m => parseMessage(m).routeCodes;
     assert.deepEqual(codes('10:00 Koppelpoort ri Bh 193 150'), ['KOPPELPOORT', 'BH']);
     assert.deepEqual(codes('10:00 Eempolder ri Amf 193 150'), ['EEMPOLDER', 'AMF']);
+    assert.deepEqual(codes('10:00 Weideweg ri Amf 193 150'), ['EEMPOLDER', 'AMF']);
     assert.deepEqual(codes('10:00 Olst ri Zl 193 150'), ['OST', 'ZL']);
     assert.deepEqual(codes('10:00 Amf (Koppelpoort) ri Bh 193 150'), ['AMF', 'BH']);
 });
