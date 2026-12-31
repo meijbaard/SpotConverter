@@ -211,3 +211,11 @@ test('voluit geschreven plaatsen tellen vooraan en na ri, niet in een treinnaam'
     assert.deepEqual(codes('10:00 Hgl ri Bh 193 150 Rotterdam shuttle'), ['HGL', 'BH']);
     assert.deepEqual(codes('10:00 Wgmn ri Bh 193 150'), ['WGM', 'BH']);
 });
+
+test('spotplekken Koppelpoort, Eempolder en Olst', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    assert.deepEqual(codes('10:00 Koppelpoort ri Bh 193 150'), ['KOPPELPOORT', 'BH']);
+    assert.deepEqual(codes('10:00 Eempolder ri Amf 193 150'), ['EEMPOLDER', 'AMF']);
+    assert.deepEqual(codes('10:00 Olst ri Zl 193 150'), ['OST', 'ZL']);
+    assert.deepEqual(codes('10:00 Amf (Koppelpoort) ri Bh 193 150'), ['AMF', 'BH']);
+});

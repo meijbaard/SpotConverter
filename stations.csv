@@ -1733,3 +1733,5 @@ id,code,uic,name_short,name_medium,name_long,slug,country,type
 2567,ZLO,,,Zwolle Opstel,Zwolle Opstel,,NL,
 2568,ZLRZ,,,Zwolle Raccordement Zuid,Zwolle Raccordement Zuid,,NL,
 2569,ZVBTWA,,,Zevenaar Betuweroute aansluiting,Zevenaar Betuweroute aansluiting,,NL,
+2570,KOPPELPOORT,,,Koppelpoort,Koppelpoort (Amersfoort),,NL,
+2571,EEMPOLDER,,,Eempolder,Eempolder (Amersfoort - Baarn),,NL,

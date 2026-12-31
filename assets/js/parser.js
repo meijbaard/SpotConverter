@@ -178,7 +178,7 @@ export function parseMessage(message) {
         'cov': 'COETA',
         'ehvwpl': 'EHV', 'zlo': 'ZL', 'zlrz': 'ZL',
         'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
-        'twello': 'TWL', 'gildehaus': 'GI', 'zenderen': 'ZDR',
+        'twello': 'TWL', 'olst': 'OST', 'gildehaus': 'GI', 'zenderen': 'ZDR',
         'teuge': 'TUG', 'assel': 'ASL', 'bathmen': 'BTH', 'harselaar': 'BNVA', 'schüttorf': 'SCHUTTORF'
     };
     // Voluit geschreven plaatsen van alle spotgroepen. Ze komen ook voor in
@@ -199,10 +199,11 @@ export function parseMessage(message) {
         'sittard': 'STD', 'chemelot': 'LUTDSM', 'beatrixhaven': 'MTTRIX', 'maastricht': 'MT', 'visé': 'FVS',
         'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
     };
-    // Plaatsen langs de Bentheimroute waar vanuit het veld gespot wordt. Als
+    // Plaatsen langs de Bentheimroute en Gooilijn waar vanuit het veld gespot wordt. Als
     // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
     // ze een toelichting ("Bh ri Hgl, 13:20 door De Lutte") en geen via-punt
-    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF', 'TUG', 'ASL', 'BTH']);
+    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF', 'TUG', 'ASL', 'BTH',
+        'KOPPELPOORT', 'EEMPOLDER']);
     const hoofdletterAliases = ['nl']; // alleen als NL/Nl geschreven, niet in lopende tekst
 
     // Vervoerdersafkortingen die óók een stationscode zijn (RTB = Rotterdam
