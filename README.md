@@ -317,6 +317,7 @@ MIT © 2025–2026 Mark Eijbaard
 ### v5.9.2 — PCC via Arnhem
 
 - **PCC ri Dvge** rijdt in de voorspelling via Zutphen en Arnhem verder, met kopmaken op Dvge; PCC ri Dv of ri Amf gaat via Amersfoort. Een trein uit Zutphen naar Dvge rijdt door naar Bad Bentheim
+- **Andere treinen ri Dvge of ri Dv** gaan via Amersfoort; shuttles naar Tilburg liepen bij die doelen onterecht via Arnhem
 - **Hgl ri Zp** gaat via Dvge in plaats van over de diesellijn via Goor
 - **Velperbroek** (Va) doet mee en Presikhaaf ligt nu op de lijn naar Zutphen, niet op die naar Zevenaar
 - **Meetlat**: `chatmining/backtest.mjs` telt per lading en per gemeld doel of de trein via Zutphen/Arnhem of via Amersfoort reed

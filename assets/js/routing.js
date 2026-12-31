@@ -458,7 +458,8 @@ function extrapolatieKandidaten(parsedData, basis, adj) {
     // het oosten rijdt (Volvo via Utrecht), niet dat een trein die al ten
     // zuiden of westen ervan rijdt terug moet (Tb ri ... volvo: direct naar Rsd)
     const kandidaten = [];
-    for (const lijst of [regel.vervolg?.[laatste] || [], regel.via || []]) {
+    const vervolg = regel.vervolg?.[laatste] || regels.vervolg?.[laatste] || [];
+    for (const lijst of [[...vervolg, ...(regel.via || [])], regel.via || []]) {
         const via = lijst.filter(code => !stations.includes(code));
         if (!via.length) continue;
         const punten = [laatste, ...via, regel.dest];
