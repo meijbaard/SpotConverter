@@ -204,6 +204,41 @@ test('pon is lading, behalve als plaats bij ri; vervoerders en ladingwoorden zij
     assert.deepEqual(codes('za 10:30 Hgl ri Bh'), ['HGL', 'BH']);
 });
 
+test('vervoerders, afkortingen en gewone woorden zijn geen station', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    for (const staart of ['DB 193 150', 'DB Cargo 193 150', 'NS 1700', 'BR 193 150', 'br 189 050', 'DT 193 150', '193 150 DT',
+        '193 150 BR', 'ES 64', 'GV', '193 150 vs 189 050', 'PS mooie trein', '193 150 Was te laat', '193 150. Op tijd. Na de wissel',
+        '193 150 En hij had vertraging', 'wit met logo', 'LNG', '193 150 Ma']) {
+        assert.deepEqual(codes(`10:00 Hgl ri Amf ${staart}`), ['HGL', 'AMF'], staart);
+    }
+    assert.deepEqual(codes('Op 10:00 En Hgl ri Amf 193 150 Na'), ['HGL', 'AMF']);
+    assert.deepEqual(codes('Za 10:00 Hgl ri Amf 193 150'), ['HGL', 'AMF']);
+    assert.deepEqual(codes('10:00 DB 193 150 Hgl ri Amf'), ['HGL', 'AMF']);
+    assert.deepEqual(codes('10:00 BR 193 150 door Hgl ri Amf'), ['HGL', 'AMF']);
+    assert.deepEqual(codes('10:00 Hgl 193 150 DT ri Amf'), ['HGL', 'AMF']);
+    assert.equal(parseMessage('Op 10:00 Hgl ri Amf').spotLocation.code, 'HGL');
+    assert.equal(parseMessage('10:00 Hgl ri Amf DB 193 150').carrier, 'DBC');
+    assert.equal(parseMessage('10:00 Db ri Ut 193 150').carrier, null);
+});
+
+test('dezelfde codes blijven station waar ze als plaats staan', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    assert.deepEqual(codes('13:08 Br ri Ehv 193 150'), ['BR', 'EHV']);
+    assert.deepEqual(codes('13:08 Br 193 150 ri Ehv'), ['BR', 'EHV']);
+    assert.deepEqual(codes('13:08 BR ri Vl'), ['BR', 'VL']);
+    assert.deepEqual(codes('13:08 Ehv ri Br 193 150'), ['EHV', 'BR']);
+    assert.deepEqual(codes('10:00 Db ri Ut DB 193 150'), ['DB', 'UT']);
+    assert.deepEqual(codes('10:00 Ut ri DB 193 150'), ['UT', 'DB']);
+    assert.deepEqual(codes('10:00 Hgl > Es 193 150'), ['HGL', 'ES']);
+    assert.deepEqual(codes('7:22 Rsn ri Dvge-Ah-BR. Gaten in de trein'), ['RSN', 'DVGE', 'AH', 'BR']);
+    assert.deepEqual(codes('9:02 Dvge ri Zp-Ah-Ps'), ['DVGE', 'ZP', 'AH', 'PS']);
+    assert.deepEqual(codes('10:00 Hrt - Br ri Vl'), ['BR', 'VL']);
+    assert.deepEqual(codes('10:00 Na ri Emn'), ['NA', 'EMN']);
+    assert.deepEqual(codes('10:00 Ehv via Br ri Vl'), ['EHV', 'BR', 'VL']);
+    assert.deepEqual(codes('10:00 Br 193 150'), ['BR']);
+    assert.deepEqual(codes('10:00 Dt'), ['DT']);
+});
+
 test('voluit geschreven plaatsen tellen vooraan en na ri, niet in een treinnaam', () => {
     const codes = m => parseMessage(m).routeCodes;
     assert.deepEqual(codes('10:00 Roosendaal ri Venlo 193 150'), ['RSD', 'VL']);

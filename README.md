@@ -325,6 +325,12 @@ MIT © 2025–2026 Mark Eijbaard
 - **Geen vast doelstation meer**: dat was Baarn. Koos je nooit zelf een station, dan kies je Baarn nu één keer; een eerder gekozen station blijft staan. Een station dat je in de doelkaart aantikt kun je daar meteen onthouden
 - De **Stations-tab** zoekt op dezelfde manier: de exacte afkorting staat bovenaan ("brn" geeft Baarn vóór Baarn aansluiting) en er staan hooguit zestig resultaten
 
+### v5.10.1 — Foute afkortingen
+
+- **Vervoerders en vaktaal zijn geen station meer**: DB, NS, BR (Baureihe), DT, GV, ES, VS, ST, BF en PS tellen alleen als plaats waar ze ook als plaats staan (als spotplek, na "ri" of "via", of met een streepje aan een ander station vast). "Hgl ri Amf DB 193 150" reed eerst door naar Driebergen-Zeist
+- **Gewone woorden met een hoofdletter** (Op, En, Na, Was, Had, …) zijn alleen een station als ze naast "ri" staan
+- **DB 193 150** en **DB Cargo** worden herkend als vervoerder DBC
+
 ### v5.10.0 — Doelkaart: het antwoord bovenaan
 
 - **Doelkaart** direct onder de invoer: de verwachte tijd op je doelstation, een aftelling die doorloopt, en wat er onderweg nog tussen zit (wachten, kopmaken, werkzaamheden, marge aan de grens)
