@@ -319,9 +319,12 @@ MIT © 2025–2026 Mark Eijbaard
 - **Meetlat**: `chatmining/backtest.mjs` meet het oponthoud aan de grens. Een andere vaste wachttijd en een vast halfuurpad voorspelden het niet beter dan de huidige regel (73 ritten, afgesteld en gemeten op verschillende dagen)
 - **Nieuwe spotplekken**: De Lutte, Gildehaus, Deurningen, Zenderen, Schüttorf, Bathmen, Teuge en Assel worden herkend en staan in de tijdlijn; ook Twello en Harselaar worden als naam gelezen. In het archief noemden honderden spots zo'n plaats zonder dat er een route uit kwam
 - **Spot met één station**: ontbreekt de richting, dan schat de app die op de Bentheimroute en Gooilijn uit station, tijd, dag, vervoerder en lading, met erbij hoe vaak zo'n schatting klopt. Is de schatting te onzeker, dan vraagt de app om de richting. Werkt zodra `richtingkennis.json` gevuld is
-- **Afstanden langs het spoor**: buiten de Bentheimroute en Gooilijn zijn 295 afstanden gemeten op de ProRail Basiskaart (`afstanden_check/meet_spoorafstanden.py`); de oude schatting (hemelsbreed × 1,2) was zo'n 12% te lang. De rekensnelheid ging daar mee van 75 naar 66 km/u, dus de tijden veranderen weinig
+- **Afstanden langs het spoor**: buiten de Bentheimroute en Gooilijn zijn 380 afstanden gemeten op de ProRail Basiskaart (`afstanden_check/meet_spoorafstanden.py`); de oude schatting (hemelsbreed × 1,2) was zo'n 12% te lang. De rekensnelheid ging daar mee van 75 naar 66 km/u, dus de tijden veranderen weinig
 - **Pon**: "pon" is weer lading in plaats van een station. Nieuw is de lijn Amfge – Amfpon (kopmaken, 30 km/u), en Pon-autotreinen naar het westen lopen daarheen door. Ook zand, bulk, RXP, MTR en RTB worden niet meer als station gelezen (RTB nog wel als spotplek of doel)
-- **56 dienstregelpunten van ProRail** toegevoegd aan `stations.csv`; emplacementen bij een bekend punt (Kfhn, Awhvo, Sloe) tellen als dat punt
+- **56 dienstregelpunten van ProRail** toegevoegd aan `stations.csv`
+- **Trajecten voor alle zes spotgroepen** (van 72 naar 115): de hele Betuweroute t/m Emmerich, IJssellijn Zwolle – Essen, Brabantroute t/m Kaldenkirchen, Limburgroute t/m Visé en Aachen, Zeeuwselijn t/m Sloehaven, en de aftakkingen naar havens en terminals (Maasvlakte, Botlek, Waalhaven, Westhaven, Moerdijk, Sloe, Terneuzen, Eemshaven, Onnen, Wijster, Coevorden, Born, Chemelot). Volgorde en afstanden zijn gemeten op de ProRail Basiskaart
+- **Routes gecorrigeerd**: Breda – Roosendaal rijdt rechtstreeks, Moerdijk takt af bij Lage Zwaluwe, Sloehaven bij Lewedorp, en Amfge ligt tussen Amf en Amfga
+- **Plaatsnamen voluit** ("Roosendaal ri Venlo") worden herkend vooraan in het bericht en na "ri"
 - **Chatarchief** `chatmining/archief.py`: exports en de eigen WhatsApp-database geanonimiseerd samenvoegen
 
 ### v5.8.0 — Goederenpaden als profiel & Venlo–Eindhoven

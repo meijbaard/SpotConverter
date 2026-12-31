@@ -38,13 +38,9 @@ const MIJDEN_FACTOR = 3;
 // goedgemaakt, anders wint een zijlijn van de corridor.
 const CORRIDOR_LIJN = /^(Bentheimroute|Gooilijn-|Betuweroute|Zwijndrecht - Kijfhoek|Venlo - Eindhoven)/;
 const ZIJLIJN_FACTOR = 1.14;
-// Nijmegen - Den Bosch iets zwaarder: Brabant -> Betuweroute-west gaat over het
-// emplacement Kijfhoek en niet om via Nijmegen
-const NM_HT = 'Nijmegen - Den Bosch';
-const NM_HT_FACTOR = 1.3;
 
 function routeFactor(naam, mijden) {
-    return (mijden.has(naam) ? MIJDEN_FACTOR : 1) * (naam === NM_HT ? NM_HT_FACTOR : CORRIDOR_LIJN.test(naam) ? 1 : ZIJLIJN_FACTOR);
+    return (mijden.has(naam) ? MIJDEN_FACTOR : 1) * (CORRIDOR_LIJN.test(naam) ? 1 : ZIJLIJN_FACTOR);
 }
 
 function buildGraph(mijdenActief = true) {
@@ -94,6 +90,7 @@ function buildGraph(mijdenActief = true) {
 function verbodenSet() {
     const set = new Set();
     for (const [a, b, c] of getState().bannedTurns || []) {
+        if (!c) continue;
         set.add(`${a}|${b}|${c}`);
         set.add(`${c}|${b}|${a}`);
     }
@@ -124,6 +121,8 @@ function shortestPath(adj, from, to) {
     if (from === to) return [from];
     if (!adj.has(from) || !adj.has(to)) return null;
     const verboden = verbodenSet();
+    // Tweetallen in 'verboden': beide stations op één route is een lus om
+    const nietSamen = (getState().bannedTurns || []).filter(p => p.length === 2);
 
     // label: { station, km, vorig } — vorig is het label ervoor (deelpad)
     const heap = [{ station: from, km: 0, vorig: null }];
@@ -176,6 +175,7 @@ function shortestPath(adj, from, to) {
             if (vorige && verboden.has(`${vorige}|${label.station}|${buur}`)) continue;
             if ((afgehandeld.get(`${label.station}|${buur}`) || 0) >= PAD_LABELS) continue;
             if (opPad(label, buur)) continue;
+            if (nietSamen.some(p => p.includes(buur) && opPad(label, p[0] === buur ? p[1] : p[0]))) continue;
             push({ station: buur, km: label.km + w, vorig: label });
         }
     }

@@ -153,7 +153,7 @@ test('UC Onnen krijgt een eigen naam in het groepsbericht', () => {
 });
 
 test('spottersalias Amfge en ri NL', () => {
-    assert.ok(parseMessage('15:24 aankomst Amfge 6418 met buffers').routeCodes.includes('AMFGA'));
+    assert.ok(parseMessage('15:24 aankomst Amfge 6418 met buffers').routeCodes.includes('AMFGE'));
     const nl = parseMessage('17:31 Salzbergen 193 321 met staaltrein ri NL');
     assert.equal(nl.routeCodes.at(-1), 'BH');
 });
@@ -202,4 +202,12 @@ test('pon is lading, behalve als plaats bij ri; vervoerders en ladingwoorden zij
     assert.deepEqual(codes('10:30 Hgl ri Bh RTB met ketels'), ['HGL', 'BH']);
     assert.deepEqual(codes('10:30 Rtb ri Rtd 193 150'), ['RTB', 'RTD']);
     assert.deepEqual(codes('za 10:30 Hgl ri Bh'), ['HGL', 'BH']);
+});
+
+test('voluit geschreven plaatsen tellen vooraan en na ri, niet in een treinnaam', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    assert.deepEqual(codes('10:00 Roosendaal ri Venlo 193 150'), ['RSD', 'VL']);
+    assert.deepEqual(codes('10:00 Den Bosch ri Lage Zwaluwe 193 150'), ['HT', 'ZLW']);
+    assert.deepEqual(codes('10:00 Hgl ri Bh 193 150 Rotterdam shuttle'), ['HGL', 'BH']);
+    assert.deepEqual(codes('10:00 Wgmn ri Bh 193 150'), ['WGM', 'BH']);
 });

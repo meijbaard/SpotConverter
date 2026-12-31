@@ -201,3 +201,21 @@ test('gemeten zijlijnen verdringen de goederencorridors niet uit de routekeuze',
     assert.ok(!reis('10:00 Awh ri Rsd 193 150').includes('SHL'));
     assert.ok(reis('10:00 Ddzd ri Zv 193 150').includes('BRPPD'));
 });
+
+test('trajecten van alle spotgroepen: volgorde en eindpunten', () => {
+    const reis = m => analyzeTrajectory(parseMessage(m)).journey.map(s => s.code);
+    const heeft = (m, ...codes) => {
+        const r = reis(m), plek = codes.map(c => r.indexOf(c));
+        assert.ok(plek.every((p, i) => p !== -1 && (!i || p > plek[i - 1])), `${m}: ${r.join(' ')}`);
+    };
+    assert.deepEqual(reis('10:00 Amf ri Brn 193 150').slice(0, 3), ['AMF', 'AMFGE', 'AMFGA']);
+    heeft('10:00 Mvt ri Em 193 150', 'MVT', 'BOT', 'KFH', 'BRPPD', 'BRMET', 'BRCUP', 'ZVG', 'EM');
+    heeft('10:00 Kfh ri Kn 193 150', 'KFH', 'DDR', 'BD', 'TB', 'EHV', 'VL', 'KN');
+    heeft('10:00 Zl ri Esn 193 150', 'ZL', 'DV', 'AH', 'NM', 'O', 'HT', 'BD', 'ETN', 'RSD', 'ESN');
+    heeft('10:00 Ehv ri Fvs 193 150', 'EHV', 'RM', 'STD', 'MT', 'FVS');
+    heeft('10:00 Ehv ri Aw 193 150', 'STD', 'HRL', 'HZ', 'AW');
+    heeft('10:00 Zlw ri Sloe 193 150', 'ZLW', 'RSD', 'LWD', 'SLOE');
+    heeft('10:00 Ah ri Ehv 193 150', 'AH', 'NM', 'O', 'HT', 'EHV');
+    assert.ok(!reis('10:00 Kfh ri Zv 193 150').includes('TL'), 'Betuweroute, niet de Tiellijn');
+    assert.ok(!reis('10:00 Ddr ri Mdk 193 150').includes('BD'), 'Moerdijk takt af bij Lage Zwaluwe');
+});

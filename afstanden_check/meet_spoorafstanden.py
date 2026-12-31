@@ -8,7 +8,7 @@ Handmatig ingevulde afstanden en de trajecten in GEIJKT blijven staan. Als gesch
 gelijk is aan hemelsbreed x 1,2 (de oude formule van genereer_afstanden.py) of
 die een decimaal heeft (een eerdere uitkomst van dit script). Is een paar niet
 betrouwbaar te meten (geen aansluitend spoor in de data, of een omweg van meer
-dan 35%), dan wordt een geschatte waarde hemelsbreed x 1,05: de mediane
+dan 35%, bij havensporen 300%), dan wordt een geschatte waarde hemelsbreed x 1,05: de mediane
 verhouding op de wel gemeten paren.
 
 Gebruik: python3 afstanden_check/meet_spoorafstanden.py [--dry-run]
@@ -33,6 +33,7 @@ ROOT = BASIS.parent
 DIENST = "https://maps.prorail.nl/arcgis/rest/services/"
 OUDE_FACTOR = 1.2
 MAX_OMWEG = 1.35
+MAX_OMWEG_HAVEN = 4  # havensporen (trajecten 'Haven ...') draaien vaak om
 # Op deze trajecten zijn afstand, snelheid en padminuten samen geijkt op de
 # groepsspots; daar blijven de afstanden staan zoals ze zijn
 GEIJKT = ("Bentheimroute", "Gooilijn-", "Zwijndrecht - Kijfhoek")
@@ -143,6 +144,8 @@ def main():
     paren = {tuple(sorted(p)) for route in trajecten.values() for p in zip(route, route[1:])}
     paren -= {tuple(sorted(p)) for naam, route in trajecten.items() if naam.startswith(GEIJKT)
               for p in zip(route, route[1:])}
+    haven = {tuple(sorted(p)) for naam, route in trajecten.items() if naam.startswith("Haven")
+             for p in zip(route, route[1:])}
     gemeten = geschat = behouden = 0
     voor = na = 0.0
     for a, b in sorted(paren):
@@ -153,9 +156,9 @@ def main():
         if "." not in oud and float(oud or 0) != max(1, round(hemelsbreed * OUDE_FACTOR)):
             behouden += 1
             continue
-        km = net.km(plek[a], plek[b], max(5, hemelsbreed * 2)) if a in plek and b in plek else None
+        km = net.km(plek[a], plek[b], max(8, hemelsbreed * 2)) if a in plek and b in plek else None
         recht = math.dist(plek[a], plek[b]) / 1000
-        if km is None or not recht * 0.97 - 0.3 <= km <= recht * MAX_OMWEG + 0.3:
+        if km is None or not recht * 0.97 - 0.3 <= km <= recht * (MAX_OMWEG_HAVEN if (a, b) in haven else MAX_OMWEG) + 0.3:
             km = hemelsbreed * SPOORFACTOR
             geschat += 1
         else:

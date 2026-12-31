@@ -172,13 +172,32 @@ export function parseMessage(message) {
         'borne': 'BN', 'holten': 'HON', 'bentheim': 'BH',
         'pon': 'AMFPON', 'odzg': 'ODZ',
         // Emplacementen en aansluitingen naar het punt in het netwerk waar ze bij horen
-        'amfwwp': 'AMFGE', 'kfhz': 'KFH', 'kfhn': 'KFH', 'awhvo': 'AWH', 'bott': 'BOT',
-        'gkgoa': 'GKGF', 'gkgwa': 'GKGF', 'mvtlwa': 'MVT', 'mvtlwr': 'MVT', 'rscwa': 'RWHV',
-        'brect': 'BR', 'slcf': 'SLOE', 'sldw': 'SLOE', 'slfw': 'SLOE', 'sltf': 'SLOE',
+        'amfwwp': 'AMFGE', 'kfhz': 'KFH', 'kfhn': 'KFH',
+        'wgmn': 'WGM', 'wgmz': 'WGM', 'wgmoo': 'WGM', 'wgmwas': 'WGM', 'wgmhsa': 'WGM',
+        'gkgoa': 'GKGF', 'gkgwa': 'GKGF', 'mvtlwa': 'MVT', 'mvtlwr': 'MVT', 'rscwa': 'RWHV', 'whz': 'RWHV', 'whzaz': 'RWHV',
+        'cov': 'COETA',
         'ehvwpl': 'EHV', 'zlo': 'ZL', 'zlrz': 'ZL',
         'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
         'twello': 'TWL', 'gildehaus': 'GI', 'zenderen': 'ZDR',
         'teuge': 'TUG', 'assel': 'ASL', 'bathmen': 'BTH', 'harselaar': 'BNVA', 'schüttorf': 'SCHUTTORF'
+    };
+    // Voluit geschreven plaatsen van alle spotgroepen. Ze komen ook voor in
+    // treinnamen ("Rotterdam shuttle"), dus ze tellen alleen vooraan in het
+    // bericht of direct na 'ri'
+    const plaatsnamen = {
+        'hoogovens': 'BVHC', 'beverwijk': 'BV', 'haarlem': 'HLM', 'houtrak': 'HRP', 'petroleumhaven': 'AWH',
+        'westhaven': 'AWH', 'sloterdijk': 'ASS', 'amsterdam': 'ASD', 'bijlmer': 'ASB', 'weesp': 'WP',
+        'watergraafsmeer': 'WGM', 'eemshaven': 'EEM', 'delfzijl': 'DZ', 'groningen': 'GN', 'onnen': 'ON',
+        'veendam': 'VDM', 'wijster': 'VAM', 'coevorden': 'CO', 'zwolle': 'ZL', 'utrecht': 'UT', 'gouda': 'GD',
+        'rotterdam': 'RTD', 'maasvlakte': 'MVT', 'europoort': 'ERP', 'botlek': 'BOT', 'pernis': 'PS',
+        'waalhaven': 'RWHV', 'kijfhoek': 'KFH', 'meteren': 'MBTWAN', 'geldermalsen': 'GDM', 'valburg': 'BRCUP',
+        'arnhem': 'AH', 'zevenaar': 'ZV', 'emmerich': 'EM', 'nijmegen': 'NM', 'den bosch': 'HT',
+        'dordrecht': 'DDR', 'lage zwaluwe': 'ZLW', 'moerdijk': 'MDK', 'oosterhout': 'OTW', 'breda': 'BD',
+        'tilburg': 'TB', 'boxtel': 'BTL', 'eindhoven': 'EHV', 'blerick': 'BR', 'venlo': 'VL',
+        'kaldenkirchen': 'KN', 'roosendaal': 'RSD', 'essen': 'ESN', 'sloehaven': 'SLOE', 'sloe': 'SLOE',
+        'terneuzen': 'TNZ', 'sluiskil': 'SLUDOW', 'weert': 'WT', 'budel': 'BDL', 'roermond': 'RM', 'born': 'BON',
+        'sittard': 'STD', 'chemelot': 'LUTDSM', 'beatrixhaven': 'MTTRIX', 'maastricht': 'MT', 'visé': 'FVS',
+        'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
     };
     // Plaatsen langs de Bentheimroute waar vanuit het veld gespot wordt. Als
     // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
@@ -232,6 +251,15 @@ export function parseMessage(message) {
         // spotplek (voorop of na de tijd) of als doel
         if (/^(rxp|mtr)$/i.test(token.text)) return;
         if (/^rtb$/i.test(token.text) && foundMatches.length && !isRi(vorige)) return;
+        const vooraan = tokens.slice(0, i).every(t => /^\d+$/.test(t.text));
+        if (vooraan || isRi(vorige)) {
+            const plaats = plaatsnamen[token.text.toLowerCase()]
+                || (next && plaatsnamen[`${token.text} ${next.text}`.toLowerCase()]);
+            if (plaats && lookup.has(plaats.toLowerCase())) {
+                foundMatches.push({ station: lookup.get(plaats.toLowerCase()), index: token.index });
+                return;
+            }
+        }
         probeer(token.text, token.index);
         if (next) probeer(`${token.text} ${next.text}`, token.index);
     });
@@ -248,9 +276,6 @@ export function parseMessage(message) {
             'HSAL': 'SBG',
             'HBTH': 'BH'
         };
-        // Het goederenemplacement Amersfoort telt als Amfga (op de Gooilijn), behalve
-        // in een rit van of naar Pon: die begint of eindigt echt op Amfge
-        if (!foundMatches.some(m => m.station.code === 'AMFPON')) codeAliases.AMFGE = 'AMFGA';
         const uniqueRouteCodes = [];
         // Overige stations in het bericht, zonder de veldplaatsen
         const anders = new Set(foundMatches.map(m => codeAliases[m.station.code] || m.station.code)
