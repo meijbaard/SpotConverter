@@ -480,6 +480,26 @@ function csvRichting(journeyStations, i) {
 }
 
 /**
+ * Onzekerheid door oponthoud aan de grens (grensmarge in snelheden.json), als
+ * de trein het grensstation in de gemeten richting verlaat. De tijden zelf
+ * veranderen niet: het oponthoud loopt te ver uiteen voor één vaste waarde.
+ * Resultaat: { code, gespot, ...minuten } of null.
+ */
+function grensmargeOpRoute(stations) {
+    const marges = getState().speedProfile?.grensmarge || {};
+    for (const code in marges) {
+        const i = stations.indexOf(code);
+        if (i === -1 || i === stations.length - 1) continue;
+        const { traject, richting, gespot, doorgaand } = marges[code];
+        // De trein moet na de grens het gemeten traject ook echt volgen
+        if (!baanvakOpTrajecten(code, stations[i + 1], [traject])) continue;
+        if (csvRichting(stations, i) !== richting) continue;
+        return i === 0 ? { code, gespot: true, ...gespot } : { code, gespot: false, ...doorgaand };
+    }
+    return null;
+}
+
+/**
  * Analyseert de route en voorspelt de doorkomsttijden.
  *
  * opties.nu        het huidige moment (standaard: nu); maakt de berekening testbaar
@@ -746,6 +766,8 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         avgSpeedKmu,
         routeNaam: trajectoryInfo.name,
         doorgetrokkenNaar,
-        opmerkingen
+        opmerkingen,
+        // Gemeten op goederentreinen; museummaterieel valt erbuiten
+        grensmarge: parsedData.stock ? null : grensmargeOpRoute(journeyStations)
     };
 }

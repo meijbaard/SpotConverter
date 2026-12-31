@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.8.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -165,7 +165,7 @@ Alle kennis zit in data, niet in code:
 | `afstanden.csv` | Afstandsmatrix in km — grotendeels gegenereerd, zie [Datascripts](#datascripts) |
 | `paden.json` | Goederenpaden als profiel: geordende punten met rijtijden en de startminuten per uur, plus geldigheid. Binnen een profiel rekent de app met deze rijtijden in plaats van met afstand en snelheid (nu: Venlo → Eindhoven) |
 | `goederenpaden.csv` | Vaste passage-minuten per station en rijrichting (Gooilijn + hele Bentheimroute, afgeleid uit 14 maanden groepsspots) |
-| `snelheden.json` | Rekensnelheid per traject (Bentheimroute 70 km/u, Venlo – Eindhoven 82 km/u) en grensoponthoud (BH 15 min), gekalibreerd op de kettinganalyse |
+| `snelheden.json` | Rekensnelheid per traject (Bentheimroute 70 km/u, Venlo – Eindhoven 82 km/u) en grensoponthoud (BH 15 min) met de gemeten spreiding (`grensmarge`), gekalibreerd op de kettinganalyse |
 | `extrapolatie.json` | Regels lading/shuttle → voorspelde bestemming; `alleenOp` beperkt het doortrekken tot de Bentheimroute en de Gooilijn |
 | `heatmap_treinpassages.json` | Passages per station/dag/uur — gegenereerd uit de groepschat via `chatmining/` |
 | `treinpatronen.json` | Bekende systemen met dagen, tijdvensters en frequentie (basis voor het verwachtingsbord) |
@@ -301,6 +301,13 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.9.0 — Tijdmarge aan de grens
+
+- **Tijdmarge bij Bad Bentheim**: treinen uit Duitsland staan daar soms niet en soms ruim een half uur stil. Bij een spot in Bad Bentheim, Salzbergen of Rheine richting Nederland staat die spreiding nu bij de verwachte doorkomst en in de radar; de berekende tijden zelf zijn niet veranderd
+- **Groepsbericht** bij een spot in Bad Bentheim: "Verwacht HGL vanaf 10:22, later bij oponthoud BH" in plaats van "±10:22"
+- **Meetlat**: `chatmining/backtest.mjs` meet het oponthoud aan de grens. Een andere vaste wachttijd en een vast halfuurpad voorspelden het niet beter dan de huidige regel (73 ritten, afgesteld en gemeten op verschillende dagen)
+- **Chatarchief** `chatmining/archief.py`: exports en de eigen WhatsApp-database geanonimiseerd samenvoegen
 
 ### v5.8.0 — Goederenpaden als profiel & Venlo–Eindhoven
 

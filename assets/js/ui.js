@@ -3,7 +3,7 @@ import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
 import { kaartSegmentHtml } from './kaart.js';
 import { renderStationInfo } from './stationinfo.js';
-import { buildGroupMessage, foutUitleg } from './message.js';
+import { buildGroupMessage, foutUitleg, grensmargeTekst } from './message.js';
 import { padLabel } from './paden.js';
 import { buildDienstregeling, dienstregelingTekst } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
@@ -105,7 +105,7 @@ export function geenRouteHtml(analysis) {
 /** Naam van een station voor de weergave (lange naam, anders de code). */
 const stationNaam = code => getStationByCode(code)?.name_long || code;
 
-/** Kanttekeningen bij de route: doorgetrokken eindpunt, vervallen via-punt. */
+/** Kanttekeningen bij de route: doorgetrokken eindpunt, vervallen via-punt, tijdmarge aan de grens. */
 export function routeNotitiesHtml(analysis) {
     const notities = [];
     if (analysis.doorgetrokkenNaar) {
@@ -113,6 +113,9 @@ export function routeNotitiesHtml(analysis) {
     }
     if ((analysis.opmerkingen || []).includes('via-punt-vervallen')) {
         notities.push('een via-station uit je bericht is weggelaten, omdat de route er anders twee keer langs komt');
+    }
+    if (analysis.grensmarge) {
+        notities.push(escHtml(grensmargeTekst(analysis.grensmarge, stationNaam(analysis.grensmarge.code))));
     }
     if (!notities.length) return '';
     return `<p class="route-notitie">${notities.map(n => n.charAt(0).toUpperCase() + n.slice(1)).join('<br>')}</p>`;
