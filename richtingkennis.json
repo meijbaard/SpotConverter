@@ -1,0 +1,4 @@
+{
+ "_comment": "Aantallen waaruit assets/js/richting.js de rijrichting schat bij een spot met een station. Gemaakt door: node chatmining/eenstation.mjs <archief> --schrijf. Zolang 'model' null is staat de schatting uit.",
+ "model": null
+}

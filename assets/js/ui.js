@@ -108,6 +108,10 @@ const stationNaam = code => getStationByCode(code)?.name_long || code;
 /** Kanttekeningen bij de route: doorgetrokken eindpunt, vervallen via-punt, tijdmarge aan de grens. */
 export function routeNotitiesHtml(analysis) {
     const notities = [];
+    if (analysis.richtingSchatting) {
+        const { richting, goed } = analysis.richtingSchatting;
+        notities.push(`<strong>Richting geschat: ${richting === 'oost' ? 'oostwaarts' : 'westwaarts'}</strong>. Die staat niet in het bericht; zo'n schatting klopt in ongeveer ${Math.round(goed * 100)}% van de gevallen. Weet je de richting? Zet er „ri” en een station bij`);
+    }
     if (analysis.doorgetrokkenNaar) {
         notities.push(`doorgetrokken naar <strong>${escHtml(stationNaam(analysis.doorgetrokkenNaar))}</strong> (aanname)`);
     }

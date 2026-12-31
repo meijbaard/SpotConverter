@@ -176,3 +176,13 @@ test('paar áchter ri blijft gewoon twee richtingen (Asd/Zd)', () => {
     assert.ok(p.routeCodes.includes('ASD'));
     assert.ok(p.routeCodes.includes('ZD'));
 });
+
+test('veldplaatsen langs de Bentheimroute: De Lutte, Gildehaus, Deurningen, Zenderen, Schüttorf', () => {
+    const codes = m => parseMessage(m).routeCodes;
+    assert.deepEqual(codes('10:00 de lutte ri Hgl RFO 193 150'), ['LUTTE', 'HGL']);
+    assert.deepEqual(codes('10:00 Gildehaus ri Bh'), ['GI', 'BH']);
+    assert.deepEqual(codes('10:00 Deurningen ri Hgl'), ['DEURNINGEN', 'HGL']);
+    assert.deepEqual(codes('10:00 Zenderen ri Aml'), ['ZDR', 'AML']);
+    assert.deepEqual(codes('10:00 Schüttorf ri Bh'), ['SCHUTTORF', 'BH']);
+    assert.deepEqual(codes('10:00 Bh ri Hgl, 10:12 door De Lutte'), ['BH', 'HGL'], 'toelichting is geen via-punt');
+});

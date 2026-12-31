@@ -202,7 +202,8 @@ def main():
                 waarschuwingen.append(f"[{naam}] {a}-{b}: geen afstand (fallback wordt gebruikt)")
 
     for bestand in ["extrapolatie.json", "materieel.json", "treinpatronen.json",
-                    "heatmap_treinpassages.json", "manifest.json", "overgangen.json"]:
+                    "heatmap_treinpassages.json", "manifest.json", "overgangen.json",
+                    "richtingkennis.json"]:
         laad_json(os.path.join(ROOT, bestand))
 
     overgangen = laad_json(os.path.join(ROOT, "overgangen.json")) or {}

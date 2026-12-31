@@ -179,3 +179,10 @@ test('padwachttijd valt vóór of op het ankerstation en tijden blijven oplopen'
     const tijden = analysis.journey.map(s => s.time);
     assert.deepEqual(tijden, [...tijden].sort(), 'tijden lopen op');
 });
+
+test('veldplaatsen: spot tussen twee stations rijdt de goede kant op, reistijd Bh-Hgl blijft gelijk', () => {
+    const reis = m => analyzeTrajectory(parseMessage(m)).journey.map(s => s.code);
+    assert.deepEqual(reis('10:00 De Lutte (Odz - Bh) ri Hgl 193 150').slice(0, 2), ['LUTTE', 'ODZ']);
+    assert.deepEqual(reis('10:00 De Lutte (Odz - Bh) ri Bh 193 150'), ['LUTTE', 'GI', 'BH']);
+    assert.equal(analyzeTrajectory(parseMessage('10:00 Bh ri Hgl 193 150')).journey.at(-1).time, '10:22');
+});

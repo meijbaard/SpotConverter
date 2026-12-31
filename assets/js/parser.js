@@ -170,8 +170,13 @@ export function parseMessage(message) {
         'baarn': 'BRN', 'stroe': 'STO', 'wierden': 'WDN', 'rijssen': 'RSN',
         'borne': 'BN', 'holten': 'HON', 'bentheim': 'BH',
         'amfge': 'AMFGA', 'amfpon': 'AMF', 'kfhz': 'KFH', 'odzg': 'ODZ',
-        'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH'
+        'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
+        'gildehaus': 'GI', 'zenderen': 'ZDR', 'schüttorf': 'SCHUTTORF'
     };
+    // Plaatsen langs de Bentheimroute waar vanuit het veld gespot wordt. Als
+    // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
+    // ze een toelichting ("Bh ri Hgl, 13:20 door De Lutte") en geen via-punt
+    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF']);
     const hoofdletterAliases = ['nl']; // alleen als NL/Nl geschreven, niet in lopende tekst
 
     // Vervoerdersafkortingen die óók een stationscode zijn (RTB = Rotterdam
@@ -227,9 +232,13 @@ export function parseMessage(message) {
             'HBTH': 'BH'
         };
         const uniqueRouteCodes = [];
+        // Overige stations in het bericht, zonder de veldplaatsen
+        const anders = new Set(foundMatches.map(m => codeAliases[m.station.code] || m.station.code)
+            .filter(code => !veldplaatsen.has(code)));
         let lastCode = null;
         foundMatches.forEach(m => {
             const code = codeAliases[m.station.code] || m.station.code;
+            if (veldplaatsen.has(code) && uniqueRouteCodes.length && anders.size > 1) return;
             if (code !== lastCode) {
                 uniqueRouteCodes.push(code);
                 lastCode = code;

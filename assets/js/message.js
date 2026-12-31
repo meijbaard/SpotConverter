@@ -137,6 +137,7 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
                 }
                 if (s.kopmaken) etaLine += `, kop maken ${berichtCode(s.code)}`;
             }
+            if (analysis.richtingSchatting) etaLine += ', richting geschat';
             etaLine += tijdVolgensPad(target)
                 ? ` (volgens goederenpad, via ${SITE})`
                 : ` (berekend via ${SITE})`;

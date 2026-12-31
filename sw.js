@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   'assets/js/api.js',
   'assets/js/parser.js',
   'assets/js/routing.js',
+  'assets/js/richting.js',
   'assets/js/paden.js',
   'assets/js/message.js',
   'assets/js/radar.js',

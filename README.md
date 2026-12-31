@@ -130,6 +130,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── api.js          # data laden (CSV/JSON)
 │       ├── parser.js       # berichtparser (incl. spottersaliassen zoals RH → Rheine)
 │       ├── routing.js      # routeanalyse & ETA-berekening
+│       ├── richting.js     # schat de richting bij een spot met één station
 │       ├── message.js      # groepsbericht-generator
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
 │       ├── dienstregeling.js # doorkomststaat (V/D/A-rijen, materieel, snelheid)
@@ -171,6 +172,7 @@ Alle kennis zit in data, niet in code:
 | `treinpatronen.json` | Bekende systemen met dagen, tijdvensters en frequentie (basis voor het verwachtingsbord) |
 | `werkzaamheden.json` | Geplande werkzaamheden (NS-opendata) — automatisch ververst door de werkzaamheden-workflow |
 | `spoorkaart.json` | Spoorgeometrie (NS Spoorkaart-API) — maandelijks ververst door de spoorkaart-workflow; ontbreekt hij, dan tekent de kaart lijnen tussen de trajectstations |
+| `richtingkennis.json` | Aantallen waaruit de app de rijrichting schat bij een spot met één station — gemaakt door `chatmining/eenstation.mjs --schrijf` |
 | `materieel.json` | Koppeling vervoerder/loctype → afbeelding |
 
 **Nieuw traject toevoegen — drie stappen, geen code:**
@@ -205,10 +207,10 @@ python3 chatmining/archief.py --database --groep "Groepsnaam"
 node chatmining/backtest.mjs /pad/naar/_chat.txt
 ```
 
-**`chatmining/eenstation.mjs`** — onderzoekt spots met maar één herkend station: welke doelen de parser mist, en hoe goed de rijrichting te schatten is uit station, tijd, dag, vervoerder en lading (geleerd van oudere berichten, getoetst op nieuwere). De app gebruikt deze schatting nog niet.
+**`chatmining/eenstation.mjs`** — onderzoekt spots met maar één herkend station: welke doelen de parser mist, en hoe goed de rijrichting te schatten is uit station, tijd, dag, vervoerder en lading (geleerd van oudere berichten, getoetst op nieuwere). Met `--schrijf` komt het model (alleen aantallen, geen berichten) in `richtingkennis.json`, waar de app het gebruikt.
 
 ```bash
-node chatmining/eenstation.mjs chatmining/_chat-archief.txt
+node chatmining/eenstation.mjs chatmining/_chat-archief.txt --schrijf
 ```
 
 In `afstanden_check/` (allemaal zonder externe dependencies, tenzij vermeld):
@@ -313,6 +315,8 @@ MIT © 2025–2026 Mark Eijbaard
 - **Tijdmarge bij Bad Bentheim**: treinen uit Duitsland staan daar soms niet en soms ruim een half uur stil. Bij een spot in Bad Bentheim, Salzbergen of Rheine richting Nederland staat die spreiding nu bij de verwachte doorkomst en in de radar; de berekende tijden zelf zijn niet veranderd
 - **Groepsbericht** bij een spot in Bad Bentheim: "Verwacht HGL vanaf 10:22, later bij oponthoud BH" in plaats van "±10:22"
 - **Meetlat**: `chatmining/backtest.mjs` meet het oponthoud aan de grens. Een andere vaste wachttijd en een vast halfuurpad voorspelden het niet beter dan de huidige regel (73 ritten, afgesteld en gemeten op verschillende dagen)
+- **Nieuwe spotplekken**: De Lutte, Gildehaus, Deurningen, Zenderen en Schüttorf worden herkend en staan in de tijdlijn. In het archief noemden honderden spots zo'n plaats zonder dat er een route uit kwam
+- **Spot met één station**: ontbreekt de richting, dan schat de app die op de Bentheimroute en Gooilijn uit station, tijd, dag, vervoerder en lading, met erbij hoe vaak zo'n schatting klopt. Is de schatting te onzeker, dan vraagt de app om de richting. Werkt zodra `richtingkennis.json` gevuld is
 - **Chatarchief** `chatmining/archief.py`: exports en de eigen WhatsApp-database geanonimiseerd samenvoegen
 
 ### v5.8.0 — Goederenpaden als profiel & Venlo–Eindhoven

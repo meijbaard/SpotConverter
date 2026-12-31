@@ -21,6 +21,7 @@ export async function initializeData() {
             loadCoords(),
             loadExtrapolationRules(),
             loadSnelheden(),
+            loadRichtingkennis(),
             loadWerkzaamheden(),
             loadSpoorkaart(),
             loadNlOmtrek()
@@ -169,6 +170,15 @@ async function loadSnelheden() {
         updateState('speedProfile', data);
     } catch (error) {
         console.warn("Kon snelheden.json niet laden; de standaardsnelheid wordt gebruikt.", error);
+    }
+}
+
+async function loadRichtingkennis() {
+    try {
+        const data = await fetchJSON(`${BASE_URL}/richtingkennis.json`);
+        if (data.model) updateState('richtingkennis', data.model);
+    } catch (error) {
+        // Zonder kennis blijft een spot met één station zonder route
     }
 }
 

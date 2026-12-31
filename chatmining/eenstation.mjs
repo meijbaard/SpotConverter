@@ -10,55 +10,52 @@
 // Privacy: de uitvoer bestaat uit totalen, plus losse woorden rond 'ri' die
 // minstens MIN_WOORD keer voorkomen (nodig om ontbrekende afkortingen te vinden).
 //
-// Gebruik: node chatmining/eenstation.mjs chatmining/_chat-archief.txt
-import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+// Met --schrijf komt het model (alleen aantallen) in richtingkennis.json, waar
+// de app het leest.
+//
+// Gebruik: node chatmining/eenstation.mjs chatmining/_chat-archief.txt [--schrijf]
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { parseMessage } from '../assets/js/parser.js';
+import { kenmerken, schat, MIN_ZEKERHEID } from '../assets/js/richting.js';
 import { leesExport, laadData, maakIndeling, richtingTussen, plaatsSpottijd } from './backtest.mjs';
 
 export const MIN_WOORD = 5;
 const DREMPELS = [0.5, 0.7, 0.8, 0.9];
 const RI_RE = /(?:^|\s)(?:ri|ric|richting|>)\.?\s+(\p{L}+)/iu;
 
-/** Kenmerken waaruit de richting geschat wordt; nooit de richting zelf. */
-export function kenmerken({ station, tijdMin, dagNr, parsed }) {
-    const weekdag = (dagNr + 3) % 7;            // 0 = maandag (1-1-1970 was een donderdag)
-    const uur = Math.floor(tijdMin / 60);
-    const systeem = (parsed.cargoRaw || parsed.cargo || '').toLowerCase();
-    const uit = [`station:${station}`, `pad:${station}|${Math.floor((tijdMin % 60) / 5)}`,
-        `uur:${Math.floor(uur / 3)}`, `weekend:${weekdag >= 5}`];
-    if (parsed.carrier) uit.push(`vervoerder:${parsed.carrier}`);
-    if (parsed.llt) uit.push('llt');
-    if (parsed.belading) uit.push(`belading:${parsed.belading}`);
-    if (systeem) uit.push(`lading:${systeem}`, `lading-uur:${systeem}|${Math.floor(uur / 3)}`, `lading-dag:${systeem}|${weekdag}`);
-    return uit;
-}
+const weekdagVan = dagNr => (dagNr + 3) % 7;    // 0 = maandag (1-1-1970 was een donderdag)
 
-/** Naive Bayes over 'oost' en 'west'; onbekende kenmerken tellen niet mee. */
-export function leer(voorbeelden) {
-    const totaal = { oost: 0, west: 0 };
-    const telling = new Map();
-    for (const { richting, k } of voorbeelden) {
-        totaal[richting]++;
+/** Telt per kenmerk hoe vaak elke klasse voorkomt; zeldzame kenmerken vallen af. */
+export function leer(voorbeelden, klassen = ['oost', 'west']) {
+    const totaal = Object.fromEntries(klassen.map(k => [k, 0]));
+    const telling = Object.create(null);
+    for (const { klasse, k } of voorbeelden) {
+        totaal[klasse]++;
         for (const naam of k) {
-            if (!telling.has(naam)) telling.set(naam, { oost: 0, west: 0 });
-            telling.get(naam)[richting]++;
+            telling[naam] ||= {};
+            telling[naam][klasse] = (telling[naam][klasse] || 0) + 1;
         }
+    }
+    for (const naam of Object.keys(telling)) {
+        if (Object.values(telling[naam]).reduce((x, y) => x + y, 0) < 10) delete telling[naam];
     }
     return { totaal, telling };
 }
 
-/** Geeft { richting, kans }. */
-export function schat({ totaal, telling }, k) {
-    let score = Math.log((totaal.west + 1) / (totaal.oost + 1));
-    for (const naam of k) {
-        const t = telling.get(naam);
-        if (!t || t.oost + t.west < 10) continue;
-        score += Math.log((t.west + 1) / (totaal.west + 2)) - Math.log((t.oost + 1) / (totaal.oost + 2));
-    }
-    const west = 1 / (1 + Math.exp(-score));
-    return west >= 0.5 ? { richting: 'west', kans: west } : { richting: 'oost', kans: 1 - west };
+// Vaste systemen die in het bericht bij naam genoemd worden
+const SYSTEEM_RE = /\b(katy|kąty|pcc|volvo|rzepin|lovosice|pozna[nń]|brwin[oó]w|praag|praha|onnen|pon)\b/i;
+const SYSTEEMNAAM = { 'kąty': 'katy', 'poznań': 'poznan', 'brwinów': 'brwinow', praha: 'praag' };
+const GEEN_SYSTEEM = 'anders';
+
+/** Kenmerken waaruit het systeem geschat wordt, zonder de naam zelf. */
+function systeemKenmerken({ tijdMin, dagNr, parsed }) {
+    const dag = weekdagVan(dagNr), blok = Math.floor(tijdMin / 180);
+    const uit = [`dag:${dag}`, `uur:${blok}`, `lading:${parsed.cargo || '-'}`, `vervoerder:${parsed.carrier || '-'}`,
+        `vervoerder-dag:${parsed.carrier || '-'}|${dag}`];
+    if (parsed.locomotive) uit.push(`serie:${parsed.locomotive.split(' ')[0]}`);
+    return uit;
 }
 
 function topWoorden(telling) {
@@ -69,7 +66,7 @@ function topWoorden(telling) {
 export function onderzoek(tekst) {
     laadData();
     const indeling = maakIndeling();
-    const bekend = [], enkel = [];
+    const bekend = [], enkel = [], treinen = [];
     const soort = { geenStation: 0, geenTrein: 0, doelOnbekend: 0, plekOnbekend: 0, zonderRichting: 0 };
     const doelwoorden = Object.create(null), plekwoorden = Object.create(null);
 
@@ -82,7 +79,12 @@ export function onderzoek(tekst) {
         const tijdMin = u * 60 + m;
         const plek = plaatsSpottijd(tijdMin, b.verzendMin);
         const codes = [...new Set(parsed.routeCodes)];
-        const spot = { station: codes[0], tijdMin, dagNr: b.dagNr + plek.dagDelta, parsed };
+        const dagNr = b.dagNr + plek.dagDelta;
+        const spot = { station: codes[0], tijdMin, dagNr, weekdag: weekdagVan(dagNr), parsed };
+        if (codes.length && plek.plausibel && parsed.cargo && parsed.carrier) {
+            const naam = SYSTEEM_RE.exec(b.tekst)?.[1].toLowerCase();
+            treinen.push({ dagNr, klasse: naam ? SYSTEEMNAAM[naam] || naam : GEEN_SYSTEEM, k: systeemKenmerken(spot) });
+        }
         const ri = RI_RE.exec(b.tekst);
 
         if (codes.length >= 2) {
@@ -90,7 +92,7 @@ export function onderzoek(tekst) {
             if (!ri || !plek.plausibel) continue;
             const richting = richtingTussen(codes[0], codes[codes.length - 1], indeling);
             if (richting === 'onbekend') continue;
-            bekend.push({ dagNr: spot.dagNr, richting, k: kenmerken(spot), opAs: indeling.positie.has(codes[0]) });
+            bekend.push({ dagNr, klasse: richting, k: kenmerken(spot), opAs: indeling.positie.has(codes[0]) });
             continue;
         }
         if (!codes.length) { soort.geenStation++; continue; }
@@ -120,21 +122,44 @@ export function onderzoek(tekst) {
     const model = leer(oefen);
     const meest = model.totaal.west >= model.totaal.oost ? 'west' : 'oost';
     const meet = lijst => {
-        const uit = lijst.map(v => ({ goed: schat(model, v.k).richting === v.richting, kans: schat(model, v.k).kans }));
+        const uit = lijst.map(v => {
+            const s = schat(model, v.k);
+            return { goed: s.klasse === v.klasse, kans: s.kans };
+        });
         return {
             n: lijst.length,
-            gokje: lijst.length ? lijst.filter(v => v.richting === meest).length / lijst.length : null,
+            gokje: lijst.length ? lijst.filter(v => v.klasse === meest).length / lijst.length : null,
             drempels: DREMPELS.map(d => {
                 const over = uit.filter(x => x.kans >= d);
                 return { d, dekking: uit.length ? over.length / uit.length : null, goed: over.length ? over.filter(x => x.goed).length / over.length : null };
             })
         };
     };
+    // Aandeel goed per band van zekerheid, op de as: dat toont de app
+    const opAs = toets.filter(v => v.opAs).map(v => ({ ...schat(model, v.k), echt: v.klasse }));
+    const gemeten = [[MIN_ZEKERHEID, 0.9], [0.9, 1.01]].map(([van, tot]) => {
+        const band = opAs.filter(x => x.kans >= van && x.kans < tot);
+        return { vanaf: van, n: band.length, goed: band.length ? band.filter(x => x.klasse === x.echt).length / band.length : 0 };
+    });
     const volledig = leer(bekend);
+
+    // Welk vast systeem is het, als de naam niet in het bericht zou staan?
+    const klassen = [...new Set(treinen.map(t => t.klasse))].sort();
+    const treinModel = leer(treinen.filter(t => t.dagNr < grensDag), klassen);
+    const treinToets = treinen.filter(t => t.dagNr >= grensDag).map(t => ({ ...schat(treinModel, t.k), echt: t.klasse }));
+    const systeem = {
+        n: treinToets.length,
+        drempels: [0.5, 0.7, 0.8].map(d => {
+            const genoemd = treinToets.filter(t => t.kans >= d && t.klasse !== GEEN_SYSTEEM);
+            return { d, n: genoemd.length, goed: genoemd.length ? genoemd.filter(t => t.klasse === t.echt).length / genoemd.length : null };
+        })
+    };
     return {
         soort,
         doelwoorden: topWoorden(doelwoorden), plekwoorden: topWoorden(plekwoorden),
         oefenen: oefen.length,
+        model: { gemeten, ...volledig },
+        systeem,
         toets: { alles: meet(toets), 'Bentheimroute + Gooilijn': meet(toets.filter(v => v.opAs)), overig: meet(toets.filter(v => !v.opAs)) },
         enkel: {
             n: enkel.length, opAs: enkel.filter(e => e.opAs).length, metLading: enkel.filter(e => e.metLading).length,
@@ -159,6 +184,10 @@ export function verslag(r) {
         uit.push(`  ${naam} (n=${m.n}; altijd dezelfde richting gokken: ${pct(m.gokje).trim()} goed)`);
         for (const d of m.drempels) uit.push(`    zekerheid ≥ ${pct(d.d)}   schat bij ${pct(d.dekking)}   goed ${pct(d.goed)}`);
     }
+    uit.push('', 'Per band van zekerheid op de Bentheimroute + Gooilijn (dit toont de app):');
+    r.model.gemeten.forEach((b, i, alle) => uit.push(`    ${pct(b.vanaf)} tot ${pct(alle[i + 1]?.vanaf ?? 1)}   n=${b.n}   goed ${pct(b.goed)}`));
+    uit.push('', `Vast systeem raden zonder de naam te zien (Katy, PCC, Volvo, …; n=${r.systeem.n}):`);
+    for (const d of r.systeem.drempels) uit.push(`    zekerheid ≥ ${pct(d.d)}   noemt een systeem bij ${d.n}   goed ${pct(d.goed)}`);
     uit.push('', `Spots zonder bruikbare richting: ${r.enkel.n} (op de as ${r.enkel.opAs}, met lading of shuttlenaam ${r.enkel.metLading})`);
     for (const d of r.enkel.drempels) uit.push(`    zekerheid ≥ ${pct(d.d)}   ${d.n}`);
     return uit.join('\n');
@@ -170,7 +199,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         process.exit(1);
     }
     try {
-        console.log(verslag(onderzoek(readFileSync(process.argv[2], 'utf8'))));
+        const r = onderzoek(readFileSync(process.argv[2], 'utf8'));
+        console.log(verslag(r));
+        if (process.argv.includes('--schrijf')) {
+            const doel = fileURLToPath(new URL('../richtingkennis.json', import.meta.url));
+            const oud = JSON.parse(readFileSync(doel, 'utf8'));
+            writeFileSync(doel, JSON.stringify({ _comment: oud._comment, model: r.model }, null, 1) + '\n');
+            console.log('\nModel geschreven naar richtingkennis.json');
+        }
     } catch (fout) {
         // Alleen de soort fout: een melding kan berichttekst bevatten
         console.error(`Onderzoek mislukt (${fout?.code || fout?.name || 'onbekende fout'}).`);
