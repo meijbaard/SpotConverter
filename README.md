@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.12.2 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.13.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -134,6 +134,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── message.js      # groepsbericht-generator
 │       ├── weergave.js     # doelkaart, aftelling en badges (zonder DOM)
 │       ├── zoeker.js       # stations zoeken en suggesties (zonder DOM)
+│       ├── herkenning.js   # wat er in een bericht herkend is of ontbreekt (zonder DOM)
 │       ├── doelkiezer.js   # zoekveld voor het doelstation
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
 │       ├── dienstregeling.js # doorkomststaat (V/D/A-rijen, materieel, snelheid)
@@ -316,6 +317,13 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.13.0 — Zien wat er herkend is
+
+- Boven het resultaat staat **wat er in je bericht herkend is**: tijd, station, richting, via, vervoerder, loc en lading. Wat ontbreekt is gestippeld; een station dat niet op de route of niet in het netwerk ligt valt op
+- **Gerichtere meldingen** als er geen route is: het woord na „ri” dat niet herkend is, het station buiten het netwerk, of de stations zoals ze gelezen zijn
+- Ontbreekt de richting, dan staan er **knoppen per kant** („ri Hengelo”) die je bericht aanvullen
+- De tijdlijn toont **aankomst en vertrek** waar de trein wacht of kopmaakt; de dienstregeling telt het kopmaken nu ook mee als hij er eerst wacht
 
 ### v5.12.2 — Dijkerhoek en Barneveld
 

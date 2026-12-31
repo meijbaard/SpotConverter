@@ -8,7 +8,8 @@ import {
     aftelTekst, doelKaartHtml, escHtml, isLiveReis, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
 import { huidigDoel, kiesDoel } from './doelkiezer.js';
-import { buildDienstregeling, dienstregelingTekst } from './dienstregeling.js';
+import { foutDetails, herkendHtml, richtingKeuzes } from './herkenning.js';
+import { buildDienstregeling, dienstregelingTekst, stopTijden } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
 
 const CARRIER_SLUGS = {
@@ -62,11 +63,14 @@ export function legendaHtml(journey) {
 
 /** Uitleg bij een route zonder resultaat, gericht op de `reden` uit de analyse. */
 export function geenRouteHtml(analysis) {
-    const { titel, tekst } = foutUitleg(analysis?.reden, analysis?.parsedMessage);
+    const { titel, tekst } = foutUitleg(analysis?.reden, analysis?.parsedMessage, foutDetails(analysis));
+    const knoppen = richtingKeuzes(analysis).map(({ naam, bericht }) =>
+        `<button type="button" class="btn btn-ghost richting-knop" data-bericht="${escHtml(bericht)}">ri ${escHtml(naam)}</button>`);
     return `
       <div class="segment segment-wit geen-route" role="status">
         <h2 class="segment-titel">${escHtml(titel)}</h2>
         <p>${escHtml(tekst)}</p>
+        ${knoppen.length ? `<div class="richting-keuze" role="group" aria-label="Vul de richting aan">${knoppen.join('')}</div>` : ''}
       </div>`;
 }
 
@@ -348,7 +352,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
 
     const journeyOutput = document.getElementById('journey-output');
     if (!analysis.journey || analysis.journey.length === 0) {
-        journeyOutput.innerHTML = geenRouteHtml(analysis);
+        journeyOutput.innerHTML = herkendHtml(analysis) + geenRouteHtml(analysis);
         return;
     }
 
@@ -446,6 +450,9 @@ export function displayResults(analysis, { doelCode = null } = {}) {
             ? `<div class="timeline-wait">${waitLabel}</div>` : '';
         const kopmakenHtml = station.kopmaken
             ? '<div class="timeline-wait">maakt hier kop</div>' : '';
+        const stop = (index > 0 && index < laatste) ? stopTijden(station) : null;
+        const stopHtml = stop
+            ? `<div class="timeline-stop">aankomst ${stop.aankomst} · vertrek ${stop.vertrek}</div>` : '';
         const isSpot = index === 0;
         const badge = tijdlijnBadgeHtml(station, isSpot);
         const countdownHtml = (isLive && index > 0 && station.finalTime > nu)
@@ -461,7 +468,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
                 </div>
                 <div class="timeline-station-name-col">
                     <span>${escHtml(station.name)}</span>${badge}${countdownHtml}
-                    ${waitTimeHtml}${kopmakenHtml}
+                    ${waitTimeHtml}${kopmakenHtml}${stopHtml}
                 </div>
             </div>`;
     });
@@ -531,6 +538,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     // werkzaamheden, stationsinfo, somda) en het grote werk (tijdlijn, kaart,
     // dienstregeling). Op mobiel bepaalt CSS de volgorde per blok.
     journeyOutput.innerHTML = `
+      ${herkendHtml(analysis)}
       ${doelkaart}
       <div class="resultaat-grid">
         <div class="res-smal">${headerHtml}${werkzaamhedenBlok}${stationInfoBlok}${somdaHtml}</div>

@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.12.2';
+const VERSION = 'v5.13.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -35,6 +35,7 @@ const PRECACHE_URLS = [
   'assets/js/pdfstaat.js',
   'assets/js/weergave.js',
   'assets/js/zoeker.js',
+  'assets/js/herkenning.js',
   'assets/js/doelkiezer.js',
   'assets/js/ui.js',
   'manifest.json',

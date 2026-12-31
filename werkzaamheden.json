@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-31T11:08:29+00:00",
+ "opgehaald": "2026-12-31T21:25:35+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -358,7 +358,23 @@
     "EDN",
     "FVS",
     "LUIK",
-    "MT"
+    "MT",
+    "MTBL"
+   ],
+   "gevolg": "er rijden bussen"
+  },
+  {
+   "id": "7008744",
+   "type": "MAINTENANCE",
+   "titel": "Heerlen - Aachen Hbf.",
+   "van": "2027-01-21T21:50:00+01:00",
+   "tot": "2027-01-22T01:15:00+01:00",
+   "stations": [
+    "AHBF",
+    "EGHM",
+    "HRL",
+    "HZ",
+    "LG"
    ],
    "gevolg": "er rijden bussen"
   }

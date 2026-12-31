@@ -305,6 +305,7 @@ select.input { appearance: auto; }
   background: var(--amber); border: none; width: 13px; height: 13px;
   box-shadow: 0 0 0 4px var(--amber-zacht);
 }
+.timeline-stop { font-size: 0.78rem; color: #59645c; font-variant-numeric: tabular-nums; }
 .timeline-wait {
   display: inline-block;
   color: var(--groen); font-size: 0.76rem; font-weight: 600;
@@ -336,6 +337,19 @@ select.input { appearance: auto; }
   border-radius: 10px; padding: 0.4rem 0.75rem; margin: 0 0 0.6rem;
 }
 .aanname { color: var(--gedimd); }
+
+/* Wat er in het bericht herkend is, en wat er ontbreekt (gestippeld) */
+.herkend { list-style: none; margin: 0 0 0.7rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.herkend-deel {
+  background: var(--wit); border: 1px solid var(--waas-diep); border-radius: 12px;
+  padding: 0.2rem 0.6rem; font-size: 0.85rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere;
+}
+.herkend-label, .herkend-noot { font-weight: 400; font-size: 0.78rem; color: #59645c; }
+.herkend-ontbreekt { background: transparent; border: 1px dashed #8d978f; font-weight: 400; color: #59645c; }
+.herkend-nodig { background: var(--amber-zacht); border: 1px dashed #a8691a; }
+.herkend-let-op { background: var(--amber-zacht); border-color: var(--amber); }
+.richting-keuze { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.9rem; }
+.richting-knop { min-height: 44px; }
 
 /* Geen route: gerichte uitleg in plaats van een losse grijze regel */
 .geen-route .segment-titel { color: var(--danger); }

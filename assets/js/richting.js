@@ -86,7 +86,8 @@ function routeInRichting(parsed, richting, opties) {
  */
 export function analyseerSpot(parsed, opties = {}) {
     const analyse = analyzeTrajectory(parsed, opties);
-    if (analyse.reden === 'een-station' && parsed.richtingLand && parsed.routeCodes.length === 1) {
+    if (analyse.reden === 'een-station' && parsed.richtingLand && parsed.routeCodes.length === 1
+        && !parsed.plekken?.alleenDoel) { // "13:07 ri NL": NL is de richting, niet de spotplek
         // De richting staat in het bericht, alleen zonder station: niets te schatten
         return routeInRichting(parsed, parsed.richtingLand.richting, opties) || analyse;
     }
@@ -95,7 +96,7 @@ export function analyseerSpot(parsed, opties = {}) {
     if (analyse.reden !== 'een-station' || !model || codes.length !== 1 || parsed.stock) return analyse;
     // Staat er wel "ri", dan is het ene station misschien juist het doel, of is
     // de gemelde richting niet herkend: dan niet over het bericht heen gokken
-    if (parsed.hasDirectionMarker) return analyse;
+    if (parsed.hasDirectionMarker || parsed.plekken?.alleenDoel || parsed.plekken?.onbekend?.naSpotplek) return analyse;
     if (!(parsed.locomotive || parsed.carrier || parsed.cargo || parsed.llt)) return analyse;
 
     const { nu = new Date(), spotDatum = null } = opties || {};
