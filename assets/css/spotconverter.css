@@ -152,7 +152,6 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 /* --------------------------------------------------------------------------
    Formulieren & knoppen
    -------------------------------------------------------------------------- */
-.field label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--groen-donker); margin-bottom: 0.5rem; }
 .veldlabel { display: block; font-size: 0.875rem; font-weight: 600; color: var(--groen-donker); margin-bottom: 0.5rem; }
 
 /* actie-rij onder het spotbericht: knoppen links, doelstation rechts */
@@ -466,23 +465,6 @@ select.input { appearance: auto; }
   background: var(--waas); color: var(--groen);
   padding: 0.18rem 0.65rem; border-radius: var(--pill); white-space: nowrap;
 }
-
-/* --------------------------------------------------------------------------
-   Heatmap
-   -------------------------------------------------------------------------- */
-.heatmap-output { overflow-x: auto; margin-top: 0.5rem; }
-.heatmap-table { border-collapse: collapse; width: 100%; max-width: 28rem; }
-.heatmap-table th, .heatmap-table td {
-  padding: 0.42rem 0.75rem;
-  border-bottom: 1px solid var(--waas);
-  text-align: left; font-size: 0.9rem;
-}
-.heatmap-table thead th, .heatmap-table tr:first-child th { color: var(--gedimd); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
-.heatmap-cell { font-weight: 600; text-align: center; border-radius: 8px; font-variant-numeric: tabular-nums; }
-.heatmap-cell[data-level="0"] { background: transparent; color: var(--gedimd); }
-.heatmap-cell[data-level="1"] { background: var(--waas); color: var(--groen); }
-.heatmap-cell[data-level="2"] { background: var(--waas-diep); color: var(--groen-donker); }
-.heatmap-cell[data-level="3"] { background: var(--groen); color: #fff; }
 
 /* --------------------------------------------------------------------------
    Patronen

@@ -6,7 +6,6 @@ nooit in de output; alles is geaggregeerd.
 
 Output (in chatmining/out/, staat in .gitignore):
   - report.txt                     leesbaar overzicht van alle statistieken
-  - heatmap_treinpassages.json     passages per station/dag/uur (drop-in vervanger)
   - goederenpaden_suggestie.csv    gedetecteerde padminuten per station/richting
   - patronen_stats.json            dag- en uurverdeling per herkend systeem
 
@@ -27,7 +26,7 @@ OUT = Path(__file__).resolve().parent / "out"
 
 DAGEN = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"]
 
-# Corridorstations waarvoor padminuten en heatmap worden afgeleid
+# Corridorstations waarvoor padminuten worden afgeleid
 CORRIDOR = ["AMF", "STO", "APD", "TWL", "DV", "DVGE", "RSN", "WDN", "AML",
             "HGL", "ODZ", "BH", "BRN", "HVS", "ASDM", "WP", "NDB", "BN", "HON", "DVC"]
 
@@ -163,7 +162,6 @@ def main():
     msgs = lees_chat(chatpad)
     OUT.mkdir(exist_ok=True)
 
-    heatmap = defaultdict(lambda: defaultdict(Counter))       # station -> dag -> uur
     minuten = defaultdict(lambda: {"OOST": Counter(), "WEST": Counter()})
     sys_dagen = defaultdict(Counter)
     sys_uren = defaultdict(Counter)
@@ -176,8 +174,6 @@ def main():
             continue
         t = spot_tijd(m)
         dag = DAGEN[t.weekday()]
-        if st in CORRIDOR:
-            heatmap[st][dag][t.hour] += 1
 
         kant = richting(m["text"], st, codes, coords)
         tm = TIME_RE.search(m["text"])
@@ -204,14 +200,6 @@ def main():
             d = (t2 - t1).total_seconds() / 60
             if s1 != s2 and 1 <= d <= 100:
                 paren[(s1, s2)].append(d)
-
-    # --- heatmap_treinpassages.json ---
-    heatmap_uit = {}
-    for st in sorted(heatmap, key=lambda s: -sum(sum(d.values()) for d in heatmap[s].values())):
-        heatmap_uit[st] = {dag: {str(u): heatmap[st][dag].get(u, 0) for u in range(24)}
-                           for dag in DAGEN}
-    with open(OUT / "heatmap_treinpassages.json", "w", encoding="utf-8") as f:
-        json.dump(heatmap_uit, f, ensure_ascii=False, indent=1)
 
     # --- goederenpaden_suggestie.csv ---
     with open(OUT / "goederenpaden_suggestie.csv", "w", encoding="utf-8", newline="") as f:
