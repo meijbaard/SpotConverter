@@ -92,6 +92,17 @@ function setupEventListeners() {
         });
     }
 
+    // Ontbrekende richting aanvullen: de knop zet hem in het bericht
+    document.getElementById('journey-output')?.addEventListener('click', e => {
+        const knop = e.target.closest('[data-bericht]');
+        if (!knop || !messageInput) return;
+        clearTimeout(debounceTimeout);
+        messageInput.value = knop.dataset.bericht;
+        processMessage();
+        UI.scrollNaarResultaat();
+        document.querySelector('.doelkaart-station-naam')?.focus({ preventScroll: true });
+    });
+
     // Plak-knop: één tik om het klembord in te lezen (grote tijdwinst op mobiel)
     const pasteBtn = document.getElementById('paste-btn');
     if (pasteBtn && messageInput) {

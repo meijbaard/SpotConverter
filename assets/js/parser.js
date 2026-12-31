@@ -111,6 +111,59 @@ function weegTwijfel(matches, message, tokens, { twijfelcodes, zinswoorden }) {
     return matches.filter((m, i) => oordeel[i] === 'zeker' || i === gekozen);
 }
 
+/**
+ * Waar in het bericht de spotplek en de richting staan:
+ * - station: { index, eind } van de spotplek (eind na de laatste vermelding als
+ *   er maar één station in het bericht staat)
+ * - ri: { index, eind } van 'ri', 'naar' of '>'; null als dat vóór de spotplek
+ *   staat zonder erbij te horen ("Trein naar huis, 13:07 Bh")
+ * - alleenDoel: het eerste station hoort bij 'ri', een spotplek ervoor ontbreekt
+ * - onbekend: { index, eind, tekst } van een naam na 'ri' die geen station is;
+ *   metVia: er volgt 'via', naSpotplek: 'ri' staat direct achter de spotplek.
+ *   Een vervoerder, lading of treinstel na 'ri' is geen verkeerd geschreven naam.
+ */
+function zoekPlekken(message, tokens, matches, isGeenPlaats) {
+    const eerste = matches[0];
+    const enig = matches.every(m => m.station === eerste.station);
+    const station = eerste ? { index: eerste.index, eind: (enig ? matches.at(-1) : eerste).eind } : null;
+    // "Utrecht Centraal", "Hengelo Oost": het tweede woord hoort bij de naam
+    if (station) station.eind += message.slice(station.eind).match(/^\s+(?:centraal|cs|oost|west|noord|zuid)(?![\p{L}\p{N}])/iu)?.[0].length || 0;
+    const uit = { station, ri: null, alleenDoel: false, onbekend: null };
+
+    const woord = tokens.find(t => /^(ri|ric|richting)$/i.test(t.text)) || tokens.find(t => isRiWoord(t.text));
+    let ri = woord ? { index: woord.index, eind: woord.index + woord.text.length } : null;
+    if (!ri) {
+        // Een pijl met een naam erachter, maar niet het eind van "<Dit bericht is bewerkt>"
+        const pijl = [...message.matchAll(/>[ \t]*(?=\p{L})/gu)]
+            .find(m => !/<[^<>]*$/.test(message.slice(0, m.index)));
+        if (!pijl) return uit;
+        ri = { index: pijl.index, eind: pijl.index + 1 };
+    }
+
+    // De naam na 'ri', ook met een lidwoord ("het westen", "Den Haag") of een
+    // tussenwoord ("Bergen op Zoom", "Hoek van Holland")
+    const naam = message.slice(ri.eind).match(/^([\s.:]*)((?:(?:het|de|den|bad|station)\s+)?['’]?\p{L}[\p{L}\p{M}\p{N}'’-]*)/iu);
+    let onbekend = null, bijStation = null;
+    if (naam) {
+        const index = ri.eind + naam[1].length;
+        let eind = index + naam[2].length;
+        // Hoofdlettergevoelig: "Duitsland op spoor 3" en "Duitsland van RFO" horen niet bij elkaar
+        const vervolg = message.slice(eind).match(/^(\s+(?:op|aan|van|am|bij)\s+(?:(?:de|den|het)\s+)?)\p{Lu}[\p{L}\p{M}'’-]*/u);
+        if (vervolg && !isGeenPlaats(message.slice(eind + vervolg[1].length))) eind += vervolg[0].length;
+        bijStation = matches.find(m => m.index >= index
+            && (m.index < eind || !message.slice(eind, m.index).trim())) || null;
+        if (!bijStation && !isGeenPlaats(message.slice(index))) {
+            onbekend = {
+                index, eind, tekst: message.slice(index, eind),
+                metVia: /^[\s,(]*via\b/i.test(message.slice(eind)),
+                naSpotplek: !!station && !message.slice(station.eind, ri.index).trim()
+            };
+        }
+    }
+    if (eerste && ri.index < eerste.index && bijStation !== eerste) return uit;
+    return { ...uit, ri, onbekend, alleenDoel: !!eerste && ri.index < eerste.index };
+}
+
 export function parseMessage(message) {
     const parsed = {
         originalMessage: message,
@@ -126,7 +179,8 @@ export function parseMessage(message) {
         belading: null,            // badl / ladl (containertreinen)
         hasDirectionMarker: false,
         extrapolate: false,
-        kopmaken: false
+        kopmaken: false,
+        plekken: null // waar spotplek en richting in de tekst staan, zie zoekPlekken
     };
 
     // Tijdnotaties in het wild: 13:07, 19.33, 11;45, 11h23 — uren en minuten
@@ -274,7 +328,7 @@ export function parseMessage(message) {
     const locoSeries = new Set(['383', '386', '185', '186', '187', '189', '192', '193', '194',
         '248', '159', '182', '6193', '7193', '6186', '6189', '2454', '4402', '9902', '9903', '9904', '10100']);
 
-    const probeer = (text, index) => {
+    const probeer = (text, index, eind) => {
         const alias = TOKEN_ALIASES[text.toLowerCase()];
         if (alias && hoofdletterAliases.includes(text.toLowerCase())
             && text !== text.toUpperCase() && text !== text.charAt(0).toUpperCase() + text.slice(1).toLowerCase()) return;
@@ -284,7 +338,7 @@ export function parseMessage(message) {
             const cap = station.code.charAt(0).toUpperCase() + station.code.slice(1).toLowerCase();
             if (text !== station.code && text !== cap) return;
         }
-        foundMatches.push({ station, index });
+        foundMatches.push({ station, index, eind });
     };
 
     // Bericht in tokens knippen; codes met een spatie erin (zoals 'BLP BNK')
@@ -316,19 +370,25 @@ export function parseMessage(message) {
         if (/^rtb$/i.test(token.text) && foundMatches.length && !isRi(vorige)) return;
         const vooraan = tokens.slice(0, i).every(t => /^\d+$/.test(t.text));
         if (vooraan || isRi(vorige)) {
-            const plaats = PLAATSNAMEN[token.text.toLowerCase()]
-                || (next && PLAATSNAMEN[`${token.text} ${next.text}`.toLowerCase()]);
+            const enkel = PLAATSNAMEN[token.text.toLowerCase()];
+            const plaats = enkel || (next && PLAATSNAMEN[`${token.text} ${next.text}`.toLowerCase()]);
             if (plaats && lookup.has(plaats.toLowerCase())) {
-                foundMatches.push({ station: lookup.get(plaats.toLowerCase()), index: token.index });
+                const laatste = enkel ? token : next;
+                foundMatches.push({ station: lookup.get(plaats.toLowerCase()), index: token.index, eind: laatste.index + laatste.text.length });
                 return;
             }
         }
-        probeer(token.text, token.index);
-        if (next) probeer(`${token.text} ${next.text}`, token.index);
+        probeer(token.text, token.index, token.index + token.text.length);
+        if (next) probeer(`${token.text} ${next.text}`, token.index, next.index + next.text.length);
     });
 
     foundMatches.sort((a, b) => a.index - b.index);
     foundMatches = weegTwijfel(foundMatches, message, tokens, { twijfelcodes, zinswoorden });
+
+    const isGeenPlaats = rest => stockPatterns.some(([regex]) => rest.search(regex) === 0)
+        || [...Object.keys(cargoMap), ...Object.keys(carrierWords), 'van', 'met', 'llt', 'losse', 'tractie', 'onbekend', 'badl', 'ladl']
+            .some(woord => rest.toLowerCase().startsWith(woord.toLowerCase()) && !/^[\p{L}\p{N}]/u.test(rest.slice(woord.length)));
+    parsed.plekken = zoekPlekken(message, tokens, foundMatches, isGeenPlaats);
 
     if (foundMatches.length > 0) {
         const codeAliases = { ...CODE_ALIASES };

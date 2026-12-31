@@ -77,7 +77,7 @@ export function analyseerSpot(parsed, opties = {}) {
     if (analyse.reden !== 'een-station' || !model || codes.length !== 1 || parsed.stock) return analyse;
     // Staat er wel "ri", dan is het ene station misschien juist het doel, of is
     // de gemelde richting niet herkend: dan niet over het bericht heen gokken
-    if (parsed.hasDirectionMarker) return analyse;
+    if (parsed.hasDirectionMarker || parsed.plekken?.alleenDoel || parsed.plekken?.onbekend?.naSpotplek) return analyse;
     if (!(parsed.locomotive || parsed.carrier || parsed.cargo || parsed.llt)) return analyse;
 
     const { nu = new Date(), spotDatum = null } = opties || {};
