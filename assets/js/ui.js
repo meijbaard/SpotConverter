@@ -7,6 +7,7 @@ import { buildGroupMessage, foutUitleg, grensmargeTekst, vindDoel } from './mess
 import {
     aftelTekst, doelKaartHtml, escHtml, isLiveReis, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
+import { huidigDoel, kiesDoel } from './doelkiezer.js';
 import { buildDienstregeling, dienstregelingTekst } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
 
@@ -31,8 +32,6 @@ const CARRIER_SLUGS = {
 };
 
 export { padBadgeHtml, tijdlijnBadgeHtml };
-
-const TARGET_STORAGE_KEY = 'sc-target-station';
 
 /** "t/m ma 31 aug 05:00" — compacte weergave van een werkzaamheden-einde. */
 export function werkzaamhedenTot(iso) {
@@ -110,35 +109,8 @@ export function werkzaamhedenHtml(lijst, { context = 'route' } = {}) {
       </div>`;
 }
 
-export function populateStationDropdowns() {
-    const { stations, heatmapData } = getState();
-    const uniqueNames = [...new Set(stations.map(e => e.name_long))].sort((a, b) => a.localeCompare(b));
-
-    const targetSelect = document.getElementById("targetStationSelect");
-    if (targetSelect) {
-        targetSelect.innerHTML = "";
-        const noneOption = document.createElement("option");
-        noneOption.value = "";
-        noneOption.textContent = "— Geen doelstation —";
-        targetSelect.appendChild(noneOption);
-
-        uniqueNames.forEach(name => {
-            const station = stations.find(t => t.name_long === name);
-            if (station) {
-                let option = document.createElement("option");
-                option.value = station.code;
-                option.textContent = station.name_long;
-                targetSelect.appendChild(option);
-            }
-        });
-
-        // Onthouden keuze herstellen; anders standaard Baarn
-        let saved = null;
-        try { saved = localStorage.getItem(TARGET_STORAGE_KEY); } catch (e) { /* private mode */ }
-        targetSelect.value = (saved !== null) ? saved : "BRN";
-        if (targetSelect.selectedIndex === -1) targetSelect.value = "";
-    }
-
+export function populateHeatmapStations() {
+    const { heatmapData } = getState();
     const heatmapSelect = document.getElementById("heatmapstation");
     if (heatmapSelect && heatmapData) {
         heatmapSelect.innerHTML = "";
@@ -159,10 +131,6 @@ export function populateStationDropdowns() {
     }
 }
 
-export function saveTargetStation(code) {
-    try { localStorage.setItem(TARGET_STORAGE_KEY, code ?? ""); } catch (e) { /* private mode */ }
-}
-
 export function populateHeatmapDayDropdown() {
     const e = document.getElementById("heatmapday");
     if (!e) return;
@@ -178,7 +146,8 @@ export function populateHeatmapDayDropdown() {
     e.value = days[currentDayIndex];
 }
 
-export function renderSearchResults(results, hasQuery) {
+/** Resultaten in de Stations-tab; `totaal` is het aantal vóór de afkapping. */
+export function renderSearchResults(results, hasQuery, totaal = results.length) {
     const container = document.getElementById("stationSearchResults");
     if (!container) return;
     if (!hasQuery) {
@@ -191,9 +160,10 @@ export function renderSearchResults(results, hasQuery) {
     }
     container.innerHTML = results.map(e => `
         <div class="station-card">
-            <h3>${e.name_long || "Onbekend"}</h3>
-            <span class="station-code">${e.code || "N/A"}</span>
-        </div>`).join("");
+            <h3>${escHtml(e.name_long || "Onbekend")}</h3>
+            <span class="station-code">${escHtml(e.code || "N/A")}</span>
+        </div>`).join("")
+        + (totaal > results.length ? `<p class="muted zoek-rest">De eerste ${results.length} van ${totaal}. Typ verder om te verfijnen.</p>` : '');
 }
 
 export function toggleParsedData() {
@@ -411,6 +381,11 @@ function setupDoelkeuze(analysis) {
             document.querySelector('.doelkaart-station-naam')?.focus({ preventScroll: true });
         });
     });
+    const onthoud = document.querySelector('.doelkaart [data-onthoud]');
+    onthoud?.addEventListener('click', () => {
+        kiesDoel(onthoud.dataset.onthoud);
+        document.querySelector('.doelkaart-station-naam')?.focus({ preventScroll: true });
+    });
 }
 
 /** Brengt het antwoord in beeld na Plak, Voorbeeld of een gedeelde link. */
@@ -508,7 +483,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     `;
 
     // Kernmomenten blijven altijd zichtbaar; overige tussenstations klappen in
-    const bewaardDoel = document.getElementById('targetStationSelect')?.value || null;
+    const bewaardDoel = huidigDoel();
     const targetCode = doelCode || bewaardDoel;
     const doel = vindDoel(analysis, targetCode);
     const laatste = analysis.journey.length - 1;
@@ -606,6 +581,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     const doelkaart = doelKaartHtml(analysis, targetCode, {
         nu,
         werkzaamheden: werkzaamhedenOpRoute(analysis.journey.slice(0, doel.index + 1)),
+        tijdelijk: !!doelCode && bewaardDoel !== doelCode,
         tijdelijkVoor: doelCode && bewaardDoel !== doelCode ? bewaardDoel : null
     });
     const kaartBlok = kaartSegmentHtml(analysis.journey, targetCode);

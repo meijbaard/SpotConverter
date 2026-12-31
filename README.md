@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.10.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.11.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -56,7 +56,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 
 1. Open **https://spotconverter.markeijbaard.nl**
 2. Plak je spotbericht (of tik **📋 Plak** voor het klembord, of **Voorbeeld**)
-3. Kies optioneel een doelstation — dan zie je de verwachte doorkomsttijd daar; je keuze wordt onthouden
+3. Zoek optioneel je doelstation op naam of afkorting — dan zie je de verwachte doorkomsttijd daar; je keuze wordt onthouden
 4. Kopieer of deel het gegenereerde groepsbericht
 
 **Wat de tool herkent in `13:07 Bh ri Asd RFO 193 150 met keteltrein`:**
@@ -313,6 +313,13 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.11.0 — Zoekveld voor het doelstation
+
+- **Zoeken in plaats van bladeren**: typ een naam of afkorting ("amf", "den bosch", "amersf goed") en kies uit de beste treffers. Alleen stations waar de app een route over kan rekenen doen mee, inclusief spotplekken
+- **Voordat je typt** staan de stations op de route van je spot er al, met de verwachte tijd, en daaronder de vijf stations die je eerder koos
+- **Geen vast doelstation meer bij het eerste bezoek**: dat was Baarn. Een station dat je in de doelkaart aantikt kun je daar meteen onthouden
+- De **Stations-tab** zoekt op dezelfde manier: de exacte afkorting staat bovenaan ("brn" geeft Baarn vóór Baarn aansluiting) en er staan hooguit zestig resultaten
 
 ### v5.10.0 — Doelkaart: het antwoord bovenaan
 
