@@ -1,5 +1,5 @@
 // app.js
-import { initializeData } from './api.js';
+import { initializeData, gegevensUitOpslag } from './api.js';
 import { parseMessage } from './parser.js';
 import { analyseerSpot } from './richting.js';
 import { renderRadar } from './radar.js';
@@ -28,7 +28,7 @@ async function initApp() {
         UI.renderPatronen();
 
         setupEventListeners();
-        registerServiceWorker();
+        UI.toonOfflineMelding(gegevensUitOpslag());
 
         // Lees ?q= URL-parameter in (voor iOS Shortcut-integratie).
         // Let op: URLSearchParams decodeert al, dus NIET nogmaals decoderen.
@@ -46,6 +46,8 @@ async function initApp() {
         UI.showError(`Kon de data niet laden: ${error.message}.`);
     } finally {
         UI.toggleLoader(false);
+        // Ook na een mislukte start: dan staat de app er de volgende keer wel
+        registerServiceWorker();
     }
 }
 
