@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.2 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.3 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -313,6 +313,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.9.3 — Doelstation-info bij een storing
+
+- **Melding in plaats van een leeg blok**: in december gaf NS een tijd lang lege lijsten voor OV-fiets en voorzieningen, en het blok verdween zonder uitleg. Nu staat er dat de gegevens niet op te halen zijn; dat geldt ook bij een fout of een antwoord dat langer dan 6 seconden duurt
+- **OV-fiets en voorzieningen los van elkaar**: valt één van de twee weg, dan blijft de andere staan
+- **Actuele stand blijft actueel**: na twee minuten haalt een nieuwe analyse de aantallen opnieuw op; eerder bleef het eerste antwoord staan tot je de app herlaadde
 
 ### v5.9.2 — PCC via Arnhem
 
