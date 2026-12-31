@@ -187,13 +187,13 @@ test('veldplaatsen: spot tussen twee stations rijdt de goede kant op, reistijd B
     assert.equal(analyzeTrajectory(parseMessage('10:00 Bh ri Hgl 193 150')).journey.at(-1).time, '10:22');
 });
 
-test('Ponlijn: alleen via Amfge, met kopmaken, en als bestemming van een pon-trein', () => {
-    const a = analyzeTrajectory(parseMessage('10:30 Bh ri Amf DBC 189 100 pon'));
-    assert.deepEqual(a.journey.slice(-3).map(s => s.code), ['AMF', 'AMFGE', 'AMFPON']);
-    assert.ok(a.journey.at(-2).kopmaken);
-    const kort = analyzeTrajectory(parseMessage('10:30 Amfge ri Amfpon 6418')).journey;
-    assert.deepEqual(kort.map(s => s.code), ['AMFGE', 'AMFPON']);
-    assert.equal(kort.at(-1).time, '10:37');
+test('Pon-trein rijdt tot Amfge; Amfge - Amfpon is een aparte rit', () => {
+    const codes = m => analyzeTrajectory(parseMessage(m)).journey.map(s => s.code);
+    for (const m of ['10:30 Bh ri Amf DBC 189 100 pon', '10:30 Bh ri Pon 189 100', '10:30 Bh ri Amfpon 189 100']) {
+        assert.equal(codes(m).at(-1), 'AMFGE', m);
+    }
+    assert.deepEqual(codes('10:30 Amfge ri Amfpon 6418'), ['AMFGE', 'AMFPON']);
+    assert.equal(codes('10:30 Amfpon ri Amfge 6418').join(), 'AMFPON,AMFGE');
 });
 
 test('gemeten zijlijnen verdringen de goederencorridors niet uit de routekeuze', () => {

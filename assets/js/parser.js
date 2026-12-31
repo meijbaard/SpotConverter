@@ -178,7 +178,7 @@ export function parseMessage(message) {
         'cov': 'COETA',
         'ehvwpl': 'EHV', 'zlo': 'ZL', 'zlrz': 'ZL',
         'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
-        'twello': 'TWL', 'olst': 'OST', 'gildehaus': 'GI', 'zenderen': 'ZDR',
+        'twello': 'TWL', 'olst': 'OST', 'weideweg': 'EEMPOLDER', 'hilhorstweg': 'EEMPOLDER', 'gildehaus': 'GI', 'zenderen': 'ZDR',
         'teuge': 'TUG', 'assel': 'ASL', 'bathmen': 'BTH', 'harselaar': 'BNVA', 'schüttorf': 'SCHUTTORF'
     };
     // Voluit geschreven plaatsen van alle spotgroepen. Ze komen ook voor in
@@ -277,6 +277,10 @@ export function parseMessage(message) {
             'HSAL': 'SBG',
             'HBTH': 'BH'
         };
+        // Een trein voor Pon rijdt eerst naar Amfge; het stuk Amfge - Amfpon is een
+        // aparte rit, die pas telt als hij zelf gespot wordt
+        const eerste = foundMatches[0].station.code;
+        if (!['AMF', 'AMFGE', 'AMFPON'].includes(eerste)) codeAliases.AMFPON = 'AMFGE';
         const uniqueRouteCodes = [];
         // Overige stations in het bericht, zonder de veldplaatsen
         const anders = new Set(foundMatches.map(m => codeAliases[m.station.code] || m.station.code)
