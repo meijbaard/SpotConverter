@@ -266,6 +266,20 @@ function tweeTrajectRoute(a, b, mijdenActief = true) {
 }
 
 /**
+ * Ligt het hele stuk a-b op een lijn die goederentreinen alleen gebruiken als
+ * ze er echt moeten zijn (alleenLokaal in overgangen.json), terwijl beide
+ * punten ook op een andere lijn liggen? Dan rijdt de trein om (Hgl - Zp via Dvge).
+ */
+function lokaleLijnVermijden(a, b, mijdenActief) {
+    const { trajectories, lokaleTrajecten } = getState();
+    if (!mijdenActief || !lokaleTrajecten?.length) return false;
+    const elders = code => Object.entries(trajectories)
+        .some(([naam, route]) => !lokaleTrajecten.includes(naam) && route.includes(code));
+    return lokaleTrajecten.some(naam => trajectories[naam]?.includes(a) && trajectories[naam].includes(b))
+        && elders(a) && elders(b);
+}
+
+/**
  * Zoekt de route op basis van de herkende stationscodes.
  * Alle herkende codes doen mee als via-punt (in berichtvolgorde); codes die
  * niet in het netwerk liggen worden overgeslagen. Per segment geldt: eerst
@@ -285,7 +299,8 @@ export function findFullTrajectory(routeCodes, { negeerMijden = false } = {}) {
     for (let i = 0; i < punten.length - 1; i++) {
         // Voorkeursvolgorde: één benoemd traject, dan twee trajecten met
         // gedeeld overstapstation (km-gescoord), dan kortste pad door de graaf
-        const slice = trajectSlice(punten[i], punten[i + 1]);
+        const slice = lokaleLijnVermijden(punten[i], punten[i + 1], mijdenActief)
+            ? null : trajectSlice(punten[i], punten[i + 1]);
         let segment, segmentNamen;
         if (slice) {
             segment = slice.stations;
@@ -425,7 +440,11 @@ function extrapolatieKandidaten(parsedData, basis, adj) {
     const oostwaarts = oostDoel && adj.has(richtpunt)
         && netwerkKm(adj, laatste, richtpunt) < netwerkKm(adj, voorlaatste, richtpunt);
 
+    // Sommige doelen zeggen hoe de trein verder rijdt (vervolg in extrapolatie.json)
+    const vervolg = regels.vervolg?.[laatste] || [];
+
     if (oostwaarts) {
+        if (vervolg.includes(voorlaatste) && !stations.includes(oostDoel)) return [[oostDoel]];
         if (stations.includes(oostDoel) || !opCorridor(regels.east.alleenOp ?? regels.alleenOp)) return [];
         return [[oostDoel]];
     }
@@ -440,9 +459,10 @@ function extrapolatieKandidaten(parsedData, basis, adj) {
     // als ze een flinke omweg zijn: de via-punten zeggen hoe de trein vanuit
     // het oosten rijdt (Volvo via Utrecht), niet dat een trein die al ten
     // zuiden of westen ervan rijdt terug moet (Tb ri ... volvo: direct naar Rsd)
-    const via = (regel.via || []).filter(code => !stations.includes(code));
     const kandidaten = [];
-    if (via.length) {
+    for (const lijst of [vervolg, regel.via || []]) {
+        const via = lijst.filter(code => !stations.includes(code));
+        if (!via.length) continue;
         const punten = [laatste, ...via, regel.dest];
         let viaKm = 0;
         for (let i = 0; i < punten.length - 1; i++) viaKm += netwerkKm(adj, punten[i], punten[i + 1]);

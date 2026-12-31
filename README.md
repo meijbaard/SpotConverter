@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.1 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.9.2 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -313,6 +313,13 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.9.2 — Ri Dvge is via Arnhem
+
+- **Ri Dvge**: een trein uit Twente die naar Dvge gemeld is rijdt in de voorspelling via Zutphen en Arnhem verder, met kopmaken op Dvge; ri Dv of ri Amf gaat via Amersfoort. Uit Zutphen naar Dvge rijdt hij door naar Bad Bentheim
+- **Hgl ri Zp** gaat via Dvge in plaats van over de diesellijn via Goor
+- **Velperbroek** (Va) doet mee en Presikhaaf ligt nu op de lijn naar Zutphen, niet op die naar Zevenaar
+- **Meetlat**: `chatmining/backtest.mjs` telt per lading en per gemeld doel of de trein via Zutphen/Arnhem of via Amersfoort reed
 
 ### v5.9.1 — Eempolder en Pon
 

@@ -223,6 +223,12 @@ def main():
             fouten.append(f"overgangen.json mijden: traject '{naam}' bestaat niet")
 
     extrapolatie = laad_json(os.path.join(ROOT, "extrapolatie.json")) or {}
+    for naam in overgangen.get("alleenLokaal", []):
+        if naam not in namen:
+            fouten.append(f"overgangen.json alleenLokaal: traject '{naam}' bestaat niet")
+
+    extrapolatie = laad_json(os.path.join(ROOT, "extrapolatie.json")) or {}
+
     alleen_op = [("alleenOp", extrapolatie.get("alleenOp"))]
     alleen_op.append(("east.alleenOp", (extrapolatie.get("east") or {}).get("alleenOp")))
     for regel in extrapolatie.get("west", []):

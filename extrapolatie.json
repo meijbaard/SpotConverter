@@ -1,5 +1,5 @@
 {
-  "_comment": "Regels voor automatische route-extrapolatie. Regels worden in volgorde geëvalueerd; de eerste match wint. 'anyOf' = minstens één term in het bericht, 'allOf' = uit elke groep minstens één term, 'cargoAnyOf' = herkende ladingcategorie, 'via' = tussenstations die vóór de bestemming worden toegevoegd (via-punten waar de trein al langs is vervallen). Korte termen (t/m vier tekens) matchen alleen aan het begin van een woord. 'alleenOp' = trajecten waarop zonder naam wordt doorgetrokken: voor de oostregel en voor een westregel die alleen op de ladingsoort matcht moet het laatste baanvak van de route op een van deze trajecten liggen, tenzij het bericht zelf om doortrekken vraagt (e.v.). Een westregel die op een naam in het bericht matcht geldt overal. De rijrichting volgt uit het netwerk: komt de trein dichter bij 'east.voorbij' (het punt voorbij het oostelijke eindpunt), dan geldt de oostregel, anders de eerste westregel die matcht. Een verlengde route die een station twee keer aandoet wordt niet gebruikt.",
+  "_comment": "Regels voor automatische route-extrapolatie. Regels worden in volgorde geëvalueerd; de eerste match wint. 'anyOf' = minstens één term in het bericht, 'allOf' = uit elke groep minstens één term, 'cargoAnyOf' = herkende ladingcategorie, 'via' = tussenstations die vóór de bestemming worden toegevoegd (via-punten waar de trein al langs is vervallen). Korte termen (t/m vier tekens) matchen alleen aan het begin van een woord. 'alleenOp' = trajecten waarop zonder naam wordt doorgetrokken: voor de oostregel en voor een westregel die alleen op de ladingsoort matcht moet het laatste baanvak van de route op een van deze trajecten liggen, tenzij het bericht zelf om doortrekken vraagt (e.v.). Een westregel die op een naam in het bericht matcht geldt overal. De rijrichting volgt uit het netwerk: komt de trein dichter bij 'east.voorbij' (het punt voorbij het oostelijke eindpunt), dan geldt de oostregel, anders de eerste westregel die matcht. 'vervolg' = wat een doel zegt over de rest van de reis: een trein ri Dvge rijdt via Zutphen en Arnhem verder (anders gaat hij via Dv), en komt hij uit Zutphen, dan gaat hij door naar Bad Bentheim. Het vervolg vervalt als het een flinke omweg is. Een verlengde route die een station twee keer aandoet wordt niet gebruikt.",
   "alleenOp": [
     "Bentheimroute",
     "Gooilijn-Amsterdam",
@@ -7,6 +7,7 @@
     "Gooilijn-Rotterdam Haven (Havens in passeervolgorde)",
     "Gooilijn-Kijfhoek (noord)"
   ],
+  "vervolg": { "DVGE": ["ZP", "AH"] },
   "east": { "append": "BH", "voorbij": "RHEINE" },
   "west": [
     { "label": "UC Onnen (DBC keteltrein)",        "anyOf": ["onnen"],                                                  "dest": "ON", "via": ["ZL"] },

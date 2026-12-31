@@ -341,6 +341,25 @@ export function meetRoutes(waarnemingen) {
 }
 
 /**
+ * Treinen uit Duitsland of Twente: waar is dezelfde loc later die dag gezien,
+ * per gemeld doel? Toetst of 'ri Dvge' via Zutphen/Arnhem betekent.
+ */
+export function meetDoelen(ketens, indeling) {
+    const tel = {};
+    for (const { eerste, latere } of ketens) {
+        const alle = [eerste, ...latere];
+        alle.forEach((w, i) => {
+            if (!['DVGE', 'DV', 'AMF'].includes(w.doel) || w.doel === w.station) return;
+            if (!['Duitsland', 'Twente'].includes(indeling.groep.get(w.station))) return;
+            const later = alle.slice(i + 1).find(x => routeVan([x.station]));
+            if (!later || later.tijdMin - w.tijdMin > MAX_KETEN_MIN) return;
+            (tel[w.doel] ||= { ijssel: 0, veluwe: 0 })[routeVan([later.station])]++;
+        });
+    }
+    return tel;
+}
+
+/**
  * Haalt één bericht door parseMessage en analyzeTrajectory en houdt alleen
  * afgeleide gegevens over (geen tekst, geen afzender).
  */
@@ -376,6 +395,7 @@ export function analyseerBericht(bericht, id = 0) {
         station: heeftStation ? parsed.routeCodes[0] : null,
         locs: volledigeLocs(parsed.locomotive),
         route: routeVan(parsed.routeCodes),
+        doel: heeftStation ? parsed.routeCodes[parsed.routeCodes.length - 1] : null,
         ladingen: ladingenVan(bericht.tekst),
         meerdereTreinen: false,
         plausibel: false,
@@ -861,7 +881,8 @@ export function backtest(tekst, { van = null, tot = null } = {}) {
         placebo: meetPlacebo(waarnemingen, { echt, indeling }),
         padminuten: meetPadminuten(waarnemingen, { indeling }),
         grens: meetGrens(paren, { indeling }),
-        routes: meetRoutes(waarnemingen)
+        routes: meetRoutes(waarnemingen),
+        doelen: meetDoelen(ketens, indeling)
     };
 }
 
@@ -971,6 +992,10 @@ export function samenvatting(resultaat) {
         if (k.ijssel.dagen >= 5) {
             regels.push(`    per maand Zutphen-Amersfoort: ${Object.entries(k.maanden).map(([m, x]) => `${m} ${x.ijssel}-${x.veluwe}`).join('  ')}`);
         }
+    }
+    regels.push('  gemeld doel vanuit Twente/Duitsland, en waar dezelfde loc later die dag gezien is:');
+    for (const [doel, k] of Object.entries(r.doelen)) {
+        regels.push(`    ri ${doel.padEnd(5)} Zutphen/Arnhem ${String(k.ijssel).padStart(4)}   Amersfoort ${String(k.veluwe).padStart(4)}`);
     }
     return regels.join('\n');
 }
