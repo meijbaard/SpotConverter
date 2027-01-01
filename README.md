@@ -284,7 +284,7 @@ De reizigerstreinen komen twee keer per week uit de treindienst van het NDOV Lok
       - ./geheim:/etc/nginx/geheim:ro
 ```
 
-De container leest het bestand bij de start (`docker/40-ns-sleutel.sh`): na het plaatsen of vervangen van de sleutel dus `docker compose up -d --force-recreate`. In `docker logs spotconverter-site` staat of hij gevonden is, nooit de sleutel zelf. Samen doen alle bezoekers hooguit 120 vragen per minuut aan NS.
+De gebruiker waaronder de container draait moet het bestand kunnen lezen, en de container moet naar buiten mogen (niet alleen aan een intern Docker-netwerk hangen). De container leest het bestand bij de start (`docker/40-ns-sleutel.sh`): na het plaatsen of vervangen van de sleutel dus `docker compose up -d --force-recreate`. In `docker logs spotconverter-site` staat of hij gevonden is, nooit de sleutel zelf. Samen doen alle bezoekers hooguit 120 vragen per minuut aan NS.
 
 Zonder dat bestand, en op GitHub Pages, blijft de geplande dienstregeling staan.
 
