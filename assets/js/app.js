@@ -9,15 +9,21 @@ import { zoekStations } from './zoeker.js';
 import { meld } from './weergave.js';
 import * as UI from './ui.js';
 
+const TITEL = document.title;
 const EXAMPLE_MESSAGE = '13:07 Bh ri Asd RFO 193 150 met keteltrein';
 
 let spotWacht = null;
 let radarWacht = null;
 let searchDebounceTimeout = null;
 let uitRadar = null; // { trein, tekst } als de analyse uit de radar komt en het bericht niet is aangepast
+let leegTekst = 'Plak een spotbericht. Hier komt te staan wanneer de trein langskomt.';
 let laatsteAnalyse = null; // voor de stations op de route in het zoekveld
 
 const MAX_ZOEKRESULTATEN = 60;
+
+// Elk tabblad heeft een eigen adres; docker/nginx.conf geeft op die adressen de app
+const TABPADEN = { spot: '/', radar: '/radar', zoeker: '/stations', patronen: '/patronen', kaart: '/kaart' };
+const tabUitAdres = () => Object.keys(TABPADEN).find(tab => TABPADEN[tab] === window.location.pathname) || 'spot';
 
 // De pagina is meteen te gebruiken; rekenen kan zodra de gegevens er zijn
 let klaar = false;
@@ -26,10 +32,12 @@ let naarResultaat = false; // geplakt of gedeeld tijdens het laden: straks naar 
 let meldKlaar;
 const gegevensKlaar = new Promise(los => { meldKlaar = los; });
 let mislukt = false;
-const wachtHtml = () => `<p class="muted">${mislukt ? 'Nog geen gegevens: zie de melding bovenaan.' : 'Gegevens laden…'}</p>`;
+const wachtTekst = () => (mislukt ? 'Nog geen gegevens: zie de melding bovenaan.' : 'Gegevens laden…');
+const wachtHtml = () => `<p class="muted">${wachtTekst()}</p>`;
 
 function initApp() {
     setupEventListeners();
+    if (tabUitAdres() !== 'spot') openTabUitAdres();
     document.querySelector('#laad-melding button')?.addEventListener('click', laadGegevens);
     window.addEventListener('online', () => { if (!klaar) laadGegevens(); });
 
@@ -40,32 +48,66 @@ function initApp() {
     laadGegevens();
 }
 
-/** #q=… opent een bericht, #radar en de andere namen een tabblad. True als er een bericht in stond. */
+/**
+ * Een bericht achter het hekje (#q=) of uit het deelmenu (#gedeeld, de service worker
+ * bewaart de tekst). True als het adres een bericht had.
+ */
 function volgHekje() {
     const hekje = window.location.hash;
-    if (!hekje.startsWith('#q=')) {
-        const knop = tabKnop(hekje.slice(1));
-        if (knop) { knop.click(); window.scrollTo({ top: 0 }); }
-        return false;
-    }
-    let tekst = hekje.slice(3);
-    try { tekst = decodeURIComponent(tekst); } catch { /* losse %: dan zoals het er staat */ }
-    // Uit het adres halen: anders staat het bericht in de geschiedenis en komt het bij verversen terug
+    const gedeeld = hekje === '#gedeeld';
+    if (!gedeeld && !hekje.startsWith('#q=')) return false;
+    // Uit het adres halen: anders komt het bericht bij verversen terug
     history.replaceState(null, '', window.location.pathname);
+    if (gedeeld) {
+        haalGedeeldeTekst().then(tekst => {
+            if (ontvang(tekst)) return;
+            leegTekst = 'Het gedeelde bericht kwam niet door. Deel het nog een keer, of plak het hierboven.';
+            tabKnop('spot')?.click();
+            verwerkSpot();
+            meld('spot-status', leegTekst);
+        });
+        return true;
+    }
+    let tekst = hekje.slice(3).replace(/%(?![0-9a-f]{2})/gi, '%25'); // "50% vol" zonder codering
+    try { tekst = decodeURIComponent(tekst); } catch { /* dan zoals het er staat */ }
     return ontvang(tekst);
 }
 
-/** Een bericht dat van buiten de app komt: meer spots gaan naar de radar, één spot naar de analyse. */
+/** Vraagt de service worker om de tekst uit het deelmenu; leeg als die er niet (meer) is. */
+function haalGedeeldeTekst() {
+    return new Promise(klaarMee => {
+        const worker = navigator.serviceWorker?.controller;
+        if (!worker) { klaarMee(''); return; }
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = e => klaarMee(e.data);
+        setTimeout(() => klaarMee(''), 3000);
+        worker.postMessage('gedeelde-tekst', [port2]);
+    });
+}
+
+/**
+ * Een bericht dat van buiten de app komt. Het komt in het spotveld; blijken het na het
+ * laden meer waarnemingen te zijn, dan verhuist het naar de radar.
+ */
 function ontvang(tekst) {
-    if (!tekst?.trim()) return false;
-    tekst = tekst.replace(/\r\n?/g, '\n'); // een formulier maakt van elke nieuwe regel \r\n
-    const chat = isGroepschat(tekst);
-    const veld = document.getElementById(chat ? 'radarInput' : 'whatsappMessage');
-    if (!veld) return false;
-    veld.value = tekst;
-    tabKnop(chat ? 'radar' : 'spot')?.click();
-    if (chat) verwerkRadar(); else verwerkSpot();
-    schuifNaarResultaat();
+    const veld = document.getElementById('whatsappMessage');
+    if (!tekst?.trim() || !veld) return false;
+    veld.value = tekst.replace(/\r\n?/g, '\n'); // een formulier maakt van elke nieuwe regel \r\n
+    const ontvangen = veld.value;
+    tabKnop('spot')?.click();
+    if (!klaar) verwerkSpot();
+    gegevensKlaar.then(() => {
+        if (veld.value !== ontvangen) return; // intussen aangepast
+        const radar = document.getElementById('radarInput');
+        if (radar && isGroepschat(ontvangen)) {
+            veld.value = '';
+            radar.value = ontvangen;
+            tabKnop('radar')?.click();
+            verwerkRadar();
+        }
+        verwerkSpot();
+        schuifNaarResultaat();
+    });
     return true;
 }
 
@@ -152,14 +194,22 @@ function registerServiceWorker() {
     });
 }
 
+function openTabUitAdres() {
+    document.querySelector(`.tab-btn[data-tab="${tabUitAdres()}"]`)?.click();
+}
+
 // Koppelt alle acties in de HTML aan de JavaScript-logica
 function setupEventListeners() {
+    // Terug en vooruit in de browser wisselen van tabblad
+    window.addEventListener('popstate', openTabUitAdres);
     const tabContainer = document.getElementById('tab-container');
     if (tabContainer) {
         tabContainer.addEventListener('click', function (e) {
             const btn = e.target.closest('.tab-btn');
             if (!btn) return;
             const tabId = btn.getAttribute('data-tab');
+            if (tabUitAdres() !== tabId) window.history.pushState(null, '', TABPADEN[tabId]);
+            document.title = tabId === 'spot' ? TITEL : `${btn.textContent.trim()} – SpotConverter`;
             document.querySelectorAll('.tab-btn').forEach(b => {
                 b.classList.toggle('active', b === btn);
                 b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
@@ -263,6 +313,7 @@ function setupEventListeners() {
     // Footerlinks naar tabbladen: activeer de bijbehorende tab-knop
     document.querySelectorAll('[data-tab-link]').forEach(link => {
         link.addEventListener('click', e => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return; // in een nieuw tabblad openen
             e.preventDefault();
             const knop = tabKnop(link.getAttribute('data-tab-link'));
             knop?.click();
@@ -332,7 +383,10 @@ function verwerkRadar() {
     const tekst = document.getElementById('radarInput')?.value || '';
     const uitvoer = document.getElementById('radar-output');
     if (!klaar) {
-        if (uitvoer && tekst.trim()) uitvoer.innerHTML = wachtHtml();
+        if (uitvoer && tekst.trim()) {
+            uitvoer.innerHTML = wachtHtml();
+            meld('radar-status', wachtTekst());
+        }
         return;
     }
     try {
@@ -340,6 +394,7 @@ function verwerkRadar() {
     } catch (fout) {
         console.error('De radar liep vast op deze berichten.', fout);
         if (uitvoer) uitvoer.innerHTML = '<p class="error">Deze berichten kan de radar niet verwerken. Probeer een kleiner stuk.</p>';
+        meld('radar-status', uitvoer?.textContent);
     }
 }
 
@@ -366,7 +421,7 @@ function processMessage() {
         laatsteAnalyse = null;
         meld('spot-status', '');
         const journeyOutput = document.getElementById('journey-output');
-        if (journeyOutput) journeyOutput.innerHTML = '<p class="muted">Plak een spotbericht. Hier komt te staan wanneer de trein langskomt.</p>';
+        if (journeyOutput) journeyOutput.innerHTML = `<p class="muted">${leegTekst}</p>`;
         const parsedOutput = document.getElementById('parsed-data-output');
         if (parsedOutput) parsedOutput.textContent = '';
         return;
@@ -375,6 +430,7 @@ function processMessage() {
     if (!klaar) {
         const uitvoer = document.getElementById('journey-output');
         if (uitvoer) uitvoer.innerHTML = wachtHtml();
+        meld('spot-status', wachtTekst());
         return;
     }
 

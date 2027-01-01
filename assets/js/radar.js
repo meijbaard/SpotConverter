@@ -13,8 +13,20 @@ import { padLabel } from './paden.js';
 import { analyseerSpot } from './richting.js';
 import { duurTekst, escHtml as esc, meld, overTekst, stationNaam } from './weergave.js';
 
-// WhatsApp-exportkop: [29-08-2026, 11:55:35] Naam: bericht  (seconden optioneel)
-const HEADER_RE = /\[(\d{1,2})-(\d{1,2})-(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\]\s*[^:\n]*:\s*/g;
+// WhatsApp-kop, in de vormen die de telefoons en WhatsApp Web bij kopiëren geven:
+// [29-08-2026, 11:55:35] Naam:   [29-8, 11:55] Naam:   [11:55, 29-8-2026] Naam:
+const DATUM = n => `(?<dag${n}>\\d{1,2})[-/.](?<maand${n}>\\d{1,2})(?:[-/.](?<jaar${n}>\\d{4}|\\d{2}))?`;
+const TIJD = n => `(?<uur${n}>\\d{1,2}):(?<min${n}>\\d{2})(?::\\d{2})?`;
+const HEADER_RE = new RegExp(`\\[(?:${DATUM(1)},?\\s+${TIJD(1)}|${TIJD(2)},?\\s+${DATUM(2)})\\]\\s*[^:\\n]*:\\s*`, 'g');
+
+/** Het verzendmoment uit een kop; zonder jaartal de laatste keer dat het die dag was. */
+function kopMoment(groepen, nu = new Date()) {
+    const [dag, maand, jaar, uur, min] = ['dag', 'maand', 'jaar', 'uur', 'min'].map(deel => groepen[`${deel}1`] ?? groepen[`${deel}2`]);
+    const vol = jaar ? (Number(jaar) < 100 ? 2000 : 0) + Number(jaar) : nu.getFullYear();
+    const moment = new Date(vol, Number(maand) - 1, Number(dag), Number(uur), Number(min));
+    if (!jaar && moment - nu > 86400000) moment.setFullYear(vol - 1);
+    return { verzonden: moment, verzendTijd: `${uur.padStart(2, '0')}:${min}` };
+}
 
 // Voegwoorden aan het begin van een regel zijn nooit een stationscode ("En lte ...")
 const REGEL_PREFIX = /^(en|ook|daarna|verder|nu|net)\s+/i;
@@ -24,7 +36,7 @@ const REGEL_PREFIX = /^(en|ook|daarna|verder|nu|net)\s+/i;
  * verzendmoment meegenomen (datum, en terugvaltijd); zonder koppen telt elke niet-lege
  * regelgroep als één bericht.
  */
-export function splitChat(raw) {
+export function splitChat(raw, nu = new Date()) {
     const messages = [];
     HEADER_RE.lastIndex = 0;
     const headers = [...raw.matchAll(HEADER_RE)];
@@ -32,10 +44,8 @@ export function splitChat(raw) {
         headers.forEach((h, i) => {
             const start = h.index + h[0].length;
             const end = i + 1 < headers.length ? headers[i + 1].index : raw.length;
-            const jaar = Number(h[3]) < 100 ? 2000 + Number(h[3]) : Number(h[3]);
             messages.push({
-                verzonden: new Date(jaar, Number(h[2]) - 1, Number(h[1]), Number(h[4]), Number(h[5])),
-                verzendTijd: `${h[4].padStart(2, '0')}:${h[5]}`,
+                ...kopMoment(h.groups, nu),
                 tekst: raw.slice(start, end).trim()
             });
         });
@@ -50,13 +60,8 @@ export function splitChat(raw) {
     return messages;
 }
 
-/** Zijn dit meer spotberichten? Dan hoort de tekst in de radar, anders bij de analyse van één spot. */
-export function isGroepschat(raw) {
-    const berichten = splitChat(raw);
-    // Zonder kop telt alleen wat een eigen tijd heeft; 1838 midden in een bericht is een loc
-    const metTijd = b => /\b([01]?\d|2[0-3])[:.][0-5]\d\b|^([01]\d|2[0-3])[0-5]\d\b/.test(b.tekst);
-    return berichten.filter(b => b.verzonden || metTijd(b)).length > 1;
-}
+/** Staan hier meer waarnemingen in? Dan hoort de tekst in de radar, anders bij de analyse van één spot. */
+export const isGroepschat = raw => extractObservations(raw).filter(obs => obs.status !== 'verwacht').length > 1;
 
 /**
  * Het moment van een spot. Met een verzendmoment telt die datum, behalve rond
@@ -78,7 +83,7 @@ export function momentVan(tijd, verzonden, nu = new Date()) {
  * de kop blijft bewaard. Resultaat: { parsed, spotDatum } met spotDatum null zonder kop.
  */
 export function leesSpot(raw, nu = new Date()) {
-    const berichten = splitChat(raw);
+    const berichten = splitChat(raw, nu);
     const kop = berichten.find(b => b.verzonden);
     if (!kop) return { parsed: parseMessage(raw), spotDatum: null };
     const tekst = berichten.map(b => b.tekst).filter(Boolean).join('\n');
@@ -110,7 +115,7 @@ export function leesStatus(tekst) {
  */
 export function extractObservations(raw, nu = new Date()) {
     const observaties = [];
-    for (const msg of splitChat(raw)) {
+    for (const msg of splitChat(raw, nu)) {
         const waarneming = p => ({ parsed: p, tijd: p.timestamp, moment: momentVan(p.timestamp, msg.verzonden, nu), station: p.routeCodes[0], status: leesStatus(p.originalMessage) });
         const regels = msg.tekst.split('\n')
             .map(r => r.trim().replace(REGEL_PREFIX, ''))
@@ -623,7 +628,7 @@ const koppelingTekst = trein => [
 export function radarHerkomstHtml(radar) {
     const regels = [radar.herkomst && `Komt uit ${stationNaam(radar.herkomst)}`, ...radar.status, radar.drift, radar.koppeling].filter(Boolean);
     return `
-      <div class="segment segment-groen radar-herkomst">
+      <div class="segment segment-waas radar-herkomst">
         <p><strong>Uit de radar</strong> · ${esc(radar.spoor)}${radar.datum ? ` · ${esc(radar.datum)}` : ''}</p>
         ${regels.map(regel => `<p class="radar-status">${esc(regel.charAt(0).toUpperCase() + regel.slice(1))}</p>`).join('')}
         <button type="button" class="btn btn-ghost" data-terug-radar>Terug naar de radar</button>

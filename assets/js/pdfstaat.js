@@ -14,10 +14,9 @@ const FONTGROOTTE = 9;
 const REGEL_H = 13;
 
 // Huisstijlkleuren als PDF-kleuroperanden (0..1)
-const GROEN = '0.169 0.361 0.271';
-const CREME = '0.980 0.973 0.949';
+const ROEST = '0.604 0.235 0.071';
 const INKT = '0.133 0.188 0.165';
-const GEDIMD = '0.482 0.525 0.494';
+const GEDIMD = '0.396 0.369 0.337';
 
 const n2 = x => (Math.round(x * 100) / 100).toString();
 
@@ -41,44 +40,21 @@ function tekstOp(x, y, tekst, { font = 'F1', grootte = FONTGROOTTE, kleur = INKT
     return `${kleur} rg BT /${font} ${n2(grootte)} Tf ${n2(x)} ${n2(y)} Td (${pdfTekst(tekst)}) Tj ET\n`;
 }
 
-/** Het merk: groene cirkel met de crème golf uit het SVG-logo, plus woordmerk. */
-function logoOps(cx, cy) {
-    const r = 20;
-    const k = 0.5523 * r;
-    let ops = `${GROEN} rg\n`;
-    ops += `${n2(cx + r)} ${n2(cy)} m\n`;
-    ops += `${n2(cx + r)} ${n2(cy + k)} ${n2(cx + k)} ${n2(cy + r)} ${n2(cx)} ${n2(cy + r)} c\n`;
-    ops += `${n2(cx - k)} ${n2(cy + r)} ${n2(cx - r)} ${n2(cy + k)} ${n2(cx - r)} ${n2(cy)} c\n`;
-    ops += `${n2(cx - r)} ${n2(cy - k)} ${n2(cx - k)} ${n2(cy - r)} ${n2(cx)} ${n2(cy - r)} c\n`;
-    ops += `${n2(cx + k)} ${n2(cy - r)} ${n2(cx + r)} ${n2(cy - k)} ${n2(cx + r)} ${n2(cy)} c\n`;
-    ops += 'f\n';
-
-    // Golf uit het SVG (viewBox 0 0 100 35), geschaald in de cirkel
-    const s = 0.24;
-    const tx = x => cx - 12 + s * x;
-    const ty = y => cy + s * (17.5 - y);
-    ops += `${CREME} RG ${n2(8 * s)} w 1 J 1 j\n`;
-    ops += `${n2(tx(5))} ${n2(ty(15))} m\n`;
-    ops += `${n2(tx(5))} ${n2(ty(5))} ${n2(tx(15))} ${n2(ty(5))} ${n2(tx(25))} ${n2(ty(15))} c\n`;
-    ops += `${n2(tx(35))} ${n2(ty(25))} ${n2(tx(45))} ${n2(ty(35))} ${n2(tx(55))} ${n2(ty(25))} c\n`;
-    ops += `${n2(tx(65))} ${n2(ty(15))} ${n2(tx(75))} ${n2(ty(15))} ${n2(tx(85))} ${n2(ty(25))} c\n`;
-    ops += 'S\n';
-    ops += `${n2(tx(75))} ${n2(ty(15))} m\n`;
-    ops += `${n2(tx(75))} ${n2(ty(5))} ${n2(tx(85))} ${n2(ty(5))} ${n2(tx(95))} ${n2(ty(15))} c\n`;
-    ops += 'S\n';
-
-    ops += tekstOp(cx + r + 12, cy - 5.5, 'SpotConverter', { font: 'F2', grootte: 15 });
-    return ops;
+/** Het merk in tekst, met een roestkleurige streep ervoor; `cy` is het midden. */
+function merkOps(x, cy) {
+    return `${ROEST} rg ${n2(x)} ${n2(cy - 15)} 4 30 re f\n`
+        + tekstOp(x + 13, cy + 2, 'SpotConverter', { font: 'F2', grootte: 15 })
+        + tekstOp(x + 13, cy - 12, 'Tijmen op Stoom', { grootte: 9, kleur: ROEST });
 }
 
-/** Eén pagina: kader met regels, plus (op pagina 1) logo en titel. */
+/** Eén pagina: kader met regels, plus (op pagina 1) merk en titel. */
 function paginaOps(regels, { eerstePagina, titel }) {
     let ops = '';
     let kaderTop = PAGINA_H - MARGE;
 
     if (eerstePagina) {
         const cy = PAGINA_H - MARGE - 20;
-        ops += logoOps(MARGE + 20, cy);
+        ops += merkOps(MARGE, cy);
         ops += tekstOp(MARGE, cy - 20 - 24, titel, { font: 'F2', grootte: 10.5 });
         kaderTop = cy - 20 - 40;
     }
@@ -93,7 +69,7 @@ function paginaOps(regels, { eerstePagina, titel }) {
         ops += tekstOp(MARGE + KADER_PAD, y, regel.t, { font: regel.vet ? 'F2' : 'F1' });
     });
 
-    ops += tekstOp(MARGE, kaderBodem - 16, 'Berekend door SpotConverter · spotconverter.markeijbaard.nl',
+    ops += tekstOp(MARGE, kaderBodem - 16, 'Berekend door SpotConverter · spotconverter.tijmenopstoom.nl',
         { grootte: 7.5, kleur: GEDIMD });
     return ops;
 }

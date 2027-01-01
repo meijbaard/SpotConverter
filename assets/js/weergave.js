@@ -83,10 +83,18 @@ export function aftelTekst(finalTime, nu, vroegst = false) {
         : `waarschijnlijk ${tekst} langsgekomen`;
 }
 
-/** Laat een schermlezer een korte melding voorlezen; zonder verandering blijft het stil. */
+const meldKlok = {};
+/**
+ * Laat een schermlezer een korte melding voorlezen. Die verdwijnt daarna weer: dan
+ * staat er geen verouderde tijd naast het antwoord, en klinkt dezelfde tekst een
+ * volgende keer opnieuw.
+ */
 export function meld(id, tekst) {
     const vak = document.getElementById(id);
-    if (vak && vak.textContent !== (tekst || '')) vak.textContent = tekst || '';
+    if (!vak) return;
+    clearTimeout(meldKlok[id]);
+    if (vak.textContent !== (tekst || '')) vak.textContent = tekst || '';
+    if (tekst) meldKlok[id] = setTimeout(() => { vak.textContent = ''; }, 5000);
 }
 
 /** Het antwoord in één zin, voor wie het scherm niet ziet. */

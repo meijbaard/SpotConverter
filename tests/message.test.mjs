@@ -13,7 +13,7 @@ before(() => laadTestData());
 // Vast moment binnen dienstregeling 2027, zodat het Venlo-pad actueel is
 const NU = new Date(2027, 2, 10, 13, 30);
 const analyse = (msg, nu = NU) => analyzeTrajectory(parseMessage(msg), { nu });
-const SITE = 'spotconverter.markeijbaard.nl';
+const SITE = 'spotconverter.tijmenopstoom.nl';
 
 test('berichtCode: hoofdletter en de rest klein, aliassen eerst', () => {
     assert.equal(berichtCode('BH'), 'Bh');

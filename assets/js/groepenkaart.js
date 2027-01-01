@@ -282,7 +282,7 @@ export function infoHtml(data, { groep = null, punt = null } = {}, inNetwerk = (
     }
     return `<h2 class="gk-titel" tabindex="-1">${staal(g.id)}${escHtml(g.naam)}</h2>
         <p>${escHtml(g.route)}</p>
-        ${[...perGebied].map(([gebied, lijst]) => `<h4 class="gk-gebied">${escHtml(gebied || 'Eindpunten')}</h4>
+        ${[...perGebied].map(([gebied, lijst]) => `<h3 class="gk-gebied">${escHtml(gebied || 'Eindpunten')}</h3>
         <ul class="gk-lijst">${lijst.map(p => `<li><button type="button" class="gk-punt" data-gk-punt="${p.i}">${escHtml(p.naam)}</button></li>`).join('')}</ul>`).join('')}`;
 }
 

@@ -116,6 +116,15 @@ status /bronnen.html    200
 status /delen           303     # deelmenu zonder service worker: naar de app
 status /disclaimer      200     # try_files $uri.html — adres zonder extensie
 header / content-type text/html
+for tab in radar stations patronen kaart; do
+    status "/$tab" 200
+    header "/$tab" content-type text/html
+    header "/$tab/" location "/$tab"
+done
+
+# Het oude adres verwijst door, met pad en zoekvraag
+DOOR=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: spotconverter.markeijbaard.nl' "$BASIS/kaart?q=test")
+if [ "$DOOR" = "301 https://spotconverter.tijmenopstoom.nl/kaart?q=test" ]; then goed "oude adres → $DOOR"; else fout "oude adres → $DOOR"; fi
 
 # --- 2. de app-shell --------------------------------------------------------
 
@@ -127,7 +136,7 @@ header /assets/css/spotconverter.css content-type  text/css
 header /assets/css/spotconverter.css cache-control max-age=604800
 header /assets/js/ui.js content-type     javascript
 header /assets/js/ui.js content-encoding gzip
-header /assets/images/favicon.svg        cache-control max-age=2592000
+header /assets/images/logo.webp        cache-control max-age=2592000
 header /assets/fonts/figtree-latin.woff2 content-type  font/woff2
 
 # Elk bestand uit PRECACHE_URLS in sw.js moet 200 geven: één 404 laat
@@ -141,7 +150,7 @@ done
 # --- 3. de databestanden ----------------------------------------------------
 
 echo; echo "Data"
-for bestand in stations.csv afstanden.csv goederenpaden.csv \
+for bestand in stations.csv aliassen.json afstanden.csv goederenpaden.csv \
                trajecten.json materieel.json overgangen.json snelheden.json \
                treinpatronen.json extrapolatie.json paden.json \
                nl_omtrek.json spoorkaart.json spotgroepen.json werkzaamheden.json richtingkennis.json; do
@@ -171,7 +180,7 @@ header / permissions-policy     "geolocation=(self)"
 echo; echo "Webroot"
 for pad in .git .github .dockerignore Dockerfile README.md roadmap.md \
            HOMESERVER-MIGRATIE.md CNAME tests package.json \
-           chatmining werkzaamheden spoorkaart \
+           chatmining werkzaamheden spoorkaart tekeningen \
            afstanden_check/valideer_data.py afstanden_check/__pycache__ \
            afstanden_check/out_osm/osm_stations_found.csv \
            docker/smoketest.sh; do

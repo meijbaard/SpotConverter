@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>SpotConverter – Analyseer treinspots &amp; bereken doorkomsttijden</title>
     <meta name="description" content="Plak een WhatsApp-spotbericht en zie direct de route, het materieel en de verwachte doorkomsttijden van goederentreinen. Gratis tool voor treinspotters." />
-    <link rel="canonical" href="https://spotconverter.markeijbaard.nl/" />
+    <link rel="canonical" href="https://spotconverter.tijmenopstoom.nl/" />
 
     <!-- Open Graph / social -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="SpotConverter" />
     <meta property="og:title" content="SpotConverter – Analyseer treinspots & bereken doorkomsttijden" />
     <meta property="og:description" content="Plak een WhatsApp-spotbericht en zie direct de route, het materieel en de verwachte doorkomsttijden van goederentreinen." />
-    <meta property="og:url" content="https://spotconverter.markeijbaard.nl/" />
-    <meta property="og:image" content="https://spotconverter.markeijbaard.nl/assets/images/hero-omastoomlok.jpg" />
+    <meta property="og:url" content="https://spotconverter.tijmenopstoom.nl/" />
+    <meta property="og:image" content="https://spotconverter.tijmenopstoom.nl/assets/images/hero-omastoomlok.jpg" />
     <meta property="og:image:width" content="1600" />
     <meta property="og:image:height" content="850" />
     <meta property="og:image:alt" content="Stoomlocomotief 23 076 komt met rijtuigen onder stoom door een station — foto: Oma Stoomlok" />
@@ -21,17 +21,17 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="SpotConverter – Analyseer treinspots" />
     <meta name="twitter:description" content="Van WhatsApp-spot naar route, materieel en doorkomsttijden. Gratis tool voor treinspotters." />
-    <meta name="twitter:image" content="https://spotconverter.markeijbaard.nl/assets/images/hero-omastoomlok.jpg" />
+    <meta name="twitter:image" content="https://spotconverter.tijmenopstoom.nl/assets/images/hero-omastoomlok.jpg" />
 
     <!-- Icons & PWA -->
     <link rel="icon" href="assets/images/favicon.ico" sizes="any" />
-    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/images/favicon-96x96.png" type="image/png" />
     <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.json" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="SpotConverter" />
-    <meta name="theme-color" content="#2b5c45" />
+    <meta name="theme-color" content="#b94a17" />
 
     <link rel="preload" href="assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -41,6 +41,7 @@
     <!-- Alle modules tegelijk ophalen in plaats van laag voor laag (bewaakt in tests/release.test.mjs) -->
     <link rel="modulepreload" href="assets/js/api.js" />
     <link rel="modulepreload" href="assets/js/app.js" />
+    <link rel="modulepreload" href="assets/js/beelden.js" />
     <link rel="modulepreload" href="assets/js/bord.js" />
     <link rel="modulepreload" href="assets/js/dienstregeling.js" />
     <link rel="modulepreload" href="assets/js/doelkiezer.js" />
@@ -66,7 +67,7 @@
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "SpotConverter",
-      "url": "https://spotconverter.markeijbaard.nl/",
+      "url": "https://spotconverter.tijmenopstoom.nl/",
       "description": "Analyseer WhatsApp-spotberichten over goederentreinen: route, materieel en verwachte doorkomsttijden.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Web",
@@ -80,12 +81,7 @@
     <header class="top-bar">
       <div class="container top-bar-inner">
         <a class="brand" href="/" aria-label="SpotConverter home">
-          <span class="logo-dot">
-            <svg class="brand-logo" viewBox="0 0 100 35" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M 5 15 C 5 5, 15 5, 25 15 S 45 35, 55 25 C 65 15, 75 15, 85 25" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M 75 15 C 75 5, 85 5, 95 15" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
+          <img class="brand-logo" src="assets/images/logo.webp" width="111" height="140" alt="" />
           <span class="brand-name">SpotConverter</span>
         </a>
         <nav id="tab-container" role="tablist" aria-label="Onderdelen">
@@ -121,7 +117,7 @@
       <p id="offline-melding" class="offline-melding" role="status" hidden></p>
       <div id="laad-melding" class="laad-melding" role="alert" hidden><p></p><button type="button" class="btn">Opnieuw proberen</button></div>
       <section class="tab-panel panel-naakt" id="tab-spot" role="tabpanel" aria-labelledby="knop-spot">
-        <div class="segment segment-groen planner">
+        <div class="segment segment-waas planner">
           <h1 class="panel-title">Analyseer je spot</h1>
           <label class="veldlabel" for="whatsappMessage">Plak je WhatsApp-bericht</label>
           <textarea id="whatsappMessage" class="input textarea" placeholder="Bijv. 13:07 Bh ri Asd RFO 193 150 met keteltrein" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
@@ -178,7 +174,7 @@
       </section>
 
       <section class="tab-panel panel-naakt hidden" id="tab-radar" role="tabpanel" aria-labelledby="knop-radar">
-        <div class="segment segment-groen planner">
+        <div class="segment segment-waas planner">
           <h1 class="panel-title">Groepsradar</h1>
           <label class="veldlabel" for="radarInput">Plak een stuk groepschat</label>
           <textarea id="radarInput" class="input textarea radar-textarea" placeholder="Plak hier de laatste berichten uit de groep. De radar zoekt uit welke bij dezelfde trein horen en waar elke trein nu ongeveer is." autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
@@ -186,7 +182,7 @@
             <button id="radar-paste-btn" class="btn" type="button" title="Plak vanaf klembord"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4a3 3 0 0 1 6 0v2H9zM9 11h6M9 15h4"/></svg><span>Plak</span></button>
             <button id="radar-btn" class="btn" type="button">Analyseer groep</button>
           </div>
-          <p class="field-hint">Doelstation: <strong id="radar-doelstation">nog niet gekozen</strong>. Treinen die daar nog langs komen staan bovenaan. <a href="#spot" data-tab-link="spot">Kies of wijzig</a></p>
+          <p class="field-hint">Doelstation: <strong id="radar-doelstation">nog niet gekozen</strong>. Treinen die daar nog langs komen staan bovenaan. <a href="/" data-tab-link="spot">Kies of wijzig</a></p>
           <p class="field-hint">Alles blijft op je eigen apparaat; er wordt niets verstuurd of opgeslagen.</p>
         </div>
         <p id="radar-status" class="alleen-voorlezen" role="status"></p>
@@ -249,22 +245,17 @@
     <footer class="site-footer-groot">
       <div class="container footer-kolommen">
         <div class="footer-merk">
-          <span class="logo-dot">
-            <svg class="brand-logo" viewBox="0 0 100 35" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M 5 15 C 5 5, 15 5, 25 15 S 45 35, 55 25 C 65 15, 75 15, 85 25" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M 75 15 C 75 5, 85 5, 95 15" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
+          <img class="brand-logo" src="assets/images/logo.webp" width="111" height="140" alt="" />
           <p class="footer-merknaam">SpotConverter</p>
           <p class="footer-tagline">Van WhatsApp-spot naar route, doorkomsttijden en een deelbaar groepsbericht. Voor treinspotters, door een treinspotter.</p>
         </div>
         <nav class="footer-kolom" aria-label="Onderdelen">
           <h2>Onderdelen</h2>
-          <a href="#spot" data-tab-link="spot">Spot Analyse</a>
-          <a href="#radar" data-tab-link="radar">Groepsradar</a>
-          <a href="#zoeker" data-tab-link="zoeker">Stationszoeker</a>
-          <a href="#patronen" data-tab-link="patronen">Patronen &amp; verwachtingsbord</a>
-          <a href="#kaart" data-tab-link="kaart">Kaart van de spotgroepen</a>
+          <a href="/" data-tab-link="spot">Spot Analyse</a>
+          <a href="/radar" data-tab-link="radar">Groepsradar</a>
+          <a href="/stations" data-tab-link="zoeker">Stationszoeker</a>
+          <a href="/patronen" data-tab-link="patronen">Patronen &amp; verwachtingsbord</a>
+          <a href="/kaart" data-tab-link="kaart">Kaart van de spotgroepen</a>
           <a href="#uitleg">Wat kan SpotConverter?</a>
         </nav>
         <nav class="footer-kolom" aria-label="Informatie">
@@ -281,7 +272,7 @@
         </nav>
       </div>
       <div class="container footer-onder">
-        <p>Versie 5.22.0 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
+        <p>Versie 5.23.0 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
         <p>Gebouwd op openbare bronnen — zie <a href="bronnen.html">Bronnen &amp; spelregels</a>. Geen officiële dienst van NS of ProRail.</p>
         <p>Fotografie: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></p>
       </div>

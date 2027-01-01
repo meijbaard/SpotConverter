@@ -25,7 +25,7 @@
         var donker = keuze ? keuze === 'donker' : systeem.matches;
         document.documentElement.dataset.thema = donker ? 'donker' : 'licht';
         var balk = document.querySelector('meta[name="theme-color"]');
-        if (balk) balk.content = donker ? '#1a231e' : '#2b5c45';
+        if (balk) balk.content = donker ? '#1f1b18' : '#b94a17';
         document.querySelectorAll('[data-thema-knop]').forEach(function (knop) {
             knop.hidden = false;
             knop.setAttribute('aria-pressed', String(donker));

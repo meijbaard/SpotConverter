@@ -54,14 +54,19 @@
     "RETRACK": "Retrack", "IRP": "IRP", "GOVOLTA": "GoVolta"
   },
   "materieel": [
-    ["\\bplan\\s*v\\b", "Plan V"], ["\\bmat\\s*['’]?\\s*64\\b", "Mat '64"],
-    ["\\bmat\\s*['’]?\\s*54\\b", "Mat '54"], ["\\bmat\\s*['’]?\\s*24\\b", "Mat '24"],
-    ["\\bhondekop\\b", "Hondekop"], ["\\bblokkendoos\\b", "Mat '24"]
+    ["\\brrreis\\b.*\\bplan\\s*v\\b|\\bplan\\s*v\\b.*\\brrreis\\b", "Plan V RRReis"],
+    ["\\bde\\s+karel\\b", "De Karel"], ["\\bplan\\s*v\\b", "Plan V"],
+    ["\\bmat\\s*['’]?\\s*64\\b", "Mat '64"], ["\\bmat\\s*['’]?\\s*54\\b", "Mat '54"],
+    ["\\bmat\\s*['’]?\\s*24\\b", "Mat '24"], ["\\bhondekop\\b", "Hondekop"],
+    ["\\bblokkendoos\\b", "Mat '24"], ["\\bmat\\s*['’]?\\s*46\\b", "Mat '46"],
+    ["\\bmotorpost\\b|\\bmp\\s?30\\d\\d\\b", "Motorpost"], ["\\bstopmachine\\b", "Stopmachine"],
+    ["\\bice(?:[\\s-]?[34t])?(?:[\\s-]?neo)?\\b", "ICE"],
+    ["\\bkameel\\b|\\bnsm?-?20\\b|\\bm20\\b|\\bde-?20\\b", "Kameel"]
   ],
   "locseries": {
     "patronen": [
       "10100", "990[234]", "6193", "7193", "618[69]", "4402", "2454", "1[678]\\d\\d", "64\\d\\d", "38[36]",
-      "18[25679]", "19[234]", "248", "159"
+      "18[25679]", "19[234]", "248", "159", "V\\s?100"
     ],
     "nvr": {
       "6186": "186", "6189": "189", "6193": "193", "7193": "193"
