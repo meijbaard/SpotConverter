@@ -173,3 +173,9 @@ test('een land als richting staat als richting in de rij, niet als onbekend woor
     assert.equal(alleen.journey, null);
     assert.equal(rij('13:07 ri NL RFO').Station, 'nodig:ontbreekt');
 });
+
+test('onderdelen: "uit Bh" staat erbij als herkomst, niet als via-station', () => {
+    const delen = onderdelen(analyse('13:07 Hgl ri Amf uit Bh RFO 193 150'));
+    assert.match(delen.find(d => d.label === 'Komt uit').waarde, /Bentheim/);
+    assert.equal(delen.some(d => d.label === 'Via'), false);
+});

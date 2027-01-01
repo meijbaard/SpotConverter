@@ -2,7 +2,13 @@
 // doorgaans, welke daarvan nu, en welk werk aan het spoor raakt hun route.
 import { findFullTrajectory } from './routing.js';
 
-const DAGNAMEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+/** Weekdagen in de volgorde van `kans` in treinpatronen.json. */
+export const WEEKDAGEN = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
+
+// Vanaf deze kans (% van die weekdagen gezien) staat een trein op het bord, en vanaf
+// de tweede rijdt hij 'doorgaans'. Niet elke trein wordt gespot, dus 50% is al veel.
+const KANS_BORD = 25;
+const KANS_DOORGAANS = 50;
 
 const minuten = hhmm => { const [u, m] = hhmm.split(':').map(Number); return u * 60 + m; };
 
@@ -14,29 +20,35 @@ function inVenster({ van, tot }, nu) {
 
 /** De vaste treinen van vandaag, op begintijd; `nu` zegt of hun tijdvak loopt. */
 export function verwachtVandaag(patronen, nu = new Date()) {
-    const dag = DAGNAMEN[nu.getDay()];
+    const dag = (nu.getDay() + 6) % 7;
     const klok = nu.getHours() * 60 + nu.getMinutes();
     return Object.values(patronen || {})
-        .filter(p => p?.name && Array.isArray(p.frequentDays) && p.frequentDays.includes(dag))
+        .filter(p => p?.name && p.kans?.[dag] >= KANS_BORD)
         .map(p => {
             const vensters = [...(p.vensters || [])].sort((a, b) => minuten(a.van) - minuten(b.van));
             return {
-                ...p, vensters,
+                ...p, vensters, kansVandaag: p.kans[dag],
                 nu: vensters.some(v => inVenster(v, klok)),
                 volgende: vensters.find(v => minuten(v.van) > klok)?.van || null
             };
         })
         .sort((a, b) => minuten(a.vensters[0]?.van || '23:59') - minuten(b.vensters[0]?.van || '23:59')
-            || (b.frequency || 0) - (a.frequency || 0));
+            || b.kansVandaag - a.kansVandaag);
 }
+
+/** De dagen waarop een trein geregeld rijdt, meest kansrijke eerst: [[dag, kans], …]. */
+export const besteDagen = patroon => WEEKDAGEN.map((dag, i) => [dag, patroon.kans?.[i] || 0])
+    .filter(([, kans]) => kans >= KANS_BORD).sort((a, b) => b[1] - a[1]);
 
 const opsomming = namen => (namen.length < 2 ? namen.join('') : `${namen.slice(0, -1).join(', ')} en ${namen.at(-1)}`);
 
 /** Het antwoord in één of twee zinnen (platte tekst). */
 export function bordKernzin(verwacht) {
     if (!verwacht.length) return 'Voor vandaag zijn geen vaste treinen bekend.';
-    const begin = verwacht.length === 1
-        ? 'Vandaag rijdt doorgaans 1 vaste trein.' : `Vandaag rijden doorgaans ${verwacht.length} vaste treinen.`;
+    const vast = verwacht.filter(p => p.kansVandaag >= KANS_DOORGAANS).length, rest = verwacht.length - vast;
+    const treinen = n => `${n} vaste ${n === 1 ? 'trein' : 'treinen'}`;
+    const begin = !vast ? `Vandaag ${rest === 1 ? 'rijdt' : 'rijden'} misschien ${treinen(rest)}.`
+        : `Vandaag ${vast === 1 ? 'rijdt' : 'rijden'} doorgaans ${treinen(vast)}${rest ? `, en misschien nog ${rest}` : ''}.`;
     const lopend = verwacht.filter(p => p.nu).map(p => p.name);
     if (lopend.length) return `${begin} Nu mogelijk onderweg: ${opsomming(lopend)}.`;
     const straks = verwacht.filter(p => p.volgende).sort((a, b) => minuten(a.volgende) - minuten(b.volgende));

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { laadTestData } from './helpers/data.mjs';
 import { analyseRadar, radarKernzin, verdeelTreinen } from '../assets/js/radar.js';
-import { bordKernzin, verwachtVandaag, werkOpBord } from '../assets/js/bord.js';
+import { besteDagen, bordKernzin, verwachtVandaag, werkOpBord } from '../assets/js/bord.js';
 import { bronregelHtml, doelKaartHtml, margeInDoelkaart } from '../assets/js/weergave.js';
 import { routeNotitiesHtml } from '../assets/js/ui.js';
 import { analyzeTrajectory } from '../assets/js/routing.js';
@@ -53,9 +53,10 @@ test('radar: een te late trein op het doorgetrokken stuk houdt zijn voorbehoud',
 
 const P = {
     _comment: 'tekst, geen patroon',
-    a: { name: 'A', frequentDays: ['woensdag'], vensters: [{ van: '17:00', tot: '21:00' }, { van: '07:00', tot: '09:00' }], commonRouteCodes: ['AMF', 'DV', 'HGL', 'BH'] },
-    b: { name: 'B', frequentDays: ['woensdag', 'zondag'], vensters: [{ van: '08:00', tot: '12:00' }], commonRouteCodes: ['VL', 'EHV'] },
-    c: { name: 'C', frequentDays: ['zondag'], vensters: [{ van: '22:00', tot: '02:00' }] }
+    a: { name: 'A', kans: [0, 0, 60, 0, 0, 0, 0], vensters: [{ van: '17:00', tot: '21:00' }, { van: '07:00', tot: '09:00' }], commonRouteCodes: ['AMF', 'DV', 'HGL', 'BH'] },
+    b: { name: 'B', kans: [0, 10, 50, 24, 0, 0, 30], vensters: [{ van: '08:00', tot: '12:00' }], commonRouteCodes: ['VL', 'EHV'] },
+    c: { name: 'C', kans: [0, 0, 0, 0, 0, 0, 50], vensters: [{ van: '22:00', tot: '02:00' }] },
+    d: { name: 'D', vensters: [{ van: '08:00', tot: '12:00' }] } // niet gemeten: nooit op het bord
 };
 const bord = (d) => bordKernzin(verwachtVandaag(P, d));
 
@@ -67,6 +68,9 @@ test('bord: kernzin volgt de klok', () => {
     assert.equal(bord(new Date(2027, 2, 11, 9, 0)), 'Voor vandaag zijn geen vaste treinen bekend.');
     assert.match(bord(new Date(2027, 2, 14, 23, 0)), /Nu mogelijk onderweg: C\.$/);
     assert.deepEqual(verwachtVandaag(P, om(9, 0)).map(p => p.name), ['A', 'B']);
+    // zondag: C geregeld, B alleen misschien
+    assert.match(bord(new Date(2027, 2, 14, 23, 0)), /^Vandaag rijdt doorgaans 1 vaste trein, en misschien nog 1\./);
+    assert.deepEqual(besteDagen(P.b), [['woensdag', 50], ['zondag', 30]]);
 });
 
 test('bord: alleen werk op de route van een verwachte trein', () => {

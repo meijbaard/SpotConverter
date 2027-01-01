@@ -1,0 +1,136 @@
+{
+  "_comment": {
+    
+    "algemeen": "Alle woorden die de parser kent. Nieuwe afkorting of lading? Zet hem hier, niet in de code. De sleutel is wat de groep schrijft (kleine letters, tenzij anders vermeld).",
+    "afkortingen": "Telt overal in het bericht. nl alleen als NL of Nl geschreven: de grens, over richting Bad Bentheim.",
+    "plaatsen": "Telt alleen vooraan in het bericht of direct na 'ri', want deze namen zitten ook in treinnamen (Rotterdam shuttle).",
+    "codes": "Officiële code naar de code uit trajecten.json. RH is officieel Rheden, maar is in de groep Rheine; Rheden ligt op geen enkel traject.",
+    "vervoerders": "In hoofdletters, naar de gangbare afkorting.",
+    "locseries": "patronen = reguliere expressies, langste typenummer eerst (anders kaapt 18 de 186); nvr = NVR-nummer naar serie; naVervoerder = series waarachter een afkorting ervoor een vervoerder is en geen station (RTB 193). metNummer = series die alleen tellen met een volledig nummer erachter (145 023), want los zijn het gewone getallen.",
+    "materieel": "Paren van patroon en naam voor treinstellen; gaan voor de locherkenning, anders is Mat 64 een 6400.",
+    "ladingen": "Woord naar soort; de eerste treffer telt. ladingstammen = begin van een woord (ketelwagens, containerwagens), alleen als geen heel woord past.",
+    "shuttles": "Treinnamen; gaan in het bericht voor op de soort lading. unitcargo = herkomst naar naam.",
+    "voorbehoud": "gewoneWoorden = codes die ook een Nederlands woord zijn, tellen alleen als code geschreven (EN of En); zinswoorden = daarvan de woorden waar een zin mee kan beginnen, tellen alleen naast 'ri'; twijfelcodes = codes die meestal iets anders zijn (DB vervoerder, BR Baureihe, DT dubbele tractie); veldplaatsen = spotplekken in het veld, verderop in het bericht een toelichting en geen via-punt; hoofdletters = afkortingen die alleen met een hoofdletter tellen."
+  },
+  "afkortingen": {
+    "oss": "O", "hengelo": "HGL", "almelo": "AML", "deventer": "DV", "apeldoorn": "APD",
+    "amersfoort": "AMF", "zutphen": "ZP", "oldenzaal": "ODZ", "hilversum": "HVS", "baarn": "BRN",
+    "stroe": "STO", "wierden": "WDN", "rijssen": "RSN", "borne": "BN", "holten": "HON", "bentheim": "BH",
+    "pon": "AMFPON", "odzg": "ODZ", "amfwwp": "AMFGE", "kfhz": "KFH", "kfhn": "KFH", "wgmn": "WGM",
+    "wgmz": "WGM", "wgmoo": "WGM", "wgmwas": "WGM", "wgmhsa": "WGM", "gkgoa": "GKGF", "gkgwa": "GKGF",
+    "mvtlwa": "MVT", "mvtlwr": "MVT", "rscwa": "RWHV", "whz": "RWHV", "whzaz": "RWHV", "cov": "COETA",
+    "ehvwpl": "EHV", "zlo": "ZL", "zlrz": "ZL", "almbp": "AML", "dvg": "DVGE", "nl": "BH",
+    "twello": "TWL", "olst": "OST", "weideweg": "EEMPOLDER", "hilhorstweg": "EEMPOLDER",
+    "gildehaus": "GI", "zenderen": "ZDR", "teuge": "TUG", "assel": "ASL", "bathmen": "BTH",
+    "harselaar": "BNVA", "schüttorf": "SCHUTTORF"
+  },
+  "plaatsen": {
+    "hoogovens": "BVHC", "beverwijk": "BV", "haarlem": "HLM", "houtrak": "HRP", "petroleumhaven": "AWH",
+    "westhaven": "AWH", "sloterdijk": "ASS", "amsterdam": "ASD", "bijlmer": "ASB", "weesp": "WP",
+    "watergraafsmeer": "WGM", "eemshaven": "EEM", "delfzijl": "DZ", "groningen": "GN", "onnen": "ON",
+    "veendam": "VDM", "wijster": "VAM", "coevorden": "CO", "zwolle": "ZL", "utrecht": "UT",
+    "gouda": "GD", "rotterdam": "RTD", "maasvlakte": "MVT", "europoort": "ERP", "botlek": "BOT",
+    "pernis": "PS", "waalhaven": "RWHV", "kijfhoek": "KFH", "meteren": "MBTWAN", "geldermalsen": "GDM",
+    "valburg": "BRCUP", "arnhem": "AH", "zevenaar": "ZV", "emmerich": "EM", "nijmegen": "NM",
+    "den bosch": "HT", "dordrecht": "DDR", "lage zwaluwe": "ZLW", "moerdijk": "MDK", "oosterhout": "OTW",
+    "breda": "BD", "tilburg": "TB", "boxtel": "BTL", "eindhoven": "EHV", "blerick": "BR", "venlo": "VL",
+    "kaldenkirchen": "KN", "roosendaal": "RSD", "essen": "ESN", "sloehaven": "SLOE", "sloe": "SLOE",
+    "terneuzen": "TNZ", "sluiskil": "SLUDOW", "weert": "WT", "budel": "BDL", "roermond": "RM",
+    "born": "BON", "sittard": "STD", "chemelot": "LUTDSM", "beatrixhaven": "MTTRIX", "maastricht": "MT",
+    "visé": "FVS", "barneveld": "BNC", "heerlen": "HRL", "herzogenrath": "HZ", "aachen": "AW"
+  },
+  "codes": {
+    "RH": "RHEINE", "SALZBERGEN": "SBG", "HSAL": "SBG", "HBTH": "BH"
+  },
+  "vervoerders": {
+    "RFO": "RFO", "DBC": "DBC", "HSL": "HSL", "RTB": "RTB", "RTBC": "RTBC", "LNS": "LNS",
+    "LINEAS": "LNS", "SR": "SR", "VR": "VR", "TCS": "TCS", "PKP": "PKP", "MTR": "MTR", "METRANS": "MTR",
+    "FLP": "FLP", "RRF": "RRF", "RXP": "RXP", "SBB": "SBB", "CDC": "CDC", "LTE": "LTE", "ERS": "ERS",
+    "ELL": "ELL", "CAPTRAIN": "CT", "DPB": "DPB", "DUISPORT": "DPB", "FREIGHTLINER": "FL", "BLS": "BLS",
+    "TXL": "TXL", "ECCO": "ECCO", "RAILADVENTURE": "RADV", "CD CARGO": "CDC", "RAILFORCE ONE": "RFO",
+    "RAIL FORCE ONE": "RFO", "RAILFORCE": "RFO", "ROTTERDAM RAIL FEEDING": "RRF", "RAIL EXPERTS": "RXP",
+    "RAILEXPERTS": "RXP", "HECTORRAIL": "Hectorrail", "STRUKTON": "Strukton", "VOLKERRAIL": "VolkerRail",
+    "VOLKER RAIL": "VolkerRail", "KOMBIRAIL": "KombiRail", "CROSSRAIL": "Crossrail",
+    "RETRACK": "Retrack", "IRP": "IRP", "GOVOLTA": "GoVolta"
+  },
+  "materieel": [
+    ["\\bplan\\s*v\\b", "Plan V"], ["\\bmat\\s*['’]?\\s*64\\b", "Mat '64"],
+    ["\\bmat\\s*['’]?\\s*54\\b", "Mat '54"], ["\\bmat\\s*['’]?\\s*24\\b", "Mat '24"],
+    ["\\bhondekop\\b", "Hondekop"], ["\\bblokkendoos\\b", "Mat '24"]
+  ],
+  "locseries": {
+    "patronen": [
+      "10100", "990[234]", "6193", "7193", "618[69]", "4402", "2454", "1[678]\\d\\d", "64\\d\\d", "38[36]",
+      "18[25679]", "19[234]", "248", "159"
+    ],
+    "nvr": {
+      "6186": "186", "6189": "189", "6193": "193", "7193": "193"
+    },
+    "naVervoerder": [
+      "383", "386", "185", "186", "187", "189", "192", "193", "194", "248", "159", "182", "6193", "7193",
+      "6186", "6189", "2454", "4402", "9902", "9903", "9904", "10100"
+    ],
+    "metNummer": [
+      "101", "110", "111", "112", "120", "139", "140", "145", "146", "147", "150", "151", "152", "155",
+      "203", "204", "212", "214", "218", "221", "225", "232", "233", "241", "242", "243", "247", "250",
+      "260", "261", "264", "265", "266", "270", "275", "277", "285", "287", "290", "294", "295", "296",
+      "363", "370", "1016", "1116", "1142", "1144", "1216", "1293", "2019", "2159", "5370", "286"
+    ]
+  },
+  "ladingen": {
+    "keteltrein": "ketel", "ketels": "ketel", "ketel": "ketel", "zonnebloemolie": "ketel",
+    "biodiesel": "ketel", "styreen": "ketel", "containertrein": "container", "containers": "container",
+    "shuttle": "container", "trailertrein": "trailer", "trailers": "trailer", "dichtetrein": "dicht",
+    "schuifwandwagon": "dicht", "dicht": "dicht", "aluminium": "dicht", "aluminiumoxidetrein": "dicht",
+    "eanos": "bulk", "eanos'en": "bulk", "ertstrein": "bulk", "staaltrein": "bulk", "kolentrein": "bulk",
+    "staal": "bulk", "schroot": "bulk", "shimmens": "bulk", "auto": "auto", "zandtrein": "bulk",
+    "zand": "bulk", "grindtrein": "bulk", "grind": "bulk", "houttrein": "bulk", "hout": "bulk",
+    "graantrein": "graan", "graanwagens": "graan", "graan": "graan", "eridon": "graan",
+    "gastrein": "gas", "gasketels": "gas", "gasketelwagens": "gas", "lpg": "gas", "kalktrein": "kalk",
+    "kalkwagens": "kalk", "kalk": "kalk", "unit cargo": "uc", "uc": "uc", "militaire": "militair",
+    "militair": "militair", "defensie": "militair", "lovosice": "container", "magdeburg": "container",
+    "poznań": "container", "poznan": "container", "pcc": "container", "rzepin": "container",
+    "chengdu": "container", "nanjing": "container", "katy": "container", "kąty": "container",
+    "nosta": "container", "nostra": "container", "brwinów": "container", "brwinow": "container",
+    "brinow": "container", "praag": "container", "praha": "container", "melnik": "container",
+    "volvo": "container", "pon": "auto", "lotos": "ketel", "autotrein": "auto", "autotreinen": "auto",
+    "autowagens": "auto", "klv": "trailer", "zout": "bulk", "mais": "graan", "walsdraad": "bulk",
+    "shimmns": "bulk", "blg": "auto", "lkw": "trailer"
+  },
+  "ladingstammen": {
+    "ketel": "ketel", "container": "container", "trailer": "trailer", "huckepack": "trailer",
+    "kolen": "bulk", "steenkool": "bulk", "cokes": "bulk", "erts": "bulk", "ijzererts": "bulk",
+    "staal": "bulk", "coil": "bulk", "schroot": "bulk", "grind": "bulk", "houtwagen": "bulk",
+    "boomstam": "bulk", "kunstmest": "bulk", "cement": "bulk", "schuifw": "dicht", "papier": "dicht",
+    "cellulose": "dicht", "graan": "graan", "kalk": "kalk", "gasketel": "gas", "ammoniak": "gas",
+    "propaan": "gas", "butaan": "gas", "methanol": "ketel", "ethanol": "ketel", "benzine": "ketel",
+    "benzeen": "ketel", "kerosine": "ketel", "chemie": "ketel"
+  },
+  "shuttles": [
+    "lovosice", "magdeburg", "poznań", "poznan", "pcc", "rzepin", "chengdu", "nanjing", "kąty", "katy",
+    "nosta", "brwinów", "brwinow", "praag", "praha"
+  ],
+  "unitcargo": {
+    "onnen": "UC Onnen", "buna": "UC Buna Werke"
+  },
+  "voorbehoud": {
+    "gewoneWoorden": [
+      "en", "in", "op", "te", "de", "het", "een", "met", "van", "tot", "na", "was", "als", "af", "g", "o",
+      "za", "ma", "gr", "ok", "vet", "bunde", "had", "ben", "zij", "ze", "wij", "wit", "hal", "lng"
+    ],
+    "zinswoorden": [
+      "en", "in", "op", "te", "de", "het", "een", "met", "van", "tot", "na", "was", "als", "af", "za",
+      "ma", "ok", "vet", "had", "ben", "zij", "ze", "wij", "wit", "hal", "lng"
+    ],
+    "twijfelcodes": [
+      "db", "ns", "br", "dt", "gv", "es", "vs", "st", "bf", "ps"
+    ],
+    "veldplaatsen": [
+      "GI", "ZDR", "LUTTE", "DEURNINGEN", "SCHUTTORF", "TUG", "ASL", "BTH", "DIJKERHOEK", "KOPPELPOORT",
+      "EEMPOLDER"
+    ],
+    "hoofdletters": [
+      "nl"
+    ]
+  }
+}

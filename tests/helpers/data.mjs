@@ -41,6 +41,7 @@ function leesAfstanden() {
 
 export function laadTestData() {
     updateState('stations', leesStations());
+    updateState('aliassen', JSON.parse(readFileSync(join(root, 'aliassen.json'), 'utf8')));
     updateState('distanceMatrix', leesAfstanden());
     updateState('trajectories', JSON.parse(readFileSync(join(root, 'trajecten.json'), 'utf8')));
     updateState('stationCoords', JSON.parse(readFileSync(join(root, 'afstanden_check', 'out_osm', 'osm_stations_coords.json'), 'utf8')));

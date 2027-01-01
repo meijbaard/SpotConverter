@@ -6,6 +6,7 @@ const state = {
     pathData: {},
     pathProfiles: [],   // padprofielen uit paden.json, genormaliseerd (paden.js)
     trainPatterns: {},
+    aliassen: null,     // afkortingen, vervoerders, locseries en ladingen (parser.js)
     stationCoords: {},
     bannedTurns: [],
     reversalTurns: [],
