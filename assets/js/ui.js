@@ -6,12 +6,13 @@ import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
 import { kaartSegmentHtml } from './kaart.js';
 import { doorkomstLijst, liveStaten } from './reizigers.js';
+import { naarGat, werkPadenBij } from './gat.js';
 import { haalLive, isNabij, isVers } from './live.js';
 import { renderStationInfo } from './stationinfo.js';
 import { buildGroupMessage, foutUitleg, gemeldeCode, grensmargeTekst, vindDoel } from './message.js';
 import {
     bronregelHtml, margeInDoelkaart,
-    aftelTekst, antwoordZin, doelKaartHtml, doorkomstLijstHtml, escHtml, isLiveReis, meld, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
+    aftelTekst, antwoordZin, doelKaartHtml, doorkomstLijstHtml, escHtml, gatTekst, isLiveReis, meld, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
 import { huidigDoel, kiesDoel } from './doelkiezer.js';
 import { leesStatus, radarHerkomstHtml } from './radar.js';
@@ -154,10 +155,11 @@ export function renderSearchResults(results, hasQuery, totaal = results.length) 
 }
 
 let bordGetoond = '';
-let doorkomstVan = null; // [journey, index, gezien] van het blok rond de doorkomst
+let doorkomstVan = null; // [journey, index, gezien, berekende journey] van het blok rond de doorkomst
 let live = null;         // actuele tijden van de NS (live.js) voor `liveVan`
 let liveVan = '';
 let liveBezig = null;
+let getoond = null;      // { basis, doelCode, minuten, paden } van het antwoord in beeld (herzieGat)
 let kaartVan = null; // route en doelstation van de kaart in beeld
 
 /** Verwachtingsbord: welke bekende systemen rijden vandaag doorgaans? */
@@ -334,8 +336,12 @@ export function schuifInBeeld(blok) {
  * Toont de analyse. `doelCode` is een station dat alleen voor deze spot in de
  * doelkaart is gekozen; het bewaarde doelstation blijft staan.
  */
-export function displayResults(analysis, { doelCode = null } = {}) {
+export function displayResults(basis, { doelCode = null, vast = null } = {}) {
     clearInterval(aftelTimer);
+    getoond = basis.journey?.length ? { basis, doelCode } : null;
+    const analysis = getoond ? inGat(basis, doelCode || huidigDoel(), vast) : basis;
+    if (getoond) Object.assign(getoond, { minuten: analysis.gat?.minuten || 0, paden: vinkjes(analysis) });
+    document.getElementById('journey-output')?.classList.remove('ververst');
     const rawDataBlock = document.getElementById('parsed-data-output');
     if (rawDataBlock) rawDataBlock.textContent = JSON.stringify(analysis, null, 2);
 
@@ -487,10 +493,8 @@ export function displayResults(analysis, { doelCode = null } = {}) {
         <div id="onderschepping-output" role="status"></div>
       </div>` : '';
 
-    // Een aankondiging is geen waarneming, ook niet als het bericht gewoon een tijd in de toekomst noemt
-    const gezien = !analysis.radar?.verwacht && leesStatus(analysis.parsedMessage?.originalMessage || '') !== 'verwacht'
-        && analysis.journey[0].finalTime - nu <= 5 * 60000;
-    doorkomstVan = stil ? null : [analysis.journey, doel.index, gezien];
+    // Een verschoven tijd ligt altijd in een gat: daarover zegt een oordeel niets
+    doorkomstVan = stil ? null : [analysis.journey, doel.index, isGezien(analysis, nu) && !analysis.gat, basis.journey];
     const doorkomstHtml = `<div id="doorkomst-blok">${stil ? '' : buildDoorkomstBlok(...doorkomstVan)}</div>`;
 
     // Dienstregeling in doorkomststaat-stijl (Courier, kader, logo erboven)
@@ -543,7 +547,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
       ${bronregelHtml(getState().werkzaamhedenOpgehaald, nu)}`;
     meld('spot-status', antwoordZin(analysis, targetCode, { nu, werkzaamheden }));
     setupWhatsAppBlock(analysis, targetCode);
-    setupDoelkeuze(analysis);
+    setupDoelkeuze(basis);
     startAftellen();
     setupDienstregelingBlock(staat);
     setupTimelineToggle(aantalTussen);
@@ -551,6 +555,55 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     setupSomdaZoom();
     werkLiveBij();
     renderStationInfo(targetCode);
+}
+
+/** Een aankondiging is geen waarneming, ook niet als het bericht gewoon een tijd in de toekomst noemt. */
+const isGezien = (analysis, nu) => !analysis.radar?.verwacht && leesStatus(analysis.parsedMessage?.originalMessage || '') !== 'verwacht'
+    && analysis.journey[0].finalTime - nu <= 5 * 60000;
+
+/** Op welke stations een ✓ van een vast goederenpad staat. */
+const vinkjes = analysis => analysis.journey.map(s => (s.viaPad ? 1 : 0)).join('');
+
+/** De analyse zoals hij op het scherm komt: de doorkomst in het waarschijnlijkste gat. */
+function inGat(basis, targetCode, vast = null) {
+    const { index } = vindDoel(basis, targetCode);
+    const gezien = isGezien(basis, new Date()) && leesStatus(basis.parsedMessage?.originalMessage || '') !== 'staat';
+    return werkPadenBij(naarGat(basis, index, { gezien, vast, live: getState().reizigers && !basis.naVertrek ? liveVoor(basis.journey, index) : null }));
+}
+
+/**
+ * Toont het antwoord opnieuw als de reizigerstreinen (net geladen of vertraagd) een andere
+ * doorkomst waarschijnlijk maken. Pas vanaf 2 minuten, anders gaat de tijd heen en weer.
+ * Wat open stond blijft open, en de focus en de plek op het scherm blijven gelijk.
+ */
+function herzieGat() {
+    if (!getoond || document.querySelector('.lichtbak') || document.getElementById('onderschepping-output')?.hasChildNodes()) return false;
+    const { basis, doelCode, minuten, paden } = getoond;
+    const nieuw = inGat(basis, doelCode || huidigDoel(), minuten);
+    if ((nieuw.gat?.minuten || 0) === minuten && vinkjes(nieuw) === paden) {
+        // Zelfde tijd; wel kunnen de treinen eromheen intussen later rijden
+        const uitleg = document.getElementById('gat-uitleg'), tekst = nieuw.gat && gatTekst(nieuw.gat);
+        if (uitleg && tekst && uitleg.textContent !== tekst) uitleg.textContent = tekst;
+        return false;
+    }
+    const uit = document.getElementById('journey-output');
+    const open = [...uit.querySelectorAll('details[open]')].map(d => d.className);
+    const metTijd = document.getElementById('wa-include-eta')?.checked;
+    const uitgeklapt = document.querySelector('#timeline-toggle-btn[aria-expanded="true"]');
+    const station = document.getElementById('stationinfo-block');
+    const actief = uit.contains(document.activeElement) ? document.activeElement : null;
+    const focus = actief?.id ? `#${actief.id}` : actief?.matches('summary') ? `.${actief.parentElement.className.trim().split(/\s+/).join('.')} > summary` : actief ? '.doelkaart-station-naam' : null;
+    const hoogte = window.scrollY;
+    displayResults(basis, { doelCode, vast: minuten });
+    uit.classList.add('ververst'); // niet opnieuw laten invloeien
+    uit.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
+    const vink = document.getElementById('wa-include-eta');
+    if (vink && metTijd === false) { vink.checked = false; vink.dispatchEvent(new Event('change')); }
+    if (uitgeklapt) document.getElementById('timeline-toggle-btn')?.click();
+    if (station) document.getElementById('stationinfo-block')?.replaceWith(station);
+    if (focus) uit.querySelector(focus)?.focus({ preventScroll: true });
+    window.scrollTo({ top: hoogte, behavior: 'instant' });
+    return true;
 }
 
 /** De somda-staat is in de smalle kolom klein; een tik opent hem schermvullend. */
@@ -676,11 +729,11 @@ function setupDienstregelingBlock(staat) {
  * Wat er rond de verwachte doorkomst rijdt: de eigen lijst met reizigerstreinen, met
  * daaronder uitklapbaar de doorkomststaat van Somda. Zonder lijst staat die staat open.
  */
-function buildDoorkomstBlok(journey, index, gezien) {
+function buildDoorkomstBlok(journey, index, gezien, basis = journey) {
     const station = journey[index];
     if (!station?.finalTime) return '';
     const { reizigers, baanvakken } = getState();
-    const lijst = reizigers && doorkomstLijst(reizigers, baanvakken, journey, index, gezien, liveVoor(journey, index));
+    const lijst = reizigers && doorkomstLijst(reizigers, baanvakken, journey, index, gezien, liveVoor(basis, index));
     const titel = `<h2 class="segment-titel">Rond jouw doorkomst in ${escHtml(station.name)}</h2>`;
     if (!lijst) return `<div class="segment segment-waas somda-block" data-alleen-somda>${titel}${somdaHtml(station)}</div>`;
     return `
@@ -723,7 +776,7 @@ function setupTimelineToggle(aantalTussen) {
 /** De reizigerstreinen zijn binnen: vul alleen het blok rond de doorkomst opnieuw. */
 export function werkDoorkomstBij() {
     const blok = document.getElementById('doorkomst-blok');
-    if (!blok || !doorkomstVan || !getState().reizigers) return;
+    if (!blok || !doorkomstVan || !getState().reizigers || herzieGat()) return;
     if (blok.querySelector('.doorkomst-lijst')) return werkLiveBij();
     // Wie de staat van somda net vergroot of aanwijst, raakt die niet kwijt: dan pas daarna
     if (blok.contains(document.activeElement) || document.querySelector('.lichtbak')) {
@@ -751,9 +804,10 @@ async function werkLiveBij() {
     const { reizigers, baanvakken } = getState();
     const vak = document.getElementById('doorkomst-treinen');
     if (!vak?.offsetParent || document.hidden || !reizigers || !doorkomstVan) return;
-    const [journey, index, gezien] = doorkomstVan;
+    const [journey, index, gezien, basis] = doorkomstVan; // de staten horen bij de berekende tijd, die niet verspringt
     const toon = () => {
-        const lijst = doorkomstLijst(reizigers, baanvakken, journey, index, gezien, liveVoor(journey, index));
+        if (herzieGat()) return;
+        const lijst = doorkomstLijst(reizigers, baanvakken, journey, index, gezien, liveVoor(basis, index));
         const html = lijst ? doorkomstLijstHtml(lijst, journey[index]) : '';
         const nuInBeeld = document.getElementById('doorkomst-treinen');
         if (html && nuInBeeld && nuInBeeld.dataset.html !== html) {
@@ -762,7 +816,7 @@ async function werkLiveBij() {
         }
     };
     if (!isNabij(journey[index].finalTime) || navigator.onLine === false) return toon();
-    const staten = liveStaten(reizigers, journey, index);
+    const staten = liveStaten(reizigers, basis, index);
     const sleutel = statenSleutel(staten);
     toon(); // verlopen tijden meteen weg
     if (!staten.length || sleutel === liveBezig) return;

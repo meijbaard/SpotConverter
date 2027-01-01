@@ -21,6 +21,7 @@ const state = {
     spoorkaart: null,
     nlOmtrek: null,
     reizigers: null,    // geplande reizigerstreinen (reizigers.js)
+    gaten: null,        // in welke gaten goederentreinen rijden (gat.js)
     baanvakken: null,   // waar een oordeel over de ruimte ertussen kan
     materieelDatabase: {
         exact: {},

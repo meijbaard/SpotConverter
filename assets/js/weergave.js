@@ -199,6 +199,7 @@ export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamh
         : '';
 
     const regels = doelNotities(analysis, index, werkzaamheden).map(r => `<li>${escHtml(r.charAt(0).toUpperCase() + r.slice(1))}</li>`);
+    if (analysis.gat) regels.unshift(`<li id="gat-uitleg">${escHtml(gatTekst(analysis.gat))}</li>`);
     if (margeTelt) regels.push(`<li>${escHtml(grensmargeTekst(marge, stationNaam(marge.code)))}</li>`);
 
     let keuze = '';
@@ -240,6 +241,13 @@ export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamh
 }
 
 const klok = d => d.toTimeString().slice(0, 5);
+
+/** Waarom de tijd is verschoven (zie gat.js), met de eerder berekende tijd erbij. */
+export function gatTekst({ berekend, voor, na }) {
+    const waar = voor && na ? `tussen de reizigerstreinen van ${klok(voor)} en ${klok(na)}`
+        : voor ? `na de reizigerstrein van ${klok(voor)}` : `vóór de reizigerstrein van ${klok(na)}`;
+    return `Waarschijnlijk ${waar}. Zonder die treinen berekend: ${klok(berekend)}.`;
+}
 
 /** "de Intercity naar Enschede", met twee bestemmingen als de trein verderop splitst. */
 const treinNaam = t => `${t.soort} naar ${t.eindpunten.map((code, i) => t.namen[i] || stationNaam(code)).join(' en ')}`;

@@ -8,7 +8,8 @@ import { icoon } from './iconen.js';
 import { parseMessage } from './parser.js';
 import { analyzeTrajectory, netwerkAfstand, spotMoment, werkzaamhedenOpRoute } from './routing.js';
 import { getStationByCode } from './state.js';
-import { shortCode, grensmargeTekst } from './message.js';
+import { shortCode, grensmargeTekst, vindDoel } from './message.js';
+import { naarGat, werkPadenBij } from './gat.js';
 import { padLabel } from './paden.js';
 import { analyseerSpot } from './richting.js';
 import { duurTekst, escHtml as esc, meld, overTekst, stationNaam } from './weergave.js';
@@ -743,10 +744,17 @@ export function renderRadar(raw, doelCode = null) {
     ververser = setInterval(ververs, 30000);
 }
 
+/** Dezelfde doorkomst als in de volledige analyse: in het waarschijnlijkste gat (gat.js). */
+function metGat(trein, doelCode, nu) {
+    if (!trein.journey || trein.status === 'verwacht' || trein.status === 'staat') return trein;
+    const rit = werkPadenBij(naarGat(trein.rit, vindDoel(trein.rit, doelCode).index));
+    return rit === trein.rit ? trein : { ...trein, ...projectTrain({ ...trein, rit }, nu) };
+}
+
 /** De hele radar als HTML, voor het moment `nu`. */
 export function radarHtml(raw, doelCode, nu, geplakt = nu) {
     const doelNaam = doelCode ? stationNaam(doelCode) : '';
-    const treinen = analyseRadar(raw, nu, geplakt);
+    const treinen = analyseRadar(raw, nu, geplakt).map(trein => metGat(trein, doelCode, nu));
     if (!treinen.length) return '<p class="muted">Geen treinen herkend in de geplakte tekst.</p>';
 
     const kaart = trein => {
