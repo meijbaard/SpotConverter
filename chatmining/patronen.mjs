@@ -27,7 +27,8 @@ const MIN_BERICHTEN = 10;
 
 const weekdag = datum => (new Date(`${datum}T12:00:00Z`).getUTCDay() + 6) % 7;
 const klok = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`;
-const metWoord = woorden => new RegExp(`(?<!\\p{L})(?:${woorden.join('|')})(?!\\p{L})`, 'iu');
+// Vanaf vier letters ook samenstellingen (graantrein); 'pon' moet een heel woord zijn
+const metWoord = woorden => new RegExp(`(?<!\\p{L})(?:${woorden.map(w => (w.length > 3 ? w : `${w}(?!\\p{L})`)).join('|')})`, 'iu');
 
 /** Tel sleutels met de dagen waarop ze voorkomen: [[sleutel, dagen], …], meest gezien eerst. */
 class Teller {

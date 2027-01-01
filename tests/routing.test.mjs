@@ -274,7 +274,7 @@ test('diesellijn Zutphen - Hengelo: alleen voor spots op de lijn zelf', () => {
 test('ri Asd uit het Gooi en door naar het zuiden gaat via Diemen Zuid, niet via Asd', () => {
     const reis = m => analyzeTrajectory(parseMessage(m), { nu: new Date(2026, 5, 10, 14, 0) });
     const codes = a => a.journey.map(s => s.code);
-    for (const [trein, doel] of [['katy shuttle', 'MDK'], ['volvo', 'RSD'], ['pcc shuttle', 'PS'], ['rzepin shuttle', 'TB'], ['containers', 'KFH']]) {
+    for (const [trein, doel] of [['katy shuttle', 'MDK'], ['volvo', 'RSD'], ['pcc shuttle', 'PS'], ['rzepin shuttle', 'TBI'], ['containers', 'KFH']]) {
         const a = reis(`vetrokken bh 13:07 ri asd met volle ${trein}`);
         assert.ok(codes(a).includes('DMNZ') && !codes(a).includes('ASD'), trein);
         assert.equal(codes(a).at(-1), doel);

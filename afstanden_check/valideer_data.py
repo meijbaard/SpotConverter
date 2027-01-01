@@ -12,6 +12,7 @@ Checks:
   - extrapolatie.json: trajectnamen in 'alleenOp' (globaal en per regel) bestaan
   - aliassen.json: elke afkorting en plaats verwijst naar een bestaand station,
     shuttles hebben een soort lading en patronen zijn geldige expressies
+  - treinpatronen.json: zeven kansen van 0-100, bestaande stations, geldige tijdvakken
   - paden.json: codes liggen in het netwerk, opeenvolgende profielpunten liggen
     op één traject (fout) en direct naast elkaar (waarschuwing), minuten niet
     dalend, startminuten 0-59, 'geldig' als JJJJ-MM-DD of null, en de
@@ -184,6 +185,23 @@ def controleer_aliassen(stations):
             fouten.append(f"aliassen.json: patroon {patroon} is ongeldig ({e})")
 
 
+def controleer_patronen(stations):
+    """treinpatronen.json: zeven kansen van 0-100, bestaande stations, geldige tijden."""
+    patronen = laad_json(os.path.join(ROOT, "treinpatronen.json")) or {}
+    for sleutel, p in patronen.items():
+        if sleutel.startswith("_"):
+            continue
+        kans = p.get("kans")
+        if kans is not None and (len(kans) != 7 or any(not 0 <= k <= 100 for k in kans)):
+            fouten.append(f"treinpatronen.json {sleutel}: 'kans' moet zeven getallen van 0 t/m 100 zijn")
+        for code in p.get("commonRouteCodes", []):
+            if code not in stations:
+                fouten.append(f"treinpatronen.json {sleutel}: {code} staat niet in stations.csv")
+        for v in p.get("vensters", []):
+            if not all(re.match(r"^([01]\d|2[0-3]):[0-5]\d$", v.get(t, "")) for t in ("van", "tot")):
+                fouten.append(f"treinpatronen.json {sleutel}: ongeldig tijdvak {v}")
+
+
 def main():
     strikt = "--strikt" in sys.argv
 
@@ -261,6 +279,7 @@ def main():
             if naam not in namen:
                 fouten.append(f"extrapolatie.json {plek}: traject '{naam}' bestaat niet")
 
+    controleer_patronen(stations)
     controleer_aliassen({code.upper() for code in stations})
     controleer_paden(trajecten, matrix, alle_traject_codes)
 

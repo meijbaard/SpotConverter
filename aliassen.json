@@ -51,7 +51,7 @@
     "RAIL FORCE ONE": "RFO", "RAILFORCE": "RFO", "ROTTERDAM RAIL FEEDING": "RRF", "RAIL EXPERTS": "RXP",
     "RAILEXPERTS": "RXP", "HECTORRAIL": "Hectorrail", "STRUKTON": "Strukton", "VOLKERRAIL": "VolkerRail",
     "VOLKER RAIL": "VolkerRail", "KOMBIRAIL": "KombiRail", "CROSSRAIL": "Crossrail",
-    "RETRACK": "Retrack", "IRP": "IRP"
+    "RETRACK": "Retrack", "IRP": "IRP", "GOVOLTA": "GoVolta"
   },
   "materieel": [
     ["\\bplan\\s*v\\b", "Plan V"], ["\\bmat\\s*['’]?\\s*64\\b", "Mat '64"],
@@ -74,7 +74,7 @@
       "101", "110", "111", "112", "120", "139", "140", "145", "146", "147", "150", "151", "152", "155",
       "203", "204", "212", "214", "218", "221", "225", "232", "233", "241", "242", "243", "247", "250",
       "260", "261", "264", "265", "266", "270", "275", "277", "285", "287", "290", "294", "295", "296",
-      "363", "370", "1016", "1116", "1142", "1144", "1216", "1293"
+      "363", "370", "1016", "1116", "1142", "1144", "1216", "1293", "2019", "2159", "5370", "286"
     ]
   },
   "ladingen": {
@@ -94,7 +94,8 @@
     "nosta": "container", "nostra": "container", "brwinów": "container", "brwinow": "container",
     "brinow": "container", "praag": "container", "praha": "container", "melnik": "container",
     "volvo": "container", "pon": "auto", "lotos": "ketel", "autotrein": "auto", "autotreinen": "auto",
-    "autowagens": "auto", "klv": "trailer", "zout": "bulk", "mais": "graan"
+    "autowagens": "auto", "klv": "trailer", "zout": "bulk", "mais": "graan", "walsdraad": "bulk",
+    "shimmns": "bulk", "blg": "auto", "lkw": "trailer"
   },
   "ladingstammen": {
     "ketel": "ketel", "container": "container", "trailer": "trailer", "huckepack": "trailer",
