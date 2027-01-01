@@ -38,7 +38,8 @@ export function padBadgeHtml(station) {
  * daarnaast het pad waarop hij reed; buiten het venster geen ±, want de spot
  * zelf is een waarneming en geen berekening.
  */
-export function tijdlijnBadgeHtml(station, isSpot) {
+export function tijdlijnBadgeHtml(station, isSpot, verwacht = false) {
+    if (isSpot && verwacht) return '<span class="badge badge-schatting">verwacht</span>';
     if (!isSpot) return padBadgeHtml(station);
     return '<span class="badge badge-gespot">gespot</span>' + (station.pad?.opSlot ? padBadgeHtml(station) : '');
 }
@@ -66,6 +67,9 @@ export function overTekst(minuten) {
     return n > 0 ? `over ${duur}` : `${duur} geleden`;
 }
 
+/** Een rijtijd in woorden: '9 min' of '1 u 23 min'. */
+export const duurTekst = minuten => overTekst(minuten).replace(/^over /, '');
+
 /**
  * Aftelling bij de tijd op de doelkaart. `vroegst`: de trein kan aan de grens
  * staan, dus een verstreken tijd betekent niet dat hij al langs is.
@@ -87,7 +91,7 @@ export function aftelTekst(finalTime, nu, vroegst = false) {
 export function keuzeStations(analysis, { nu = new Date(), max = 6, zonder = null } = {}) {
     const { journey } = analysis;
     const gemeld = gemeldeCode(analysis);
-    const live = isLiveReis(journey, nu);
+    const live = !analysis.naVertrek && isLiveReis(journey, nu); // stilstaand: hij komt overal nog
     const score = (s, i) => {
         if (i === journey.length - 1 || s.code === gemeld) return 3;
         const type = getStationByCode(s.code)?.type || '';
@@ -156,10 +160,11 @@ export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamh
     if (status === 'niet-op-route') {
         kop = `<p class="doelkaart-melding"><strong>${escHtml(stationNaam(targetCode))}</strong> ligt niet op deze route. Dit is de tijd voor de richting:</p>`;
     } else if (status === 'spotplek') {
-        kop = `<p class="doelkaart-melding">Hier gespot om <strong>${escHtml(spot.time)}</strong>, in ${escHtml(spot.name)}.</p>`;
+        kop = `<p class="doelkaart-melding">${analysis.radar?.verwacht ? 'Hier verwacht' : 'Hier gespot'} om <strong>${escHtml(spot.time)}</strong>, in ${escHtml(spot.name)}.</p>`;
     }
 
-    const aftelling = isLiveReis(analysis.journey, nu)
+    const stil = !!analysis.naVertrek;
+    const aftelling = !stil && isLiveReis(analysis.journey, nu)
         ? `<p class="doelkaart-aftel" aria-live="off" data-aftel="${station.finalTime.getTime()}"${vroegst ? ' data-vroegst' : ''}>${aftelTekst(station.finalTime, nu, vroegst)}</p>`
         : '';
 
@@ -185,7 +190,7 @@ export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamh
       <section class="segment doelkaart" aria-label="Verwachte doorkomst op je station">
         ${kop}
         <h2 class="doelkaart-station-naam" tabindex="-1">${escHtml(station.name)}</h2>
-        <p class="doelkaart-tijd">${vroegst ? '<span class="doelkaart-vanaf">vanaf</span> ' : ''}<strong>${escHtml(station.time || '--:--')}</strong>${padBadgeHtml(station)}</p>
+        <p class="doelkaart-tijd">${vroegst ? '<span class="doelkaart-vanaf">vanaf</span> ' : ''}<strong>${escHtml(stil ? duurTekst(Math.max(1, station.naVertrek)) : station.time || '--:--')}</strong>${stil ? ' <span class="doelkaart-vanaf">na vertrek</span>' : ''}${padBadgeHtml(station)}</p>
         ${aftelling}
         ${regels.length ? `<ul class="doelkaart-regels">${regels.join('')}</ul>` : ''}
         ${keuze}

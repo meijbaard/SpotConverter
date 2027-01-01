@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.19.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.21.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -324,6 +324,13 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.21.0 — Van de radar naar de volledige analyse
+
+- **Volledige analyse** bij elke trein in de radar: één tik opent de doelkaart, de tijdlijn, de route op de kaart en het groepsbericht, met dezelfde tijden als in de radar. Een knop brengt je terug naar dezelfde trein
+- De analyse gebruikt **alle meldingen van de trein**: staat de richting of lading alleen in een eerdere melding, dan telt die mee. Wat de app alleen vermoedt, komt niet als melding in het groepsbericht
+- Staat de trein **stil**, dan zie je hoe lang het na vertrek nog rijden is in plaats van een kloktijd
+- **Kaart**: bij Rotterdam, Amsterdam, een groep, een eindpunt of de zoomknoppen beweegt de kaart er vloeiend heen. Rotterdam en Amsterdam gaan naar de havens. Wie op het apparaat weinig beweging kiest, springt er meteen heen
 
 ### v5.19.0 — Sneller beginnen, grotere kaart
 

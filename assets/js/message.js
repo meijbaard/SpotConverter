@@ -143,10 +143,11 @@ export function grensmargeTekst(marge, naam) {
  * verwachte doorkomst op het doelstation (of het eindpunt van de reis).
  */
 export function buildGroupMessage(analysis, { includeEta = true, targetCode = null } = {}) {
-    const p = analysis.parsedMessage;
+    const p = analysis.gemeld || analysis.parsedMessage; // uit de radar: alleen wat echt gemeld is
     if (!p || !p.timestamp || !p.spotLocation) return '';
 
     const parts = [];
+    if (analysis.radar?.verwacht) parts.push('Verwacht:');
     if (p.timestamp) parts.push(p.timestamp);
     if (p.spotLocation?.code) parts.push(berichtCode(p.spotLocation.code));
     if (p.routeCodes.length > 1) parts.push(`ri ${berichtCode(p.routeCodes[1])}`);
@@ -174,6 +175,7 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
             let etaLine = grens
                 ? `Verwacht ${berichtCode(target.code)} vanaf ${target.time}, later bij oponthoud ${berichtCode(grens)}`
                 : `Verwacht ${berichtCode(target.code)} ±${target.time}`;
+            if (analysis.naVertrek) etaLine = `Staat nog stil, ${berichtCode(target.code)} ±${target.naVertrek} min na vertrek`;
             // Alleen oponthoud vóór of op het doelstation telt voor deze tijd
             const onderweg = journey.slice(1, doelIndex + 1);
             for (const s of onderweg) {
@@ -183,7 +185,7 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
                 }
                 if (s.kopmaken) etaLine += `, kop maken ${berichtCode(s.code)}`;
             }
-            if (analysis.richtingSchatting) etaLine += ', richting geschat';
+            if (analysis.richtingSchatting || analysis.radar?.aanname) etaLine += ', richting geschat';
             etaLine += tijdVolgensPad(target)
                 ? ` (volgens goederenpad, via ${SITE})`
                 : ` (berekend via ${SITE})`;
