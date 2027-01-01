@@ -246,3 +246,39 @@ jobs:
             echo '```'
             echo "Voor linux/amd64 én linux/arm64. De homeserver pakt de tag \`main\` binnen tien minuten op."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # --- de versie op GitHub zetten --------------------------------------------
+  release:
+    # Pas als de versie echt online staat. Elke nieuwe versie krijgt zo vanzelf een
+    # release, met de tekst uit de changelog in README.md. Bestaat hij al (een datarun
+    # of een wijziging zonder nieuw versienummer), dan gebeurt er niets.
+    needs: [tests, deploy, image]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.tests.outputs.sha }}
+      - name: Release maken voor een nieuwe versie
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ needs.tests.outputs.sha }}
+        run: |
+          set -euo pipefail
+          tag="v$(jq -r .version package.json)"
+          # Alleen 'bestaat niet' (404) betekent maken; bij een storing stopt de stap met een fout
+          if uit=$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq .html_url 2>&1); then
+            echo "::notice::$tag staat er al: $uit"
+            exit 0
+          elif ! grep -q "HTTP 404" <<< "$uit"; then
+            echo "::error::$uit"
+            exit 1
+          fi
+          python3 beheer/releasetekst.py > "$RUNNER_TEMP/release.md"
+          gh release create "$tag" --target "$SHA" --title "$(head -n 1 "$RUNNER_TEMP/release.md")" \
+            --notes "$(tail -n +3 "$RUNNER_TEMP/release.md")" --latest

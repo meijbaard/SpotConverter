@@ -1,0 +1,34 @@
+# .github/workflows/releases-inhalen.yml
+#
+# Maakt alsnog een release voor elke versie na v3.1.0 die er geen heeft. Alleen met de
+# hand te starten: Actions > Releases inhalen > Run workflow. Zonder vinkje toont hij
+# alleen wat hij zou doen. Nieuwe versies krijgen hun release vanzelf, zie pages.yml.
+name: Releases inhalen
+
+on:
+  workflow_dispatch:
+    inputs:
+      maak:
+        description: Echt publiceren (zonder vinkje alleen tonen)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  inhalen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Releases maken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 beheer/releases_inhalen.py ${{ inputs.maak && '--maak' || '' }}

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { alleBeelden } from '../assets/js/beelden.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -54,6 +55,16 @@ test('README noemt dezelfde versie, in de kop en in de changelog', t => {
     assert.equal(kop[1], pakket.version);
     assert.ok(readme.includes(`### v${pakket.version}`),
         `geen changelogkop "### v${pakket.version}" in README.md`);
+});
+
+test('de changelog levert de titel en tekst van de GitHub-release', () => {
+    const maak = (...versie) => execFileSync('python3', ['-X', 'utf8', join(ROOT, 'beheer/releasetekst.py'), ...versie], { encoding: 'utf8' }).split('\n');
+    const [titel, leeg, ...tekst] = maak();
+    assert.match(titel, new RegExp(`^v${pakket.version.replaceAll('.', '\\.')} — .+`));
+    assert.equal(leeg, '');
+    assert.ok(tekst.join('').trim().length > 40 && !tekst.some(r => r.startsWith('#')));
+    assert.match(maak('5.7.6')[0], /^v5\.7\.6 — /);
+    assert.equal(maak('2.9.0')[2].startsWith('- '), true); // de laatste in de changelog
 });
 
 test('elk assets/js/*.js staat in PRECACHE_URLS', () => {
