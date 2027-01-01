@@ -4,6 +4,7 @@
 // een tijdvenster), neemt de laatste waarneming als anker en projecteert de
 // verwachte doorkomsten vanaf dat punt.
 
+import { icoon } from './iconen.js';
 import { parseMessage } from './parser.js';
 import { analyzeTrajectory, spotMoment, werkzaamhedenOpRoute } from './routing.js';
 import { getStationByCode } from './state.js';
@@ -403,7 +404,7 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
 
         const werk = trein.journey ? werkzaamhedenOpRoute(trein.journey) : [];
         const werkHtml = werk.length
-            ? `<div class="radar-werkzaamheden">🚧 ${esc(werk[0].titel)} — omleiding of uitval waarschijnlijk</div>`
+            ? `<div class="radar-werkzaamheden">${icoon('letop')}${esc(werk[0].titel)} — omleiding of uitval waarschijnlijk</div>`
             : '';
 
         let komendHtml;

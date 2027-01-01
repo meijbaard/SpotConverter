@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.14.1 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.15.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -136,6 +136,8 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── zoeker.js       # stations zoeken en suggesties (zonder DOM)
 │       ├── herkenning.js   # wat er in een bericht herkend is of ontbreekt (zonder DOM)
 │       ├── doelkiezer.js   # zoekveld voor het doelstation
+│       ├── iconen.js      # lijniconen (inline SVG)
+│       ├── thema.js       # lichte of donkere weergave, vóór de stylesheet geladen
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
 │       ├── dienstregeling.js # doorkomststaat (V/D/A-rijen, materieel, snelheid)
 │       ├── pdfstaat.js     # PDF-generator (Courier, kader, logo; geen dependencies)
@@ -318,11 +320,18 @@ MIT © 2025–2026 Mark Eijbaard
 
 ## Changelog
 
-### v5.14.1 — Radar loopt door
+### v5.15.1 — Radar loopt door
 
 - **Aftelling in de radar** loopt vanzelf door, elke halve minuut en zodra je de app weer opent. Een trein die je doelstation voorbij is zakt vanzelf naar beneden
 - Tijden zonder datum blijven horen bij de dag waarop je ze plakte, ook als het scherm lang open staat
 
+### v5.15.0 — Beter leesbaar langs het spoor
+
+- **Donkere weergave**: volgt je toestel, of kies zelf met de knop rechtsboven. De keuze blijft op je toestel
+- **Meer contrast, grotere letters en knoppen**: tekst heeft overal minstens 4,5:1 contrast, knoppen zijn minstens 44 pixels hoog. Op mobiel scrolt de kop mee, zodat er meer ruimte is voor het antwoord
+- **Kleur alleen waar die iets betekent**: amber is "let op", een groen label is een echt goederenpad. "Gespot" en de aftelling zijn neutraal
+- **Kaart zonder kleurraadsel**: ring = gespot, gevuld = doelstation, vierkant = eindpunt, driehoek = nu. Plaatsnamen overlappen niet meer en vallen niet meer buiten beeld
+- Lijniconen in plaats van emoji, een zichtbare focusrand op elke knop en een link "Naar de inhoud" voor toetsenbordgebruikers
 ### v5.14.0 — Radar: eerst wat bij jou langskomt
 
 - **Doelstation in de radar**: treinen die nog langs je doelstation komen staan bovenaan, de eerste voorop, met de verwachte tijd daar. Daaronder de andere treinen onderweg, en onderaan wat al voorbij is of geen route heeft

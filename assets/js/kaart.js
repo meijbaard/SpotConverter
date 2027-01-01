@@ -5,9 +5,23 @@
 // bij een trein die nu onderweg is — de geschatte actuele positie.
 
 import { getState, getStationByCode } from './state.js';
+import { escHtml } from './weergave.js';
 
 // Vaste tekenruimte; de projectie schaalt de route hierin met wat marge
 const VB_B = 100, VB_H = 78;
+// Lettermaat van de plaatsnamen op een telefoon (zie .kaart-label in de CSS)
+const LETTER = 3.4;
+
+/** Eén markering: ring = gespot, vierkant = eindpunt, gevuld = doel, driehoek = nu. */
+function vorm(soort, x, y) {
+    const c = `class="kaart-${soort}"`;
+    const f = n => n.toFixed(2);
+    if (soort === 'eind') return `<rect ${c} x="${f(x - 1.5)}" y="${f(y - 1.5)}" width="3" height="3"/>`;
+    if (soort === 'trein') return `<path ${c} d="M${f(x)} ${f(y - 2.5)}L${f(x + 2.3)} ${f(y + 1.6)}L${f(x - 2.3)} ${f(y + 1.6)}Z"/>`;
+    return `<circle ${c} cx="${f(x)}" cy="${f(y)}" r="1.7"/>`;
+}
+
+const LEGENDA = { spot: 'gespot', doel: 'doelstation', eind: 'eindpunt', trein: 'nu (schatting)' };
 
 /** Alle achtergrondlijnen als [[lon,lat],...] — NS-geometrie of traject-fallback. */
 function netwerkLijnen() {
@@ -128,38 +142,56 @@ export function kaartSvg(journey, { targetCode = null, nu = new Date() } = {}) {
             optioneel.push(p);
         }
     });
-    let labels = '';
-    const geplaatst = [];
-    const plaatsLabel = p => {
-        const x = prj.x(p.lon), y = prj.y(p.lat);
-        geplaatst.push([x, y]);
-        const naam = getStationByCode(p.code)?.name_short || p.code;
-        labels += `<text class="kaart-label" x="${(x + 1.8).toFixed(2)}" y="${(y - 1.6).toFixed(2)}">${naam}</text>`;
-    };
-    verplicht.forEach(plaatsLabel);
-    for (const p of optioneel) {
-        const x = prj.x(p.lon), y = prj.y(p.lat);
-        if (geplaatst.every(g => Math.hypot(x - g[0], y - g[1]) >= 11)) plaatsLabel(p);
-    }
-
-    // Markeringen: spot (start), doelstation, eindpunt
-    const punt = (p, klasse, straal) =>
-        `<circle class="${klasse}" cx="${prj.x(p.lon).toFixed(2)}" cy="${prj.y(p.lat).toFixed(2)}" r="${straal}"/>`;
-    let markers = punt(route[0], 'kaart-spot', 1.7) + punt(route[route.length - 1], 'kaart-eind', 1.7);
+    // Markeringen; valt het doel samen met het eindpunt, dan telt het doel
+    const spot = route[0], eind = route[route.length - 1];
     const doel = targetCode && route.find((p, i) => i > 0 && p.code === targetCode);
-    if (doel) markers += punt(doel, 'kaart-doel', 1.6);
-
     const positie = treinPositie(route, nu);
-    const treinDot = positie
-        ? `<circle class="kaart-trein" cx="${prj.x(positie.lon).toFixed(2)}" cy="${prj.y(positie.lat).toFixed(2)}" r="2.1"/>`
-        : '';
+    const punten = [['spot', spot], doel !== eind && ['eind', eind], doel && ['doel', doel],
+                    positie && ['trein', positie]].filter(Boolean);
+    const markers = punten.map(([soort, p]) => vorm(soort, prj.x(p.lon), prj.y(p.lat))).join('');
+
+    // Labels: eerst een plek zoeken waar de naam vrij staat. Gerekend met de
+    // grootste lettermaat (mobiel), zodat namen ook daar niet overlappen.
+    let labels = '';
+    const bezet = punten.map(([, p]) => {
+        const x = prj.x(p.lon), y = prj.y(p.lat);
+        return [x - 1.5, y - 1.5, x + 1.5, y + 1.5];
+    });
+    // Punten op de routelijn: van de vrije plekken wint die met de minste lijn erdoor
+    const lijn = route.slice(1).flatMap((b, i) => [0, 0.25, 0.5, 0.75].map(f => [
+        prj.x(route[i].lon + (b.lon - route[i].lon) * f), prj.y(route[i].lat + (b.lat - route[i].lat) * f)]));
+    const opLijn = ({ vak }) => lijn.filter(([x, y]) => x > vak[0] && x < vak[2] && y > vak[1] && y < vak[3]).length;
+    // Is nergens plek vrij, dan telt alleen hoeveel er van de rest bedekt raakt
+    const bedekt = ({ vak }) => bezet.reduce((som, b) => som
+        + Math.max(0, Math.min(vak[2], b[2]) - Math.max(vak[0], b[0]))
+        * Math.max(0, Math.min(vak[3], b[3]) - Math.max(vak[1], b[1])), 0);
+    let haltes = '';
+    const plaatsLabel = (p, moet) => {
+        const naam = getStationByCode(p.code)?.name_short || p.code;
+        const breed = naam.length * LETTER * 0.58;
+        const px = prj.x(p.lon), py = prj.y(p.lat);
+        const plekken = [[1.8, -1.6], [1.8, LETTER + 1], [-1.8, -1.6], [-1.8, LETTER + 1]].map(([dx, dy]) => {
+            const x = px + dx, y = py + dy, links = dx < 0 ? x - breed : x;
+            return { x, y, eind: dx < 0, vak: [links, y - LETTER * 0.8, links + breed, y + LETTER * 0.2] };
+        });
+        const inBeeld = ({ vak }) => vak[0] >= 0 && vak[2] <= VB_B && vak[1] >= 0 && vak[3] <= VB_H;
+        const vrij = ({ vak }) => bezet.every(b => vak[2] <= b[0] || vak[0] >= b[2] || vak[3] <= b[1] || vak[1] >= b[3]);
+        const zichtbaar = plekken.filter(inBeeld);
+        const plek = zichtbaar.filter(vrij).sort((a, b) => opLijn(a) - opLijn(b))[0] || (moet && (zichtbaar.sort((a, b) => bedekt(a) - bedekt(b))[0] || plekken[0]));
+        if (!plek) return;
+        bezet.push(plek.vak);
+        if (!moet) haltes += `<circle class="kaart-halte" cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="0.7"/>`;
+        labels += `<text class="kaart-label" x="${plek.x.toFixed(2)}" y="${plek.y.toFixed(2)}"${plek.eind ? ' text-anchor="end"' : ''}>${escHtml(naam)}</text>`;
+    };
+    verplicht.forEach(p => plaatsLabel(p, true));
+    optioneel.forEach(p => plaatsLabel(p, false));
 
     return `<svg class="kaart-svg" viewBox="0 0 ${VB_B} ${VB_H}" xmlns="http://www.w3.org/2000/svg"
                  role="img" aria-label="Route op de kaart">
         <g class="kaart-omtrek">${omtrekPaden}</g>
         <g class="kaart-net">${netPaden}</g>
         <path class="kaart-route" d="${routePad}"/>
-        ${markers}${treinDot}
+        ${haltes}${markers}
         <g class="kaart-labels">${labels}</g>
     </svg>`;
 }
@@ -168,6 +200,9 @@ export function kaartSvg(journey, { targetCode = null, nu = new Date() } = {}) {
 export function kaartSegmentHtml(journey, targetCode) {
     const svg = kaartSvg(journey, { targetCode });
     if (!svg) return '';
+    // Alleen uitleggen wat er op deze kaart staat
+    const legenda = Object.entries(LEGENDA).filter(([soort]) => svg.includes(`class="kaart-${soort}"`))
+        .map(([soort, tekst]) => `<span class="kaart-leg"><svg viewBox="-3 -3 6 6" aria-hidden="true">${vorm(soort, 0, 0)}</svg>${tekst}</span>`).join('');
     const bron = getState().spoorkaart?.lijnen?.length
         ? 'spoorgeometrie: NS Spoorkaart-API'
         : 'schematische lijnen tussen stations';
@@ -176,10 +211,7 @@ export function kaartSegmentHtml(journey, targetCode) {
         <h2 class="segment-titel">Route op de kaart</h2>
         ${svg}
         <p class="kaart-legenda">
-          <span class="kaart-leg kaart-leg-spot">●</span> gespot ·
-          <span class="kaart-leg kaart-leg-doel">●</span> doelstation ·
-          <span class="kaart-leg kaart-leg-eind">●</span> eindpunt ·
-          <span class="kaart-leg kaart-leg-trein">●</span> nu (schatting) —
+          ${legenda}
           <span class="kaart-bron">${bron}</span>
         </p>
       </div>`;
