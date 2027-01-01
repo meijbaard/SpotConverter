@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.15.1 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.15.2 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -319,6 +319,10 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.15.2 — Via Diemen
+
+- **"Ri Asd" en door naar het zuiden** (Katy, Volvo, PCC, Rzepin, Lovosice, …) rijdt vanuit het Gooi via Diemen Zuid. De route ging eerst Amsterdam Centraal in en daarna terug
 
 ### v5.15.1 — Radar loopt door
 

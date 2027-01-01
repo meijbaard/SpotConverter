@@ -251,7 +251,7 @@ export function projectTrain(trein, nu = new Date()) {
         }));
 
     const pad = journey?.[0]?.pad || null;
-    return { journey, komend, driftMinuten, pad, grensmarge: analysis.grensmarge || null, doorgetrokkenNaar: analysis.doorgetrokkenNaar || null };
+    return { journey, komend, driftMinuten, pad, grensmarge: analysis.grensmarge || null, doorgetrokkenNaar: analysis.doorgetrokkenNaar || null, gemeldVia: analysis.gemeldVia || null };
 }
 
 // Zo lang na de verwachte tijd kan een trein nog komen: treinen zijn vaker later
@@ -270,7 +270,7 @@ export function doorkomstOpDoel(trein, doelCode, nu = new Date()) {
     if (i < 1) return null;
     const overMinuten = Math.round((journey[i].finalTime - nu) / 60000);
     if (overMinuten < -Math.max(RESPIJT_MIN, grensmarge?.kwart || grensmarge?.later || 0)) return null;
-    const gemeld = journey.findIndex((s, n) => n > 0 && s.code === trein.laatste.parsed.routeCodes.at(-1));
+    const gemeld = journey.findIndex((s, n) => n > 0 && s.code === (trein.gemeldVia || trein.laatste.parsed.routeCodes.at(-1)));
     return { time: journey[i].time, overMinuten, aanname: !!trein.doorgetrokkenNaar && i > gemeld };
 }
 

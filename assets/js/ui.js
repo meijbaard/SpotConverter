@@ -4,7 +4,7 @@ import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
 import { kaartSegmentHtml } from './kaart.js';
 import { renderStationInfo } from './stationinfo.js';
-import { buildGroupMessage, foutUitleg, grensmargeTekst, vindDoel } from './message.js';
+import { buildGroupMessage, foutUitleg, gemeldeCode, grensmargeTekst, vindDoel } from './message.js';
 import {
     aftelTekst, doelKaartHtml, escHtml, isLiveReis, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
@@ -88,6 +88,9 @@ export function routeNotitiesHtml(analysis) {
     }
     if (analysis.doorgetrokkenNaar) {
         notities.push(`doorgetrokken naar <strong>${escHtml(stationNaam(analysis.doorgetrokkenNaar))}</strong> (aanname)`);
+    }
+    if (analysis.gemeldVia) {
+        notities.push(`gemeld is ri ${escHtml(stationNaam(analysis.parsedMessage.routeCodes.at(-1)))}; een trein die daarna zo verder rijdt komt daar niet, maar gaat via <strong>${escHtml(stationNaam(analysis.gemeldVia))}</strong>`);
     }
     if ((analysis.opmerkingen || []).includes('via-punt-vervallen')) {
         notities.push('een via-station uit je bericht is weggelaten, omdat de route er anders twee keer langs komt');
@@ -407,7 +410,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
 
     // Bij een doorgetrokken route is de gemelde richting de feitelijke; het
     // verlengde eindpunt is een aanname en wordt ook zo genoemd
-    const gemeld = analysis.parsedMessage.routeCodes?.at(-1);
+    const gemeld = gemeldeCode(analysis);
     const richtingNaam = (analysis.doorgetrokkenNaar && analysis.journey.find((s, i) => i > 0 && s.code === gemeld)?.name)
         || analysis.journey[analysis.journey.length - 1].name;
     const doorgetrokkenKop = analysis.doorgetrokkenNaar

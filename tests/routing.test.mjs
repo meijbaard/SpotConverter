@@ -270,3 +270,20 @@ test('diesellijn Zutphen - Hengelo: alleen voor spots op de lijn zelf', () => {
     assert.ok(codes('10:00 Hgl ri Zp 193 150').includes('DVGE'));
     assert.deepEqual(codes('10:00 Lc ri Zp 193 150'), ['LC', 'ZP']);
 });
+
+test('ri Asd uit het Gooi en door naar het zuiden gaat via Diemen Zuid, niet via Asd', () => {
+    const reis = m => analyzeTrajectory(parseMessage(m), { nu: new Date(2026, 5, 10, 14, 0) });
+    const codes = a => a.journey.map(s => s.code);
+    for (const [trein, doel] of [['katy shuttle', 'MDK'], ['volvo', 'RSD'], ['pcc shuttle', 'PS'], ['rzepin shuttle', 'TB'], ['containers', 'KFH']]) {
+        const a = reis(`vetrokken bh 13:07 ri asd met volle ${trein}`);
+        assert.ok(codes(a).includes('DMNZ') && !codes(a).includes('ASD'), trein);
+        assert.equal(codes(a).at(-1), doel);
+        assert.equal(a.gemeldVia, 'DMNZ');
+    }
+    // Zonder vervolg, of door naar de westkant, is Asd gewoon Asd
+    for (const m of ['13:07 Bh ri Asd RFO 193 150', '13:07 Bh ri Asd RFO met staaltrein']) {
+        const a = reis(m);
+        assert.ok(codes(a).includes('ASD'), m);
+        assert.equal(a.gemeldVia, null);
+    }
+});

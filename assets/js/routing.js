@@ -407,6 +407,14 @@ function netwerkKm(adj, a, b) {
     return pad ? padKm(pad) : Infinity;
 }
 
+/** Via welk station een doorgetrokken trein rijdt als hij op de gemelde richting zelf niet komt, of null. */
+function richtingVia(gemeld, stations) {
+    const regel = getState().extrapolationRules?.richtingVia?.[gemeld];
+    if (!regel) return null;
+    const [van, op, naar] = [regel.van, gemeld, regel.naar].map(code => stations.indexOf(code));
+    return van !== -1 && van < op && op < naar ? regel.via : null;
+}
+
 /**
  * Bepaalt welke codes de regels uit extrapolatie.json achter de route plakken.
  * De rijrichting volgt uit het netwerk (komt de trein dichter bij het punt
@@ -602,13 +610,20 @@ export function analyzeTrajectory(parsedData, opties = {}) {
 
     // --- Route doortrekken op basis van de regels in extrapolatie.json ---
     // De verlengde route telt alleen als hij geen station twee keer aandoet
-    let doorgetrokkenNaar = null;
+    let doorgetrokkenNaar = null, gemeldVia = null;
     if ((parsedData.extrapolate || parsedData.cargo !== null) && !heeftDubbel(trajectoryInfo.stations)) {
         for (const extra of extrapolatieKandidaten(parsedData, trajectoryInfo, adj)) {
             const verlengd = findFullTrajectory([...routeCodes, ...extra], routeOpties);
             if (verlengd && !heeftDubbel(verlengd.stations)) {
                 trajectoryInfo = verlengd;
                 doorgetrokkenNaar = extra[extra.length - 1];
+                // "ri Asd" is vanuit het Gooi vaak alleen de kant waar hij op gaat
+                const via = richtingVia(routeCodes.at(-1), verlengd.stations);
+                const langs = via && findFullTrajectory([...routeCodes.slice(0, -1), via, ...extra], routeOpties);
+                if (langs && !heeftDubbel(langs.stations) && !langs.stations.includes(routeCodes.at(-1))) {
+                    trajectoryInfo = langs;
+                    gemeldVia = via;
+                }
                 break;
             }
         }
@@ -807,6 +822,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         avgSpeedKmu,
         routeNaam: trajectoryInfo.name,
         doorgetrokkenNaar,
+        gemeldVia, // rijdt hierlangs in plaats van langs de gemelde richting zelf
         opmerkingen,
         // Gemeten op goederentreinen; museummaterieel valt erbuiten
         grensmarge: parsedData.stock ? null : grensmargeOpRoute(journeyStations)
