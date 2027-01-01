@@ -101,3 +101,10 @@ test('doorkomststaat: verouderd profiel wordt zo genoemd', () => {
     const staat = buildDienstregeling(analysis, new Date(2029, 0, 10), { targetCode: 'HMH' });
     assert.match(staat.padRegel, /pad \.08 \+2 \(mogelijk verouderd\)$/);
 });
+
+test('padregel: een trein die onderweg op het pad komt, vertrekt niet uit Amersfoort', () => {
+    const op = { nu: new Date(2027, 0, 4, 23, 30), spotDatum: new Date(2027, 0, 4) };
+    const regel = bericht => buildDienstregeling(analyzeTrajectory(parseMessage(bericht), op)).padRegel;
+    assert.equal(regel('20:35 Asdm ri Bkl'), 'PAD         : vanaf Amsterdam ArenA, pad .46');
+    assert.equal(regel('12:44 Amf ri Rtd'), 'PAD         : Amersfoort → Rotterdam, doordeweeks overdag, pad .44');
+});
