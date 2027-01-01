@@ -671,6 +671,7 @@ select.input { appearance: auto; }
 .radar-doel { margin: 0.5rem 0; padding: 0.5rem 0.8rem; border-radius: var(--hoek); background: var(--waas); font-size: var(--letter-basis); }
 .radar-doel strong { font-size: var(--letter-titel); font-variant-numeric: tabular-nums; margin-right: 0.3rem; }
 .radar-titel { font-size: var(--letter-basis); color: var(--groen-donker); }
+.radar-status { margin-top: 0.3rem; font-size: var(--letter-bij); font-weight: 600; }
 .radar-meta { margin-top: 0.15rem; font-size: var(--letter-klein); color: var(--gedimd); }
 .radar-pad { color: var(--groen); font-weight: 600; }
 .radar-pad-zwak { color: var(--gedimd); font-weight: 500; }

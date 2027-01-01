@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.17.1 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.18.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -324,6 +324,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.18.0 — Radar weet of een trein stilstaat
+
+- **"Staat in Dvge"**: de radar toont hoe lang het na vertrek nog rijden is naar je doelstation, in plaats van af te tellen alsof de trein al rijdt
+- **"193 515 vertrokken"** mag zonder station: de klok start op de plek waar hij stond
+- **"Verwacht"** is geen waarneming en verschuift de tijden van een gespotte trein niet; de verwachte tijd staat er wel bij
 
 ### v5.17.1 — Radar volgt een trein door
 

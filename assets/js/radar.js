@@ -82,6 +82,20 @@ export function leesSpot(raw, nu = new Date()) {
 }
 
 /**
+ * Wat een melding over de trein zegt: 'staat' (stil), 'vertrokken', 'verwacht'
+ * (een voorspelling, geen waarneming) of null voor gewoon gezien.
+ */
+export function leesStatus(tekst) {
+    const t = tekst.toLowerCase();
+    if (/\b(nog niet|niet|klaar voor|wacht op) (vertrek|ver?trokken)\b/.test(t)) return 'staat';
+    if (/\b(ver?trokken|vertrok|vertrekt|rijdt weer|weer (rijdend|onderweg|gaan rijden))\b/.test(t)) return 'vertrokken';
+    // "later dan verwacht" is wel een waarneming
+    if (/(?<!\b(?:dan|als) )\b(verwacht|verwachting)\b/.test(t)) return 'verwacht';
+    if (/\b(staat|stond|stil|stilstaand|wacht|geparkeerd)\b(?! (gepland|op de planning|in de planning))/.test(t)) return 'staat';
+    return null;
+}
+
+/**
  * Haalt treinwaarnemingen uit de berichten. Eén bericht kan meerdere treinen
  * bevatten ("Dvge 11:22 / RTB 193 515 ri Zp / RTB 193xxx met pcc ri Spa"):
  * een kopregel met station+tijd geldt dan als context voor de vervolgregels.
@@ -89,7 +103,7 @@ export function leesSpot(raw, nu = new Date()) {
 export function extractObservations(raw, nu = new Date()) {
     const observaties = [];
     for (const msg of splitChat(raw)) {
-        const waarneming = p => ({ parsed: p, tijd: p.timestamp, moment: momentVan(p.timestamp, msg.verzonden, nu), station: p.routeCodes[0] });
+        const waarneming = p => ({ parsed: p, tijd: p.timestamp, moment: momentVan(p.timestamp, msg.verzonden, nu), station: p.routeCodes[0], status: leesStatus(p.originalMessage) });
         const regels = msg.tekst.split('\n')
             .map(r => r.trim().replace(REGEL_PREFIX, ''))
             .filter(r => r.length >= 3);
@@ -102,6 +116,13 @@ export function extractObservations(raw, nu = new Date()) {
         const treinRegels = regels.filter(r => parseMessage(r).locomotive);
         if (treinRegels.length <= 1) {
             const p = parseMessage(regels.join(' '));
+            // "193 515 vertrokken (ri Zp)": de plek staat in een eerdere melding
+            const voorRi = p.originalMessage.split(/\bri(?:chting)?\b/i)[0];
+            if (p.locomotive && leesStatus(p.originalMessage) === 'vertrokken' && !parseMessage(voorRi).routeCodes.length) {
+                if (!p.timestamp) p.timestamp = msg.verzendTijd;
+                if (p.timestamp) observaties.push({ ...waarneming(p), station: null });
+                continue;
+            }
             const isTrein = p.locomotive || p.stock
                 || (p.hasDirectionMarker && p.routeCodes.length >= 2 && (p.carrier || p.cargo || p.llt));
             if (isTrein && p.routeCodes.length) {
@@ -176,7 +197,7 @@ const LOC_VENSTER_MIN = 360;
 const TOPSNELHEID_KMU = 120;
 const TIJDSPELING_MIN = 15;
 // Zonder locnummer moet de melding op de verwachte rit passen: zo veel eerder of
-// later dan berekend mag het zijn
+// later dan berekend mag het zijn. Stond hij stil, dan kan het veel later worden
 const MOGELIJK_VENSTER_MIN = 240;
 const TE_VROEG_MIN = 12;
 const TE_LAAT_MIN = 40;
@@ -251,7 +272,7 @@ function mogelijkeVervolg(trein, obs, locs) {
         && p.cargoRaw.toLowerCase() !== trein.cargoRaw.toLowerCase()) return null;
 
     const verschil = verschilMetRit(trein, obs);
-    const laat = Math.max(TE_LAAT_MIN, trein.rit.grensmarge?.later || 0);
+    const laat = trein.status === 'staat' ? MOGELIJK_VENSTER_MIN : Math.max(TE_LAAT_MIN, trein.rit.grensmarge?.later || 0);
     if (verschil === null || verschil < -TE_VROEG_MIN || verschil > laat) return null;
     if (heeftRichting(p) && keertOm(ritLangs(trein, obs.station), obs, analyseVan(obs).journey)) return null;
     return Math.abs(verschil);
@@ -309,10 +330,25 @@ function vulAan(trein, obs) {
  * ("193 xxx") is het mogelijk dezelfde trein als vervoerder en lading gelijk zijn
  * én de melding past op de verwachte rit; `mogelijk` staat dan aan. Passen er
  * meer, dan wint de trein die er het dichtst bij zit.
+ *
+ * `status` is wat de laatste melding zegt ('staat' of 'vertrokken'), `staatSinds` de
+ * tijd waarop hij voor het eerst stilstaand gemeld is. Een verwachte tijd is geen
+ * waarneming: die komt als `verwacht` bij de trein te staan en verschuift niets.
  */
 export function groupTrains(observaties) {
     const treinen = [];
-    for (const obs of observaties) {
+    const metLoc = (locs, test) => treinen.filter(t => locs.nummers.some(n => t.locs.nummers.includes(n)) && test(t))
+        .sort((a, b) => b.laatste.moment - a.laatste.moment)[0];
+    for (let obs of [...observaties.filter(o => o.status !== 'verwacht'), ...observaties.filter(o => o.status === 'verwacht')]) {
+        if (!obs.station) {
+            const vorige = metLoc(leesLocs(obs.parsed.locomotive), t => {
+                const verschil = minutenTussen(t.laatste.moment, obs.moment);
+                return verschil >= 0 && verschil <= LOC_VENSTER_MIN;
+            });
+            if (!vorige) continue;
+            const { station } = vorige.laatste;
+            obs = { ...obs, station, parsed: { ...obs.parsed, routeCodes: [station, ...obs.parsed.routeCodes.filter(c => c !== station)] } };
+        }
         const p = obs.parsed;
         const locs = leesLocs(p.locomotive);
         const vervoerder = vervoerderNorm(p.carrier);
@@ -321,10 +357,17 @@ export function groupTrains(observaties) {
             const verschil = minutenTussen(t.laatste.moment, obs.moment);
             return verschil >= 0 && verschil <= LOC_VENSTER_MIN;
         });
+        if (obs.status === 'verwacht') {
+            const gezien = metLoc(locs, t => t.status !== 'verwacht' && Math.abs(minutenTussen(t.laatste.moment, obs.moment)) <= LOC_VENSTER_MIN)
+                || open.find(t => t.status !== 'verwacht' && mogelijkeVervolg(t, obs, locs) !== null);
+            if (gezien) {
+                gezien.verwacht = obs;
+                continue;
+            }
+        }
         // De laatst gemelde trein met deze loc telt: een loc kan 's middags terugrijden
-        let trein = open.filter(t => locs.nummers.some(n => t.locs.nummers.includes(n))
-            && haalbaar(t.laatste.station, obs.station, minutenTussen(t.laatste.moment, obs.moment)))
-            .sort((a, b) => b.laatste.moment - a.laatste.moment)[0];
+        let trein = metLoc(locs, t => open.includes(t)
+            && haalbaar(t.laatste.station, obs.station, minutenTussen(t.laatste.moment, obs.moment)));
         let mogelijk = false;
         if (!trein) {
             trein = open.map(t => [mogelijkeVervolg(t, obs, locs), t]).filter(([v]) => v !== null)
@@ -335,10 +378,17 @@ export function groupTrains(observaties) {
         if (trein) {
             const gekeerd = heeftRichting(p) && keertOm(ritLangs(trein, obs.station), obs, analyseVan(obs).journey);
             const verschil = gekeerd ? null : verschilMetRit(trein, obs);
-            const aangevuld = gekeerd ? obs : vulAan(trein, obs);
+            const aangevuld = { ...(gekeerd ? obs : vulAan(trein, obs)), verschil };
+            // Nog eens op dezelfde plek gezien, zonder dat iemand vertrek meldt: hij staat er nog
+            const bleefStaan = trein.status === 'staat' && trein.laatste.station === obs.station;
+            const stondStil = trein.status === 'staat';
+            trein.status = obs.status || (bleefStaan ? 'staat' : null);
+            if (trein.status !== 'staat') trein.staatSinds = null;
+            else if (!bleefStaan) trein.staatSinds = obs.tijd;
             trein.observaties.push(aangevuld);
             trein.laatste = aangevuld;
-            trein.driftMinuten = verschil;
+            // Na stilstand zegt het verschil hoe lang hij stond, niet hoe hij rijdt
+            trein.driftMinuten = stondStil ? null : verschil;
             trein.mogelijk ||= mogelijk;
             if (locs.nummers.length && !trein.locs.nummers.length) trein.locomotive = p.locomotive;
             trein.locs = {
@@ -363,6 +413,8 @@ export function groupTrains(observaties) {
                 stock: p.stock,
                 mogelijk: false,
                 driftMinuten: null,
+                status: obs.status,
+                staatSinds: obs.status === 'staat' ? obs.tijd : null,
                 rit: analyseVan(obs)
             });
         }
@@ -380,9 +432,11 @@ export function projectTrain(trein, nu = new Date()) {
     const { driftMinuten, rit: analysis } = trein;
     const journey = analysis.journey;
 
+    // Een trein die stilstaat rijdt pas na vertrek: dan telt de rijtijd, niet de klok
+    const stil = staatStil(trein, nu);
     const komend = (journey || [])
         .slice(1)
-        .filter(s => s.finalTime > nu)
+        .filter(s => stil || s.finalTime > nu)
         .slice(0, 5)
         .map(s => ({
             code: s.code,
@@ -390,11 +444,18 @@ export function projectTrain(trein, nu = new Date()) {
             time: s.time,
             overMinuten: Math.round((s.finalTime - nu) / 60000),
             viaPad: s.viaPad,
-            pad: s.pad || null
+            pad: s.pad || null,
+            naVertrek: stil ? minutenTussen(journey[0].finalTime, s.finalTime) : null
         }));
 
     const pad = journey?.[0]?.pad || null;
     return { journey, komend, driftMinuten, pad, grensmarge: analysis.grensmarge || null, doorgetrokkenNaar: analysis.doorgetrokkenNaar || null, gemeldVia: analysis.gemeldVia || null };
+}
+
+// Zo lang geloven we een melding dat een trein stilstaat, zonder nieuws over vertrek
+const STILSTAND_MIN = 240;
+function staatStil(trein, nu) {
+    return trein.status === 'staat' && minutenTussen(trein.laatste.moment, nu) <= STILSTAND_MIN;
 }
 
 // Zo lang na de verwachte tijd kan een trein nog komen: treinen zijn vaker later
@@ -405,16 +466,18 @@ const RESPIJT_MIN = 15;
  * De doorkomst op het doelstation, als de trein daar nog langs kan komen:
  * { time, overMinuten, aanname } of null. overMinuten is negatief als hij er al had
  * moeten zijn. aanname: het doel ligt voorbij de gemelde richting, op het stuk
- * dat de app zelf heeft doorgetrokken.
+ * dat de app zelf heeft doorgetrokken. Staat de trein stil, dan is naVertrek de rijtijd
+ * in minuten, en overMinuten de vroegst mogelijke: als hij nu zou vertrekken.
  */
 export function doorkomstOpDoel(trein, doelCode, nu = new Date()) {
     const { journey, grensmarge } = trein;
     const i = doelCode && journey ? journey.findIndex((s, n) => n > 0 && s.code === doelCode) : -1;
     if (i < 1) return null;
-    const overMinuten = Math.round((journey[i].finalTime - nu) / 60000);
+    const naVertrek = staatStil(trein, nu) ? minutenTussen(journey[0].finalTime, journey[i].finalTime) : null;
+    const overMinuten = Math.max(naVertrek ?? -Infinity, Math.round((journey[i].finalTime - nu) / 60000));
     if (overMinuten < -Math.max(RESPIJT_MIN, grensmarge?.kwart || grensmarge?.later || 0)) return null;
     const gemeld = journey.findIndex((s, n) => n > 0 && s.code === (trein.gemeldVia || trein.laatste.parsed.routeCodes.at(-1)));
-    return { time: journey[i].time, overMinuten, aanname: !!trein.laatste.aanname || (!!trein.doorgetrokkenNaar && i > gemeld) };
+    return { time: journey[i].time, overMinuten, naVertrek, aanname: !!trein.laatste.aanname || (!!trein.doorgetrokkenNaar && i > gemeld) };
 }
 
 /**
@@ -465,14 +528,18 @@ export function radarPadTekst(pad) {
 /** Is het pad onzeker (buiten het venster, verouderd of afgeleid)? Dan de zwakke stijl. */
 export const radarPadZwak = pad => !pad.opSlot || !!pad.verouderd || pad.bron === 'afgeleid';
 
+/** Een rijtijd in woorden: '9 min' of '1 u 23 min'. */
+const duur = minuten => overTekst(minuten).replace(/^over /, '');
+
 /** Het antwoord in één zin (platte tekst), uit de verdeling van verdeelTreinen. */
 export function radarKernzin({ langs, onderweg, rest = [] }, doelNaam = '') {
     const treinen = n => `${n} ${n === 1 ? 'trein' : 'treinen'}`;
     const vanaf = t => (t.grensmarge?.gespot ? 'op zijn vroegst om' : 'om');
     if (langs.length) {
-        const { time, overMinuten, aanname } = langs[0].doorkomst;
+        const { time, overMinuten, naVertrek, aanname } = langs[0].doorkomst;
         const een = langs.length === 1;
         const begin = `${treinen(langs.length)} ${een ? 'komt' : 'komen'} nog langs ${doelNaam}`;
+        if (naVertrek != null) return `${begin}; ${een ? 'die' : 'de eerste'} staat nog in ${stationNaam(langs[0].laatste.station)} en is er ${duur(naVertrek)} na vertrek${aanname ? ', als hij doorrijdt' : ''}.`;
         if (overMinuten < 0) return `${begin}; ${een ? 'die' : 'de eerste'} werd om ${time} verwacht en kan elk moment komen${aanname ? ', als hij doorrijdt' : ''}.`;
         return `${begin}, ${een ? '' : 'de eerste '}${vanaf(langs[0])} ${time}${aanname ? ', als hij doorrijdt' : ''}.`;
     }
@@ -483,14 +550,17 @@ export function radarKernzin({ langs, onderweg, rest = [] }, doelNaam = '') {
     if (!onderweg.length) return (doelNaam ? `${wie} komt nog langs ${doelNaam}.` : `${wie} is nog onderweg.`) + extra;
     if (doelNaam) return `${wie} komt nog langs ${doelNaam}. Wel onderweg: ${treinen(onderweg.length)}.${extra}`;
     const eerste = onderweg.reduce((a, b) => (b.komend[0].overMinuten < a.komend[0].overMinuten ? b : a));
-    const { time, name } = eerste.komend[0];
+    const { time, name, naVertrek } = eerste.komend[0];
+    if (naVertrek != null) return `${treinen(onderweg.length)} onderweg, ${onderweg.length === 1 ? 'die' : 'de eerste'} staat nog in ${stationNaam(eerste.laatste.station)}.`;
     return `${treinen(onderweg.length)} onderweg, ${onderweg.length === 1 ? '' : 'de eerste '}${vanaf(eerste)} ${time} in ${name}.`;
 }
 
 /** De regel met de tijd op het doelstation, bovenaan de kaart. */
-function doorkomstHtml({ time, overMinuten, aanname }, naam) {
-    const wanneer = overTekst(overMinuten) + (overMinuten < 0 ? ' verwacht, kan later zijn' : '');
-    return `<p class="radar-doel"><strong>${esc(time)}</strong> ${esc(naam)} <span class="countdown">${wanneer}</span>${
+function doorkomstHtml({ time, overMinuten, naVertrek, aanname }, naam) {
+    const stil = naVertrek != null;
+    const wanneer = stil ? 'na vertrek' : overTekst(overMinuten) + (overMinuten < 0 ? ' verwacht, kan later zijn' : '');
+    return `<p class="radar-doel"><strong>${esc(stil ? duur(Math.max(1, naVertrek)) : time)}</strong> ${
+        stil ? `<span class="countdown">${wanneer}</span> in ${esc(naam)}` : `${esc(naam)} <span class="countdown">${wanneer}</span>`}${
         aanname ? '<br><span class="aanname">als hij doorrijdt; gemeld is een richting vóór dit station</span>' : ''}</p>`;
 }
 
@@ -575,6 +645,14 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
             .map(o => `${o.tijd} ${shortCode(o.station)}`)
             .join(' → ');
 
+        const plek = stationNaam(trein.laatste.station);
+        const status = [
+            trein.status === 'staat' && `Staat stil in ${plek}, gemeld om ${trein.staatSinds}`,
+            trein.status === 'vertrokken' && `Vertrokken uit ${plek} om ${trein.laatste.tijd}`,
+            trein.status === 'verwacht' && 'Verwacht, nog niet gezien',
+            trein.verwacht && `Volgens de groep om ${trein.verwacht.tijd} verwacht in ${stationNaam(trein.verwacht.station)}`
+        ].filter(Boolean);
+
         // Zeg het erbij als de radar zelf iets invult
         const koppeling = [
             trein.mogelijk && 'Mogelijk dezelfde trein: geen locnummer om het zeker te weten',
@@ -593,8 +671,8 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
             komendHtml = trein.doorkomst ? '' : '<p class="muted">Waarschijnlijk al aangekomen of gepasseerd.</p>';
         } else {
             komendHtml = `<ul class="radar-komend">${trein.komend.map(s => `
-                <li><span class="radar-tijd">${s.time}</span> ${esc(s.name)}
-                    <span class="countdown">${overTekst(s.overMinuten)}</span></li>`).join('')}
+                <li>${s.naVertrek == null ? `<span class="radar-tijd">${s.time}</span> ` : ''}${esc(s.name)}
+                    <span class="countdown">${s.naVertrek == null ? overTekst(s.overMinuten) : `${duur(Math.max(1, s.naVertrek))} na vertrek`}</span></li>`).join('')}
             </ul>`;
             if (trein.grensmarge) {
                 const naam = getStationByCode(trein.grensmarge.code)?.name_long || trein.grensmarge.code;
@@ -606,6 +684,7 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
           <div class="segment segment-wit radar-kaart">
             <div class="radar-titel"><strong>${esc(titelDelen.join(' · '))}</strong>${esc(doel)}</div>
             ${trein.doorkomst ? doorkomstHtml(trein.doorkomst, doelNaam) : ''}
+            ${status.map(regel => `<div class="radar-status">${esc(regel)}</div>`).join('')}
             <div class="radar-meta">${meldingen}${oud}${drift ? esc(drift) : ''}${padHtml}</div>
             <div class="radar-spoor">${esc(spoor)}</div>
             ${koppeling.length ? `<p class="route-notitie">${esc(koppeling.join('; '))}</p>` : ''}
