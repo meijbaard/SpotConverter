@@ -10,7 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const lees = pad => readFileSync(join(ROOT, pad), 'utf8');
 const css = lees('assets/css/spotconverter.css').replace(/\/\*[\s\S]*?\*\//g, '');
 const regels = css.slice(css.indexOf('* { box-sizing'));
-const PAGINAS = ['index.html', 'bronnen.html', 'disclaimer.html'];
+const PAGINAS = ['index.html', 'bronnen.html', 'disclaimer.html', 'beperkingen.html'];
 const JS = readdirSync(join(ROOT, 'assets/js')).filter(n => n.endsWith('.js')).map(n => `assets/js/${n}`);
 
 /** Waarden van een eigenschap die niet in de toegestane vorm staan. */
