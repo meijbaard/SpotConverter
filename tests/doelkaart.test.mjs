@@ -29,7 +29,7 @@ test('doelkaart: station op de route met tijd, pad, aftelling en knoppen', () =>
     assert.equal(vindDoel(a, 'HMH').status, 'op-route');
     const html = doelKaartHtml(a, 'HMH', { nu: om(13, 10) });
     assert.match(html, /<strong>13:38<\/strong>/);
-    assert.match(html, /✓ pad \.08/);
+    assert.match(html, /✓ pad \.38/, 'de padminuut van dit station');
     assert.match(html, />over 28 min</);
     assert.match(html, /id="wa-copy-btn"/);
     assert.doesNotMatch(html, /ligt niet op deze route/);

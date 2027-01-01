@@ -56,10 +56,17 @@ export function padVanReis(journey, targetCode = null) {
     return (metPad.find(s => s.pad.opSlot) || metPad[0])?.pad || null;
 }
 
-/** Kopregel met het pad: "Venlo → Eindhoven, pad .08 +2". */
-export function padTekst(pad) {
+/**
+ * Kopregel met het pad: "Venlo → Eindhoven, pad .08 +2". Komt of staat de trein pas
+ * onderweg op het pad, dan het station waar dat is: "vanaf Amsterdam ArenA, pad .46".
+ */
+export function padTekst(pad, journey = []) {
     if (!pad) return '';
-    let tekst = `${pad.naam}, ${padLabel(pad)}`;
+    const eerste = journey.find(s => s.pad?.id === pad.id);
+    const onderweg = eerste && eerste.pad.minuut !== eerste.pad.start;
+    let tekst = onderweg
+        ? `vanaf ${eerste.name}, ${padLabel({ ...pad, minuut: eerste.pad.minuut })}`
+        : `${pad.naam}, ${padLabel({ ...pad, minuut: undefined })}`;
     if (pad.verouderd) tekst += ' (mogelijk verouderd)';
     else if (pad.bron === 'afgeleid') tekst += ' (afgeleid)';
     return tekst;
@@ -108,7 +115,7 @@ export function buildDienstregeling(analysis, datum = new Date(), { targetCode =
         overzichtRegel: `(${eerste.code} V ${eerste.tijd} - ${eind.code} A ${eind.tijd})`,
         materieelRegel: `MATERIEEL   : ${materieelTekst(analysis.parsedMessage)}`,
         snelheidRegel: `RIJSNELHEID : ±${analysis.avgSpeedKmu || REKEN_SNELHEID_KMU} km/u (verwacht)`,
-        padRegel: pad ? `PAD         : ${padTekst(pad)}` : null,
+        padRegel: pad ? `PAD         : ${padTekst(pad, journey)}` : null,
         legendaRegel: 'V = vertrek · D = doorkomst · A = aankomst',
         bronRegel: 'Berekend door SpotConverter · spotconverter.tijmenopstoom.nl',
         rijen,

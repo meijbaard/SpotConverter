@@ -45,7 +45,8 @@ test('badge: tekst uit de data wordt ge-escaped', () => {
 
 test('tijdlijn: Venlo -> Eindhoven krijgt overal de padbadge', () => {
     const a = analyse('13:10 Vl ri Ehv');
-    for (const s of a.journey.slice(1)) assert.match(padBadgeHtml(s), /✓ pad \.08 \+2/);
+    const min = s => String((s.finalTime.getMinutes() + 58) % 60).padStart(2, '0');
+    for (const s of a.journey.slice(1)) assert.ok(padBadgeHtml(s).includes(`✓ pad .${min(s)} +2`), s.code);
     const legenda = legendaHtml(a.journey);
     assert.match(legenda, /✓ pad \.08 \+2/);
     // Alle stations staan op het pad: geen ± en geen oude ✓-uitleg

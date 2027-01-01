@@ -375,6 +375,11 @@ test('Elke trein volgt het pad waar het ligt: uit Amsterdam wacht hij bij Asdar'
         // ook een trein uit het Gooi die naast het pad rijdt
         ['12:30 Brn ri Rtd', MAANDAG, '13:16', 15, '13:31']
     ]) assert.deepEqual(bij(msg, dag), verwacht, `${msg} (dag ${dag})`);
+    const label = (msg, dag, code) => padLabel(opDag(msg, dag).find(s => s.code === code).pad);
+    assert.equal(label('20:35 Asdm ri Bkl', MAANDAG, 'ASDAR'), 'pad .46');
+    assert.equal(label('20:35 Asdm ri Bkl', MAANDAG, 'BKL'), 'pad .01');
+    assert.equal(label('12:14 Asdm ri Bkl', MAANDAG, 'BKL'), 'pad .31 +3');
+    assert.equal(label('12:35 Asdar ri Bkl', MAANDAG, 'ASDAR'), 'pad .46', 'gespot terwijl hij er staat');
     const rtd = opDag('20:35 Asdm ri Rtd', MAANDAG);
     assert.equal(rtd.at(-1).time, opDag('19:44 Amf ri Rtd', MAANDAG).at(-1).time, 'daarna hetzelfde pad als uit Amersfoort');
 });
