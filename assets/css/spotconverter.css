@@ -663,6 +663,11 @@ select.input { appearance: auto; }
 .radar-spoor { margin-top: 0.45rem; font-size: var(--letter-bij); color: var(--gedimd); font-variant-numeric: tabular-nums; }
 .radar-komend { list-style: none; margin: 0.65rem 0 0; padding: 0; }
 .radar-komend li { padding: 0.28rem 0; border-top: 1px solid var(--waas); font-size: var(--letter-bij); }
+
+.radar-open { margin-top: 0.8rem; }
+.radar-herkomst { scroll-margin-top: var(--onder-kop); }
+.radar-herkomst p { margin: 0 0 0.35rem; font-size: var(--letter-bij); font-variant-numeric: tabular-nums; }
+.radar-herkomst .btn { margin-top: 0.35rem; }
 .radar-tijd { font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 0.4rem; }
 
 /* Aftelklok in tijdlijn en radar */
@@ -883,6 +888,7 @@ select.input { appearance: auto; }
   position: relative; height: clamp(min(24rem, 100vh - 8.5rem), 70vh, 52rem); overflow: hidden; border-radius: var(--rond-klein);
   background: var(--kaart-zee); touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
+.gk-onderweg :is(.gk-bord, .gk-naam) { display: none; }
 .gk-kaart.gk-ingezoomd { touch-action: none; }
 .gk-tekening, .gk-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: inherit; }
 .gk-svg { cursor: grab; }
@@ -967,7 +973,7 @@ select.input { appearance: auto; }
   .inhoud-breed .card { padding: 0.8rem 1rem 1.2rem; border-radius: 0; }
   .inhoud-breed .gk-inleiding { display: none; }
   .gk-kaartvak { margin-inline: -1rem; }
-  .gk-kaart { border-radius: 0; }
+  .gk-kaart { border-radius: 0; scroll-margin-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)); }
   #gk-groepen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #gk-groepen .gk-groep { padding-inline: 0.6rem; gap: 0.35rem; }
   #gk-gebieden { flex-wrap: nowrap; }

@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.20.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.21.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -34,7 +34,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 ## Wat kan de tool
 
 - 🔍 **Spot-analyse** — herkent tijd, station, richting, vervoerder, locnummer(s), lading, `llt`, `badl/ladl` (beladen/leeg aan de loc) en `(opz)` in vrije berichttekst; incl. NVR-prefixen (`6193 190`), onbekende nummers (`193 xxx`), vrije-veldlocaties (`Nieuwedijk (Hon - Dvc)`) en voluit geschreven richtingen
-- 📡 **Groepsradar** — plak een stuk groepschat (meerdere berichten): de radar herkent welke meldingen bij dezelfde trein horen, toont per trein de laatste positie, de komende doorkomsten met aftelklok en de afwijking t.o.v. het model
+- 📡 **Groepsradar** — plak een stuk groepschat (meerdere berichten): de radar herkent welke meldingen bij dezelfde trein horen, toont per trein de laatste positie, de komende doorkomsten met aftelklok en de afwijking t.o.v. het model; één tik op "Volledige analyse" opent de trein met tijdlijn, kaart en groepsbericht
 - 🏃 **"Haal ik hem nog?"** — bij een trein die nu onderweg is: per komend station een aftelklok, en met één tik op je locatie de haalbaarheid per fiets of auto (volledig op het apparaat)
 - 📋 **Verwachtingsbord** — welke vaste systemen (Katy, PCC, Volvo, Lovosice, …) rijden vandaag doorgaans, met tijdvenster — afgeleid uit 14 maanden groepsspots
 - 🗺️ **Routekaart** — elke analyse toont de route op een kaart van het spoornet (inline SVG, geen tiles of libraries), met spot-, doel- en eindpunt en bij een live trein de geschatte actuele positie; de spoorgeometrie komt uit de NS Spoorkaart-API (met schematische fallback)
@@ -331,6 +331,13 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.21.0 — Van de radar naar de volledige analyse
+
+- **Volledige analyse** bij elke trein in de radar: één tik opent de doelkaart, de tijdlijn, de route op de kaart en het groepsbericht, met dezelfde tijden als in de radar. Een knop brengt je terug naar dezelfde trein
+- De analyse gebruikt **alle meldingen van de trein**: staat de richting of lading alleen in een eerdere melding, dan telt die mee. Wat de app alleen vermoedt, komt niet als melding in het groepsbericht
+- Staat de trein **stil**, dan zie je hoe lang het na vertrek nog rijden is in plaats van een kloktijd
+- **Kaart**: bij Rotterdam, Amsterdam, een groep, een eindpunt of de zoomknoppen beweegt de kaart er vloeiend heen. Rotterdam en Amsterdam gaan naar de havens. Wie op het apparaat weinig beweging kiest, springt er meteen heen
 
 ### v5.20.0 — Berichten beter begrepen
 

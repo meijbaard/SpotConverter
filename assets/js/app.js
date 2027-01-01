@@ -1,7 +1,8 @@
 // app.js
 import { initializeData, gegevensUitOpslag, laadKaartdata } from './api.js';
 import { analyseerSpot } from './richting.js';
-import { leesSpot, renderRadar } from './radar.js';
+import { leesSpot, radarAnalyse, radarTrein, renderRadar, toonRadarTrein } from './radar.js';
+import { buildGroupMessage } from './message.js';
 import { huidigDoel, initDoelkiezer, kiesDoel } from './doelkiezer.js';
 import { toonGroepenkaart } from './groepenkaart.js';
 import { zoekStations } from './zoeker.js';
@@ -12,6 +13,7 @@ const EXAMPLE_MESSAGE = '13:07 Bh ri Asd RFO 193 150 met keteltrein';
 let spotWacht = null;
 let radarWacht = null;
 let searchDebounceTimeout = null;
+let uitRadar = null; // { trein, tekst } als de analyse uit de radar komt en het bericht niet is aangepast
 let laatsteAnalyse = null; // voor de stations op de route in het zoekveld
 
 const MAX_ZOEKRESULTATEN = 60;
@@ -167,6 +169,19 @@ function setupEventListeners() {
         document.querySelector('.doelkaart-station-naam')?.focus({ preventScroll: true });
     });
 
+    // Van de radar naar de volledige analyse van één trein, en terug
+    document.getElementById('radar-output')?.addEventListener('click', e => {
+        const knop = e.target.closest('[data-trein]');
+        if (knop) openUitRadar(knop.dataset.trein);
+    });
+    document.getElementById('journey-output')?.addEventListener('click', e => {
+        if (!e.target.closest('[data-terug-radar]')) return;
+        const trein = uitRadar?.trein;
+        const tab = document.querySelector('.tab-btn[data-tab="radar"]');
+        tab?.click();
+        if (!toonRadarTrein(trein)) tab?.focus(); // de radar toont intussen andere berichten
+    });
+
     // Plak-knop: één tik om het klembord in te lezen (grote tijdwinst op mobiel)
     const pasteBtn = document.getElementById('paste-btn');
     if (pasteBtn && messageInput) {
@@ -241,6 +256,20 @@ function setupEventListeners() {
     }
 }
 
+/** Toont een trein uit de radar als volledige analyse; het bericht komt in het veld te staan. */
+function openUitRadar(id) {
+    const trein = radarTrein(id);
+    const analyse = trein && radarAnalyse(trein);
+    const veld = document.getElementById('whatsappMessage');
+    if (!analyse || !veld) return;
+    veld.value = buildGroupMessage(analyse, { includeEta: false });
+    uitRadar = { trein, tekst: veld.value };
+    document.querySelector('.tab-btn[data-tab="spot"]')?.click();
+    verwerkSpot();
+    schuifNaarResultaat();
+    document.querySelector('.doelkaart-station-naam')?.focus({ preventScroll: true });
+}
+
 /** Vanaf de kaart: het doelstation instellen en laten zien waar dat staat. */
 function kiesDoelEnToonSpot(code) {
     kiesDoel(code);
@@ -256,6 +285,7 @@ function schuifNaarResultaat() {
 }
 
 function verwerkRadar() {
+    clearTimeout(radarWacht);
     const tekst = document.getElementById('radarInput')?.value || '';
     const uitvoer = document.getElementById('radar-output');
     if (!klaar) {
@@ -283,6 +313,7 @@ function verwerkSpot() {
 
 function processMessage() {
     const messageInput = document.getElementById('whatsappMessage')?.value;
+    if (uitRadar?.tekst !== messageInput) uitRadar = null;
     // De uitlegsectie is de landingservaring: zichtbaar zolang er nog geen
     // spot geplakt is, daarna maakt hij plaats voor de analyse
     const uitleg = document.getElementById('uitleg');
@@ -303,9 +334,13 @@ function processMessage() {
         return;
     }
 
-    const { parsed, spotDatum } = leesSpot(messageInput);
-
-    laatsteAnalyse = analyseerSpot(parsed, { spotDatum });
+    // Zolang het bericht uit de radar niet is aangepast, telt wat de radar van de trein weet
+    if (uitRadar) {
+        laatsteAnalyse = radarAnalyse(uitRadar.trein);
+    } else {
+        const { parsed, spotDatum } = leesSpot(messageInput);
+        laatsteAnalyse = analyseerSpot(parsed, { spotDatum });
+    }
     UI.displayResults(laatsteAnalyse);
 }
 

@@ -63,6 +63,43 @@ export function zoomRond(beeld, factor, px, py, minimaal) {
     return { k, x: px - (px - beeld.x) * f, y: py - (py - beeld.y) * f };
 }
 
+/**
+ * Een vloeiende vlucht van het ene beeld naar het andere: ver weg zoomt hij eerst
+ * wat uit en dan weer in (Van Wijk en Nuij, 2003). Geeft { duur, op } met de duur in
+ * milliseconden en op(t) het beeld op deel t (0 tot 1) van de reis.
+ */
+export function vlucht(van, naar, { b, h }) {
+    const RHO = 1.3;
+    const midden = v => [(b / 2 - v.x) / v.k, (h / 2 - v.y) / v.k];
+    const [x0, y0] = midden(van), [x1, y1] = midden(naar);
+    const w0 = b / van.k, w1 = b / naar.k, d = Math.hypot(x1 - x0, y1 - y0);
+    let lengte, plek; // plek(s): [deel van de afstand, breedte van het beeld]
+    if (d < 1e-6 * w0) {
+        lengte = Math.abs(Math.log(w1 / w0)) / RHO;
+        plek = s => [0, w0 * Math.exp(Math.sign(w1 - w0) * RHO * s)];
+    } else {
+        const r = (w, teken) => {
+            const q = (w1 * w1 - w0 * w0 + teken * RHO ** 4 * d * d) / (2 * w * RHO * RHO * d);
+            return -Math.asinh(q);
+        };
+        const r0 = r(w0, 1);
+        lengte = (r(w1, -1) - r0) / RHO;
+        plek = s => [
+            w0 / (RHO * RHO * d) * (Math.cosh(r0) * Math.tanh(RHO * s + r0) - Math.sinh(r0)),
+            w0 * Math.cosh(r0) / Math.cosh(RHO * s + r0)
+        ];
+    }
+    return {
+        duur: Math.min(1400, Math.max(250, lengte * 650)),
+        op: t => {
+            if (t >= 1) return naar;
+            const zacht = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+            const [deel, w] = plek(zacht * lengte), k = b / w;
+            return { k, x: b / 2 - k * (x0 + (x1 - x0) * deel), y: h / 2 - k * (y0 + (y1 - y0) * deel) };
+        }
+    };
+}
+
 /** Zet spotgroepen.json om naar wereldeenheden. */
 export function bereid(ruw) {
     return {
@@ -256,9 +293,10 @@ const groepKnop = (g, gekozen) =>
 // --- In de pagina ------------------------------------------------------------
 
 const KADER_NL = omhullende([naarWereld(3.35, 53.5), naarWereld(7.35, 50.72)]);
+// De havens: van de Maasvlakte tot de Waalhaven, en van de Amerikahaven tot de Petroleumhaven
 const GEBIEDEN = {
-    rotterdam: omhullende([naarWereld(3.97, 51.99), naarWereld(4.6, 51.83)]),
-    amsterdam: omhullende([naarWereld(4.6, 52.5), naarWereld(4.98, 52.3)])
+    rotterdam: omhullende([naarWereld(3.97, 51.985), naarWereld(4.53, 51.85)]),
+    amsterdam: omhullende([naarWereld(4.735, 52.43), naarWereld(4.875, 52.385)])
 };
 
 let gestart = null;
@@ -306,29 +344,47 @@ async function start({ kiesDoelstation = () => {} }) {
 
     const keuze = { groep: null, punt: null };
     let maat = { b: 0, h: 0 }, heel = null, beeld = null, gepland = 0;
+    let reis = null; // { naar, duur, op, start } zolang de kaart ergens heen vliegt
+    const rustig = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const teken = () => {
         gepland = 0;
         if (!beeld) return;
+        if (reis) {
+            const nu = performance.now(), t = (nu - (reis.start ??= nu)) / reis.duur;
+            beeld = reis.op(t);
+            if (t >= 1) reis = null; else plan();
+        }
+        const eind = reis?.naar || beeld;
         wereld.setAttribute('transform', `translate(${beeld.x.toFixed(2)} ${beeld.y.toFixed(2)}) scale(${beeld.k.toFixed(4)})`);
         const details = beeld.k >= ZOOM_FIJN;
         if (details && !fijn.firstChild) fijn.innerHTML = net.map(l => `<path d="${pad(l)}"/>`).join('');
         svg.classList.toggle('gk-dichtbij', details);
+        // Namen zoeken per beeld hun plek; onderweg zouden ze heen en weer springen
+        svg.classList.toggle('gk-onderweg', !!reis && reis.duur > 500);
         boven.removeAttribute('transform');
         boven.innerHTML = puntenSvg(data, beeld, maat, keuze);
         // Uitgezoomd hoort een veeg omhoog bij de pagina; ingezoomd schuif je de kaart
-        vlak.classList.toggle('gk-ingezoomd', beeld.k > heel.k * 1.02);
+        vlak.classList.toggle('gk-ingezoomd', Math.max(beeld.k, eind.k) > heel.k * 1.02);
         // aria-disabled en niet disabled: anders raakt het toetsenbord zijn plek kwijt
-        vlak.querySelector('[data-gk-zoom="in"]').setAttribute('aria-disabled', beeld.k >= MAX_ZOOM * 0.999);
-        vlak.querySelector('[data-gk-zoom="uit"]').setAttribute('aria-disabled', beeld.k <= heel.k * 1.001);
+        vlak.querySelector('[data-gk-zoom="in"]').setAttribute('aria-disabled', eind.k >= MAX_ZOOM * 0.999);
+        vlak.querySelector('[data-gk-zoom="uit"]').setAttribute('aria-disabled', eind.k <= heel.k * 1.001);
     };
     const plan = () => { gepland ||= requestAnimationFrame(teken); };
-    const naar = nieuw => { beeld = begrens(nieuw, maat, KADER_NL, heel.k); plan(); };
+    const naar = nieuw => { reis = null; beeld = begrens(nieuw, maat, KADER_NL, heel.k); plan(); };
+    // Voor knoppen: je ziet waar de kaart heen gaat. Niet voor wie weinig beweging wil
+    const vlieg = nieuw => {
+        const doel = begrens(nieuw, maat, KADER_NL, heel.k);
+        if (rustig.matches) return naar(doel);
+        reis = { naar: doel, ...vlucht(beeld, doel, maat) };
+        plan();
+    };
     const zoom = (factor, x = maat.b / 2, y = maat.h / 2) => naar(zoomRond(beeld, factor, x, y, heel.k));
 
     const meet = () => {
         const { clientWidth: b, clientHeight: h } = vlak;
         if (!b || !h || (b === maat.b && h === maat.h)) return;
+        if (reis) beeld = reis.naar;
         const midden = beeld && beeld.k > heel.k * 1.02
             ? [(maat.b / 2 - beeld.x) / beeld.k, (maat.h / 2 - beeld.y) / beeld.k] : null;
         maat = { b, h };
@@ -349,11 +405,17 @@ async function start({ kiesDoelstation = () => {} }) {
         const onder = info.getBoundingClientRect().top + Math.min(info.offsetHeight, 130) + 100 - window.innerHeight;
         if (onder > 0) window.scrollBy({ top: onder, behavior: 'smooth' });
     };
+    // Staat de kaart grotendeels onder de rand of de tabbalk, dan eerst in beeld
+    const toonKaart = () => {
+        const { top, bottom, height } = vlak.getBoundingClientRect();
+        const rand = window.innerHeight - (parseFloat(getComputedStyle(vlak).scrollMarginBottom) || 0);
+        if (Math.min(bottom, rand) - Math.max(top, 0) < 0.65 * height) vlak.scrollIntoView({ block: 'nearest', behavior: rustig.matches ? 'auto' : 'smooth' });
+    };
     const kiesGroep = (id, { passen = true } = {}) => {
         // Nog een keer dezelfde groep zet hem uit, behalve als er een punt van gekozen was
         keuze.groep = keuze.groep === id && !keuze.punt ? null : id;
         keuze.punt = null;
-        if (passen) naar(keuze.groep ? passend(omhullende(data.lijnen.filter(l => l.groepen.includes(id)).flatMap(l => l.punten)), maat, 30) : heel);
+        if (passen) vlieg(keuze.groep ? passend(omhullende(data.lijnen.filter(l => l.groepen.includes(id)).flatMap(l => l.punten)), maat, 30) : heel);
         werkBij();
     };
     const kiesPunt = (punt, opties) => {
@@ -366,6 +428,7 @@ async function start({ kiesDoelstation = () => {} }) {
         const id = e.target.closest('[data-gk-groep]')?.dataset.gkGroep;
         if (!id) return;
         kiesGroep(id);
+        toonKaart();
         knoppen.querySelector(`[data-gk-groep="${id}"]`)?.focus({ preventScroll: true }); // de knoppen zijn opnieuw getekend
     });
     info.addEventListener('click', e => {
@@ -377,21 +440,25 @@ async function start({ kiesDoelstation = () => {} }) {
             info.querySelector('.gk-titel')?.focus({ preventScroll: true });
         } else if (knop.dataset.gkPunt) {
             const punt = data.eindpunten[knop.dataset.gkPunt];
-            const k = Math.max(beeld.k, punt.gebied ? 5 : 2.5);
-            naar({ k, x: maat.b / 2 - punt.w[0] * k, y: maat.h / 2 - punt.w[1] * k });
+            const k = Math.max((reis?.naar || beeld).k, punt.gebied ? 5 : 2.5);
+            vlieg({ k, x: maat.b / 2 - punt.w[0] * k, y: maat.h / 2 - punt.w[1] * k });
             kiesPunt(punt, { focus: true });
             vlak.scrollIntoView({ block: 'nearest' });
         }
     });
     document.getElementById('gk-gebieden')?.addEventListener('click', e => {
         const gebied = e.target.closest('[data-gk-gebied]')?.dataset.gkGebied;
-        if (gebied) naar(GEBIEDEN[gebied] ? passend(GEBIEDEN[gebied], maat, 6) : heel);
+        if (!gebied) return;
+        vlieg(GEBIEDEN[gebied] ? passend(GEBIEDEN[gebied], maat, 6) : heel);
+        toonKaart();
     });
 
     // Slepen, knijpen en tikken
     const vingers = new Map();
     let begin = null; // { beeld, x, y, afstand } bij het neerzetten van de laatste vinger
     let versleept = false;
+    let gestopt = false;     // deze aanraking hield de kaart onderweg tegen
+    let onderbroken = null;  // hoe ver die vlucht ingezoomd zou zijn
     const plekOpKaart = e => { const r = vlak.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const greep = () => {
         const p = [...vingers.values()];
@@ -403,6 +470,13 @@ async function start({ kiesDoelstation = () => {} }) {
     svg.addEventListener('pointerdown', e => {
         if (e.button) return;
         clearTimeout(tik?.klok); // een nieuwe aanraking: nu niet meer naar de uitleg scrollen
+        if (!vingers.size) {
+            gestopt = !!reis;
+            if (reis) onderbroken = reis.naar.k;
+            else if (!tik || e.timeStamp - tik.tijd > 350) onderbroken = null;
+        }
+        reis = null; // vastpakken stopt de vlucht waar hij is
+        if (gestopt) plan(); // namen weer tonen
         svg.setPointerCapture(e.pointerId); // ook buiten de kaart loslaten telt
         if (!vingers.size) versleept = false; else versleept = true;
         vingers.set(e.pointerId, plekOpKaart(e));
@@ -427,10 +501,11 @@ async function start({ kiesDoelstation = () => {} }) {
             Object.assign(keuze, tik.keuze); // de eerste tik was niet als keuze bedoeld
             tik = null;
             werkBij();
-            zoom(2, ...plek);
+            vlieg(zoomRond(beeld, 2 * (onderbroken ?? beeld.k) / beeld.k, ...plek, heel.k));
             return;
         }
         tik = { tijd: e.timeStamp, plek, keuze: { ...keuze }, klok: 0 };
+        if (gestopt) return; // de tik was om te stoppen, niet om iets te kiezen
         const gevonden = raak(data, beeld, plek, keuze);
         if (gevonden) tik.klok = setTimeout(toonInfo, 360); // pas scrollen als het geen dubbeltik is
         if (gevonden?.punt) kiesPunt(gevonden.punt);
@@ -447,14 +522,14 @@ async function start({ kiesDoelstation = () => {} }) {
     }, { passive: false });
     vlak.addEventListener('click', e => {
         const richting = e.target.closest('[data-gk-zoom]')?.dataset.gkZoom;
-        if (richting) zoom(richting === 'in' ? 1.7 : 1 / 1.7);
+        if (richting) vlieg(zoomRond(reis?.naar || beeld, richting === 'in' ? 1.7 : 1 / 1.7, maat.b / 2, maat.h / 2, heel.k));
     });
     vlak.addEventListener('keydown', e => {
         if (e.target !== vlak || e.ctrlKey || e.metaKey || e.altKey) return;
         const stap = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key];
-        if (stap) naar({ ...beeld, x: beeld.x + stap[0], y: beeld.y + stap[1] });
-        else if (e.key === '+' || e.key === '=') zoom(1.5);
-        else if (e.key === '-') zoom(1 / 1.5);
+        const basis = reis?.naar || beeld, inEnUit = { '+': 1.5, '=': 1.5, '-': 1 / 1.5 }[e.key];
+        if (stap) naar({ ...basis, x: basis.x + stap[0], y: basis.y + stap[1] });
+        else if (inEnUit) vlieg(zoomRond(basis, inEnUit, maat.b / 2, maat.h / 2, heel.k));
         else return;
         e.preventDefault();
     });

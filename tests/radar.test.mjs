@@ -1,7 +1,9 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { laadTestData } from './helpers/data.mjs';
-import { splitChat, extractObservations, groupTrains, analyseRadar, leesSpot, leesStatus, radarHtml, verdeelTreinen } from '../assets/js/radar.js';
+import { splitChat, extractObservations, groupTrains, analyseRadar, leesSpot, leesStatus, radarAnalyse, radarHtml, verdeelTreinen } from '../assets/js/radar.js';
+import { buildGroupMessage } from '../assets/js/message.js';
+import { doelKaartHtml } from '../assets/js/weergave.js';
 
 before(() => laadTestData());
 
@@ -307,4 +309,82 @@ test('een verwachte tijd verschuift een echte waarneming niet', () => {
     assert.equal(trein.verwacht.tijd, '15:20');
     const [los] = analyseRadar(`${kop}15:20 Amf ri Ut verwacht RFO 193 150`, nu);
     assert.equal(los.status, 'verwacht');
+});
+
+test('volledige analyse: dezelfde rit en tijden als de kaart, aangevuld uit eerdere meldingen', () => {
+    const nu = new Date(2027, 2, 10, 14, 20);
+    const [trein] = analyseRadar('13:07 Bh ri Asd RFO 193 150 met keteltrein\n\n14:10 Rsn 193 150', nu);
+    const analyse = radarAnalyse(trein, nu);
+    for (const s of trein.komend) assert.equal(analyse.journey.find(j => j.code === s.code).time, s.time);
+    assert.equal(analyse.parsedMessage.carrier, 'RFO');
+    assert.equal(analyse.radar.spoor, '13:07 BH → 14:10 RSN');
+    assert.match(analyse.radar.koppeling, /Richting uit de melding van 13:07/);
+    assert.equal(buildGroupMessage(analyse, { includeEta: false }), '14:10 Rsn ri Asd RFO 193 150 met keteltrein');
+    assert.match(radarHtml('13:07 Bh ri Asd RFO 193 150', null, nu), /data-trein="[^"]+">Volledige analyse/);
+});
+
+test('volledige analyse: zonder route geen knop', () => {
+    const nu = new Date(2027, 2, 10, 14, 20);
+    const [trein] = analyseRadar('14:10 Rsn RFO 193 150', nu);
+    assert.equal(radarAnalyse(trein, nu), null);
+    assert.ok(!radarHtml('14:10 Rsn RFO 193 150', null, nu).includes('data-trein'));
+});
+
+test('volledige analyse van een stilstaande trein: rijtijd na vertrek, geen kloktijd', () => {
+    const nu = new Date(2027, 2, 10, 12, 0);
+    const [trein] = analyseRadar('11:22 Dvge ri Hgl RTB 193 515 staat stil', nu);
+    const analyse = radarAnalyse(trein, nu);
+    const hgl = analyse.journey.find(s => s.code === 'HGL');
+    assert.equal(hgl.naVertrek, trein.komend.find(s => s.code === 'HGL')?.naVertrek ?? hgl.naVertrek);
+    assert.match(hgl.time, /^\+0:\d\d$/);
+    assert.match(buildGroupMessage(analyse), new RegExp(`\nStaat nog stil, Hgl ±${hgl.naVertrek} min na vertrek`));
+    const html = doelKaartHtml(analyse, 'HGL', { nu });
+    assert.match(html, /na vertrek/);
+    assert.ok(!html.includes('data-aftel'));
+});
+
+test('volledige analyse: wat de app vermoedt staat niet als melding in het bericht', () => {
+    const nu = new Date(2027, 2, 10, 12, 0);
+    const treinen = analyseRadar('11:22 Dvge ri Spa RTB 193xxx met pcc\n\n11:52 Rsn RTB 194 174 containers', nu);
+    const trein = treinen.find(t => t.mogelijk);
+    assert.ok(trein);
+    const bericht = buildGroupMessage(radarAnalyse(trein, nu));
+    assert.match(bericht, /^11:52 Rsn RTB 194 174 met containers\n/);
+    assert.match(bericht, /richting geschat/);
+});
+
+test('volledige analyse: aangenomen eindpunt krijgt overal een voorbehoud', () => {
+    const nu = new Date(2027, 2, 10, 13, 40);
+    const [trein] = analyseRadar('13:07 Bh ri Hgl RTB 193 150 met pcc\n\n13:35 Hgl RTB 193 150', nu);
+    const analyse = radarAnalyse(trein, nu);
+    assert.match(analyse.radar.koppeling, /Richting afgeleid uit/);
+    assert.match(doelKaartHtml(analyse, 'AMF', { nu }), /Als hij doorrijdt; gemeld is een richting vóór dit station/);
+    assert.match(buildGroupMessage(analyse), /^13:35 Hgl RTB.*\n.*richting geschat/);
+});
+
+test('volledige analyse: een echt gemelde richting blijft staan, ook bij een mogelijke koppeling', () => {
+    const nu = new Date(2027, 2, 10, 14, 15);
+    const een = analyseRadar('13:07 Bh ri Amf RTB 193 150 pcc shuttle\n\n13:50 Aml ri Dv RTB 193xxx pcc shuttle', nu).find(t => t.mogelijk);
+    assert.match(buildGroupMessage(radarAnalyse(een, nu), { targetCode: 'AMF' }), /^13:50 Aml ri Dv .*\n.*richting geschat/);
+    assert.ok(!buildGroupMessage(radarAnalyse(een, nu), { targetCode: 'DV' }).includes('geschat'));
+    const twee = analyseRadar('13:07 Bh ri Amf RTB 193xxx pcc shuttle\n\n13:50 Rsn ri Amf RTB 193 150 pcc shuttle\n\n14:08 Dv 193 150', nu)[0];
+    const bericht = buildGroupMessage(radarAnalyse(twee, nu));
+    assert.match(bericht, /^14:08 Dv ri Amf/);
+    assert.ok(!bericht.includes('geschat'));
+});
+
+test('volledige analyse: lang stil blijft stil, losse lok en tweede loc blijven staan, oude chat heeft een datum', () => {
+    const nu = new Date(2027, 2, 10, 14, 0);
+    const van = tekst => radarAnalyse(analyseRadar(tekst, nu)[0], nu);
+    assert.equal(van('08:00 Dvge ri Amf RTB 193 515 staat').naVertrek, true);
+    assert.match(buildGroupMessage(van('13:07 Bh ri Amf RFO 193 150 llt\n\n13:50 Aml RFO 193 150')), /^13:50 Aml ri Amf RFO 193 150 llt/);
+    assert.match(buildGroupMessage(van('13:07 Bh ri Amf RFO 193 150\n\n13:50 Aml ri Amf RFO 193 150 + 186 123')), /193 150 \+ 186 123/);
+    assert.equal(van('[08-03-2027, 13:10:00] X: 13:07 Dv ri Amf RFO 193 150').radar.datum, '8 maart');
+});
+
+test('radar: de sleutel van een trein verschuift niet door een bericht ervoor', () => {
+    const nu = new Date(2027, 2, 10, 14, 20);
+    const laatste = '14:10 Dvge ri Bh RTB 193 515';
+    const id = raw => analyseRadar(raw, nu).find(t => /515/.test(t.locomotive)).id;
+    assert.equal(id(laatste), id(`13:07 Bh ri Asd RFO 193 150\n\n${laatste}`));
 });
