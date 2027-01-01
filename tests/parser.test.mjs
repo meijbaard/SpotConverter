@@ -58,6 +58,7 @@ test("Mat '64 wordt niet als loc-serie 6400 gelezen", () => {
 test('kopmaken en extrapolatie-markers', () => {
     assert.equal(parseMessage('11:21 Dvge maakt kop en vertrekt ri Zp').kopmaken, true);
     assert.equal(parseMessage('10:00 Amf ri Asd e.v. 193 726').extrapolate, true);
+    assert.equal(parseMessage('10:00 Asdm ri Bkl e.v., tractie gemist.').extrapolate, true, 'leesteken erachter');
 });
 
 test('shuttlenaam voor het groepsbericht', () => {

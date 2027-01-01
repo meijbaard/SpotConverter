@@ -91,7 +91,7 @@ test('Hilversum naar Utrecht blijft via Hollandsche Rading werken', () => {
 
 test('landelijk: Amsterdam naar Utrecht op eigen baanvak', () => {
     const codes = route('09:00 Asd ri Ut');
-    assert.deepEqual(codes, ['ASD', 'ASA', 'DVD', 'ASB', 'ASHD', 'AC', 'BKL', 'MAS', 'UTZL', 'UT']);
+    assert.deepEqual(codes, ['ASD', 'ODS', 'DGRW', 'ASDM', 'ASA', 'DVD', 'ASB', 'ASHD', 'AC', 'BKL', 'MAS', 'UTZL', 'UT']);
 });
 
 test('landelijk: Zwolle naar Groningen', () => {
@@ -286,4 +286,11 @@ test('ri Asd uit het Gooi en door naar het zuiden gaat via Diemen Zuid, niet via
         assert.ok(codes(a).includes('ASD'), m);
         assert.equal(a.gemeldVia, null);
     }
+});
+
+test('Muiderpoort ligt aan twee lijnen: naar Utrecht direct over Amstel', () => {
+    assert.deepEqual(route('20:35 Asdm ri Bkl e.v., tractie gemist.').slice(0, 4), ['ASDM', 'ASA', 'DVD', 'ASB']);
+    assert.deepEqual(route('20:35 Ut ri Asd').slice(-5), ['ASA', 'ASDM', 'DGRW', 'ODS', 'ASD']);
+    assert.ok(route('20:35 Asdm ri Amf').includes('WGMW'), 'naar het Gooi via Watergraafsmeer');
+    assert.ok(!route('20:35 Amf ri Asa').includes('ASDM'), 'uit het Gooi niet doorsteken bij Muiderpoort');
 });

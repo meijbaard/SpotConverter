@@ -636,16 +636,17 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     if ((parsedData.extrapolate || parsedData.cargo !== null) && !heeftDubbel(trajectoryInfo.stations)) {
         for (const extra of extrapolatieKandidaten(parsedData, trajectoryInfo, adj)) {
             const verlengd = findFullTrajectory([...routeCodes, ...extra], routeOpties);
-            if (verlengd && !heeftDubbel(verlengd.stations)) {
-                trajectoryInfo = verlengd;
+            if (!verlengd) continue;
+            // "ri Asd" is vanuit het Gooi vaak alleen de kant waar hij op gaat. Dit
+            // gaat vóór de controle op dubbele stations: over Asd zelf zou de trein
+            // tweemaal langs Muiderpoort komen
+            const via = richtingVia(routeCodes.at(-1), verlengd.stations);
+            const langs = via && findFullTrajectory([...routeCodes.slice(0, -1), via, ...extra], routeOpties);
+            const omgeleid = langs && !heeftDubbel(langs.stations) && !langs.stations.includes(routeCodes.at(-1));
+            if (omgeleid || !heeftDubbel(verlengd.stations)) {
+                trajectoryInfo = omgeleid ? langs : verlengd;
                 doorgetrokkenNaar = extra[extra.length - 1];
-                // "ri Asd" is vanuit het Gooi vaak alleen de kant waar hij op gaat
-                const via = richtingVia(routeCodes.at(-1), verlengd.stations);
-                const langs = via && findFullTrajectory([...routeCodes.slice(0, -1), via, ...extra], routeOpties);
-                if (langs && !heeftDubbel(langs.stations) && !langs.stations.includes(routeCodes.at(-1))) {
-                    trajectoryInfo = langs;
-                    gemeldVia = via;
-                }
+                if (omgeleid) gemeldVia = via;
                 break;
             }
         }
