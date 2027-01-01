@@ -170,7 +170,7 @@ export function bronregelHtml(opgehaald, nu = new Date()) {
         const oud = nu - d > OUD_NA_DAGEN * 86400000 ? ' (mogelijk verouderd)' : '';
         werk = `Werkzaamheden: NS-opendata, bijgewerkt op ${dag}${oud}.`;
     }
-    return `<p class="bronregel">Tijden zijn berekend, geen dienstregeling van de vervoerder. ${werk} <a href="bronnen.html">Alle bronnen</a></p>`;
+    return `<p class="bronregel">Tijden zijn berekend, geen dienstregeling van de vervoerder. ${werk} <a href="beperkingen.html">Hoe zeker is dit?</a> · <a href="bronnen.html">Alle bronnen</a></p>`;
 }
 
 /**
