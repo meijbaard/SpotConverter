@@ -361,6 +361,7 @@ MIT © 2025–2026 Mark Eijbaard
 - De **Rotterdamse havens** hebben op de kaart een eigen kleur vanaf Barendrecht. Daar komen twee routes samen: de Bentheimroute over Rotterdam, met een eigen boog, en de Betuweroute over Kijfhoek
 - Waar groepen hetzelfde spoor gebruiken lopen hun kleuren **naast elkaar** in plaats van om en om, bij elke zoom even breed
 - De kaart is **op te slaan als poster**, als PNG of als PDF: heel Nederland met een inzet van Amsterdam, de Rotterdamse havens met genummerde terminals en een legenda. Je browser maakt hem zelf, ook zonder internet
+- De **1831** krijgt zijn eigen blauwe tekening, ook als RFO niet in het bericht staat
 - De hoofdpagina noemt nu ook de **live treintijden**
 - **Bezoekcijfers** met onze eigen Umami, zonder cookies: pagina's, tabbladen en zes tellers zoals "analyse gelukt". Berichten, stations, locnummers, tijden en locatie gaan nooit mee, en wie "niet volgen" aan heeft staan telt niet mee (`assets/js/meting.js`)
 

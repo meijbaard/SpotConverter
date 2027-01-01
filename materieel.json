@@ -1,6 +1,7 @@
 {
   "_comment": "Welke tekening uit assets/images bij een spot hoort (assets/js/beelden.js). exact = volledig nummer; types = serie, met eventueel per vervoerder een eigen kleur: 'genoemd' (woord in het bericht) gaat voor 'vervoerder', dan 'reeks' (begin van het nummer) en 'anders'; zelfdeAls = series die er hetzelfde uitzien; ladingwoorden = woord in de lading dat een andere wagon kiest dan de soort. arthur.tekeningen = tekeningen van Arthur's treinenpagina: hooguit twintig, alleen de kleine versie. De overige maakt tekeningen/maak_tekeningen.py.",
   "exact": {
+    "1831": "18_rfo.png",
     "2454": "2454.png",
     "4402": "18_.png",
     "9902": "18_.png",

@@ -93,11 +93,19 @@ function rondAf(soort) {
 function begin() {
     if (!magMeten({ hostname: location.hostname, navigator })) return;
     aan = true;
-    // Een onbekend adres toont de app alleen via 404.html
-    telPagina(location.pathname, vasteVerwijzer(document.referrer));
+    // 404.html zegt zelf wat hij is: aan een adres als /bronnen/ is dat niet te zien
+    const adres = document.documentElement.dataset.pagina || location.pathname;
+    // Opnieuw laden is geen nieuw bezoek; na een release doet de app dat ook zelf (app.js)
+    if (performance.getEntriesByType('navigation')[0]?.type === 'reload') pad = vastPad(adres);
+    else telPagina(adres, vasteVerwijzer(document.referrer));
+    // Terug naar een pagina die de browser had klaargehouden
+    window.addEventListener('pageshow', e => { if (e.persisted) stuur({ pad }); });
     window.addEventListener('appinstalled', () => tel('app geinstalleerd'));
-    // Wie meteen na het antwoord weggaat telt ook mee
-    document.addEventListener('visibilitychange', () => { if (document.hidden) [...open.keys()].forEach(rondAf); });
+    // Wie meteen na het antwoord weggaat telt ook mee. Een mislukte analyse niet: dan is het
+    // bericht vaak nog niet af en kijkt iemand even terug in WhatsApp
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) for (const [soort, { naam }] of [...open]) if (naam === 'analyse mislukt') telNaRust(soort, null); else rondAf(soort);
+    });
 
     const laad = () => {
         const script = document.createElement('script');
