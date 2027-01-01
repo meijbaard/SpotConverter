@@ -179,7 +179,7 @@ export function bronregelHtml(opgehaald, nu = new Date()) {
  * `tijdelijkVoor` is het bewaarde doelstation als er voor deze spot een ander
  * station is aangetikt, `tijdelijk` zegt dát er een is aangetikt.
  */
-export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamheden = [], tijdelijk = false, tijdelijkVoor = null } = {}) {
+export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamheden = [], tijdelijk = false, tijdelijkVoor = null, tijdOp = s => s.time } = {}) {
     const { station, index, status } = vindDoel(analysis, targetCode);
     const spot = analysis.journey[0];
     const marge = analysis.grensmarge;
@@ -211,7 +211,7 @@ export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamh
         </div>`;
     } else if (status !== 'op-route') {
         const knoppen = keuzeStations(analysis, { nu, zonder: station.code })
-            .map(s => `<button type="button" class="doelkaart-station" data-doel="${escHtml(s.code)}">${escHtml(s.name)} <span>${escHtml(s.time)}</span></button>`);
+            .map(s => `<button type="button" class="doelkaart-station" data-doel="${escHtml(s.code)}">${escHtml(s.name)} <span>${escHtml(tijdOp(s))}</span></button>`);
         if (knoppen.length) {
             keuze = `<div class="doelkaart-keuze" role="group" aria-label="Kies een ander station voor deze spot">${knoppen.join('')}</div>`;
         }

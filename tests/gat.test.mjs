@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { laadTestData } from './helpers/data.mjs';
 import { updateState } from '../assets/js/state.js';
-import { analyzeTrajectory } from '../assets/js/routing.js';
+import { analyzeTrajectory, padMinuten } from '../assets/js/routing.js';
 import { parseMessage } from '../assets/js/parser.js';
 import { leesPatroon } from '../assets/js/reizigers.js';
 import { maakLive } from '../assets/js/live.js';
@@ -12,7 +12,7 @@ import { besteVerschuiving, gatOp, naarGat, werkPadenBij } from '../assets/js/ga
 import { buildGroupMessage, vindDoel } from '../assets/js/message.js';
 import { buildDienstregeling, dienstregelingTekst } from '../assets/js/dienstregeling.js';
 import { doelKaartHtml, gatTekst } from '../assets/js/weergave.js';
-import { radarHtml } from '../assets/js/radar.js';
+import { inGat, radarHtml } from '../assets/js/radar.js';
 
 laadTestData();
 const lees = naam => JSON.parse(readFileSync(new URL(`../${naam}`, import.meta.url), 'utf8'));
@@ -166,4 +166,47 @@ test('gaten.json bevat alleen aantallen en past bij de code', () => {
     assert.equal(Object.keys(echt.gewichten).length, 6);
     for (const g of Object.values(echt.gewichten)) for (const k of ['na', 'tot']) assert.ok(g[k].length === echt.randen.length && g[k].every(v => v > 0));
     for (const f of echt.fouten) assert.ok(f.kans.length === 111 && f.kans.every(v => v > 0 && v < 1));
+});
+
+test('wachten op een vast pad na het doelstation vangt het verschil op', () => {
+    zet(patroon(...Array.from({ length: 40 }, (_, k) => [10 + Math.floor(k / 4), 7 + 15 * (k % 4)])));
+    let gezien = 0;
+    for (let m = 0; m < 60; m++) {
+        const a = spot(`13:${String(m).padStart(2, '0')} Odz ri Asd RFO 193 150`), i = bij(a, 'DV'), amf = bij(a, 'AMF');
+        const g = naarGat(a, i);
+        if (!g.gat || !(a.journey[amf].waitTime >= Math.abs(g.gat.minuten))) continue;
+        gezien++;
+        assert.equal(+g.journey[amf].finalTime, +a.journey[amf].finalTime);
+        assert.equal(g.journey[amf].waitTime, a.journey[amf].waitTime - g.gat.minuten);
+        assert.equal(+g.journey.at(-1).finalTime, +a.journey.at(-1).finalTime);
+    }
+    assert.ok(gezien);
+});
+
+test('de radar schuift onder dezelfde voorwaarden als de analyse', () => {
+    const d = berekendDv();
+    zet(patroon(rond(d, 1), rond(d, 31)));
+    const analyse = nu => inGat(spot(BERICHT), 'DV', { nu });
+    const radar = (tekst, nu) => radarHtml(tekst, 'DV', nu);
+    for (const nu of [op(13, 10), op(12, 50)]) {
+        const a = analyse(nu);
+        assert.equal(!!a.gat, nu.getHours() === 13); // een tijd in de toekomst is een aankondiging
+        assert.ok(radar(BERICHT, nu).includes(`<strong>${vindDoel(a, 'DV').station.time}</strong>`));
+    }
+    // Het materieel uit een eerdere melding telt ook
+    const plan = '12:50 Odz ri Amf 186 237 plan v\n13:07 Hgl ri Amf 186 237';
+    const los = spot('13:07 Hgl ri Amf 186 237');
+    assert.ok(naarGat(los, bij(los, 'DV')).gat);
+    assert.ok(radar(plan, op(13, 10)).includes(`<strong>${vindDoel(los, 'DV').station.time}</strong>`));
+});
+
+test('een trein op enkelspoor haalt het vinkje van het dubbelspoor ernaast niet weg', () => {
+    const p = leesPatroon({ dagen: ['2027-01-04'], stations: ['ZP', 'DV', 'DVGE'], plaatsen: {}, namen: [['Intercity', 'NS']], routes: [[0, -3, 1]], treinen: [[0, 0, [12, 1], [14 * 60, 1]]] });
+    zet(p);
+    const a = spot('13:52 Zp ri Bh'), i = bij(a, 'DVGE');
+    const pad = padMinuten(a.journey.map(s => s.code), i)[0];
+    assert.ok(pad !== undefined);
+    const tijd = op(14, pad);
+    const journey = a.journey.map((s, n) => (n === i ? { ...s, finalTime: tijd, viaPad: true } : s));
+    assert.equal(werkPadenBij({ ...a, journey }).journey[i].viaPad, true);
 });

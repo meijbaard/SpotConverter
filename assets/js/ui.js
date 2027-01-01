@@ -6,7 +6,6 @@ import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
 import { kaartSegmentHtml } from './kaart.js';
 import { doorkomstLijst, liveStaten } from './reizigers.js';
-import { naarGat, werkPadenBij } from './gat.js';
 import { haalLive, isNabij, isVers } from './live.js';
 import { renderStationInfo } from './stationinfo.js';
 import { buildGroupMessage, foutUitleg, gemeldeCode, grensmargeTekst, vindDoel } from './message.js';
@@ -15,7 +14,7 @@ import {
     aftelTekst, antwoordZin, doelKaartHtml, doorkomstLijstHtml, escHtml, gatTekst, isLiveReis, meld, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
 import { huidigDoel, kiesDoel } from './doelkiezer.js';
-import { leesStatus, radarHerkomstHtml } from './radar.js';
+import { inGat, isGezien, radarHerkomstHtml, zetLiveBron } from './radar.js';
 import { foutDetails, herkendHtml, richtingKeuzes } from './herkenning.js';
 import { buildDienstregeling, dienstregelingTekst, stopTijden } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
@@ -65,7 +64,7 @@ export function legendaHtml(journey) {
     if (metProfiel) delen.push('<span class="badge badge-pad">✓ pad .08 +2</span> = op het vaste goederenpad (bv. pad van minuut .08, trein 2 min erachter)');
     if (zwak) delen.push('<span class="badge badge-pad badge-pad-zwak">✓ pad</span> = pad afgeleid uit spots of mogelijk verouderd');
     if (oud) delen.push('<span class="badge badge-pad">✓ pad</span> = uitgelijnd op vaste goederenpaden');
-    if (schatting) delen.push('<span class="badge badge-schatting">±</span> = berekend op afstand/snelheid');
+    if (schatting) delen.push('<span class="badge badge-schatting">±</span> = schatting, geen bekende vaste tijd');
     if (!delen.length) return '';
     return `<p class="reliability-legend">${delen.join(' · ')}</p>`;
 }
@@ -160,6 +159,7 @@ let live = null;         // actuele tijden van de NS (live.js) voor `liveVan`
 let liveVan = '';
 let liveBezig = null;
 let getoond = null;      // { basis, doelCode, minuten, paden } van het antwoord in beeld (herzieGat)
+let plek = null;         // [breedte, lengte] van de gebruiker, zolang 'Haal ik hem nog?' open staat
 let kaartVan = null; // route en doelstation van de kaart in beeld
 
 /** Verwachtingsbord: welke bekende systemen rijden vandaag doorgaans? */
@@ -339,7 +339,7 @@ export function schuifInBeeld(blok) {
 export function displayResults(basis, { doelCode = null, vast = null } = {}) {
     clearInterval(aftelTimer);
     getoond = basis.journey?.length ? { basis, doelCode } : null;
-    const analysis = getoond ? inGat(basis, doelCode || huidigDoel(), vast) : basis;
+    const analysis = getoond ? inGat(basis, doelCode || huidigDoel(), { vast }) : basis;
     if (getoond) Object.assign(getoond, { minuten: analysis.gat?.minuten || 0, paden: vinkjes(analysis) });
     document.getElementById('journey-output')?.classList.remove('ververst');
     const rawDataBlock = document.getElementById('parsed-data-output');
@@ -522,6 +522,7 @@ export function displayResults(basis, { doelCode = null, vast = null } = {}) {
     const werkzaamheden = werkzaamhedenOpRoute(analysis.journey);
     const werkzaamhedenBlok = werkzaamhedenHtml(werkzaamheden, { context: 'route' });
     const doelkaart = doelKaartHtml(analysis, targetCode, {
+        tijdOp: tijdOp(basis),
         nu,
         werkzaamheden: werkzaamhedenOpRoute(analysis.journey.slice(0, doel.index + 1)),
         tijdelijk: !!doelCode && bewaardDoel !== doelCode,
@@ -547,6 +548,7 @@ export function displayResults(basis, { doelCode = null, vast = null } = {}) {
       ${bronregelHtml(getState().werkzaamhedenOpgehaald, nu)}`;
     meld('spot-status', antwoordZin(analysis, targetCode, { nu, werkzaamheden }));
     setupWhatsAppBlock(analysis, targetCode);
+    plek = null; // een eerdere locatie hoort bij het vorige antwoord
     setupDoelkeuze(basis);
     startAftellen();
     setupDienstregelingBlock(staat);
@@ -557,18 +559,17 @@ export function displayResults(basis, { doelCode = null, vast = null } = {}) {
     renderStationInfo(targetCode);
 }
 
-/** Een aankondiging is geen waarneming, ook niet als het bericht gewoon een tijd in de toekomst noemt. */
-const isGezien = (analysis, nu) => !analysis.radar?.verwacht && leesStatus(analysis.parsedMessage?.originalMessage || '') !== 'verwacht'
-    && analysis.journey[0].finalTime - nu <= 5 * 60000;
-
 /** Op welke stations een ✓ van een vast goederenpad staat. */
 const vinkjes = analysis => analysis.journey.map(s => (s.viaPad ? 1 : 0)).join('');
 
-/** De analyse zoals hij op het scherm komt: de doorkomst in het waarschijnlijkste gat. */
-function inGat(basis, targetCode, vast = null) {
-    const { index } = vindDoel(basis, targetCode);
-    const gezien = isGezien(basis, new Date()) && leesStatus(basis.parsedMessage?.originalMessage || '') !== 'staat';
-    return werkPadenBij(naarGat(basis, index, { gezien, vast, live: getState().reizigers && !basis.naVertrek ? liveVoor(basis.journey, index) : null }));
+/** De tijd die een station krijgt als je het als doelstation kiest. */
+export const tijdOp = basis => station => vindDoel(inGat(basis, station.code), station.code).station.time;
+
+/** Iets om een element in de nieuwe inhoud terug te vinden: het hoeveelste van zijn soort. */
+function vindplek(uit, el) {
+    const soort = el.id ? `#${CSS.escape(el.id)}` : el.tagName + [...el.classList].map(c => `.${CSS.escape(c)}`).join('');
+    const nummer = [...uit.querySelectorAll(soort)].indexOf(el);
+    return () => uit.querySelectorAll(soort)[nummer];
 }
 
 /**
@@ -577,32 +578,43 @@ function inGat(basis, targetCode, vast = null) {
  * Wat open stond blijft open, en de focus en de plek op het scherm blijven gelijk.
  */
 function herzieGat() {
-    if (!getoond || document.querySelector('.lichtbak') || document.getElementById('onderschepping-output')?.hasChildNodes()) return false;
+    const uit = document.getElementById('journey-output');
+    // Niet als het antwoord al gewist is, en niet onder een vergroting of een lopende locatievraag vandaan
+    if (!getoond || !uit?.querySelector('.doelkaart') || document.querySelector('.lichtbak') || document.getElementById('onderschepping-btn')?.disabled) return false;
     const { basis, doelCode, minuten, paden } = getoond;
-    const nieuw = inGat(basis, doelCode || huidigDoel(), minuten);
+    const nieuw = inGat(basis, doelCode || huidigDoel(), { vast: minuten });
     if ((nieuw.gat?.minuten || 0) === minuten && vinkjes(nieuw) === paden) {
         // Zelfde tijd; wel kunnen de treinen eromheen intussen later rijden
         const uitleg = document.getElementById('gat-uitleg'), tekst = nieuw.gat && gatTekst(nieuw.gat);
         if (uitleg && tekst && uitleg.textContent !== tekst) uitleg.textContent = tekst;
         return false;
     }
-    const uit = document.getElementById('journey-output');
     const open = [...uit.querySelectorAll('details[open]')].map(d => d.className);
     const metTijd = document.getElementById('wa-include-eta')?.checked;
     const uitgeklapt = document.querySelector('#timeline-toggle-btn[aria-expanded="true"]');
     const station = document.getElementById('stationinfo-block');
-    const actief = uit.contains(document.activeElement) ? document.activeElement : null;
-    const focus = actief?.id ? `#${actief.id}` : actief?.matches('summary') ? `.${actief.parentElement.className.trim().split(/\s+/).join('.')} > summary` : actief ? '.doelkaart-station-naam' : null;
-    const hoogte = window.scrollY;
+    const hier = plek;
+    const haalbaar = document.getElementById('onderschepping-output')?.innerHTML;
+    const focus = uit.contains(document.activeElement) ? vindplek(uit, document.activeElement) : null;
+    // Waar de focus op staat, of anders het bovenste onderdeel in beeld, blijft op zijn plek als er erboven een regel bij komt
+    const inBeeld = el => el.offsetParent && el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().top < window.innerHeight;
+    const anker = [...(focus ? [document.activeElement] : []), ...uit.querySelectorAll('.segment, summary, button, h2')].find(inBeeld);
+    const vindAnker = anker && vindplek(uit, anker), hoogte = anker?.getBoundingClientRect().top, rol = window.scrollY;
+
     displayResults(basis, { doelCode, vast: minuten });
     uit.classList.add('ververst'); // niet opnieuw laten invloeien
     uit.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
     const vink = document.getElementById('wa-include-eta');
     if (vink && metTijd === false) { vink.checked = false; vink.dispatchEvent(new Event('change')); }
     if (uitgeklapt) document.getElementById('timeline-toggle-btn')?.click();
-    if (station) document.getElementById('stationinfo-block')?.replaceWith(station);
-    if (focus) uit.querySelector(focus)?.focus({ preventScroll: true });
-    window.scrollTo({ top: hoogte, behavior: 'instant' });
+    // Was het stationsblok nog aan het laden, dan vult het nieuwe zich vanzelf
+    if (station?.childElementCount) document.getElementById('stationinfo-block')?.replaceWith(station);
+    const haalbaarNu = document.getElementById('onderschepping-output');
+    if (haalbaar && haalbaarNu) haalbaarNu.innerHTML = hier ? haalbaarHtml(nieuw.journey, plek = hier) : haalbaar;
+    if (focus) (focus() || uit.querySelector('.doelkaart-station-naam'))?.focus({ preventScroll: true });
+    const nu = vindAnker?.();
+    window.scrollTo({ top: rol, behavior: 'instant' });
+    if (nu && rol > 0) window.scrollBy({ top: nu.getBoundingClientRect().top - hoogte, behavior: 'instant' });
     return true;
 }
 
@@ -657,6 +669,38 @@ function haversineKm(lat1, lon1, lat2, lon2) {
     return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
+/** Welke komende stations je vanaf je eigen plek nog haalt. */
+function haalbaarHtml(journey, [latitude, longitude]) {
+    const coords = getState().stationCoords || {};
+    const nu = new Date();
+
+    const opties = journey
+        .filter((s, i) => i > 0 && s.finalTime > nu && coords[s.code])
+        .map(s => {
+            const c = coords[s.code];
+            const km = haversineKm(latitude, longitude, Number(c.lat), Number(c.lon)) * 1.3;
+            const overMin = (s.finalTime - nu) / 60000;
+            const modi = ONDERSCHEPPING_MODI
+                .filter(m => (km / m.kmU) * 60 + m.bufferMin <= overMin)
+                .map(m => m.naam);
+            return { s, km, overMin, modi };
+        })
+        .sort((a, b) => a.km - b.km)
+        .slice(0, 5);
+
+    if (!opties.length) {
+        return '<p class="muted">Geen komende stations met bekende locatie gevonden.</p>';
+    }
+    return `<ul class="onderschepping-lijst">${opties.map(o => {
+        const oordeel = o.modi.length
+            ? `<span class="badge badge-pad">haalbaar per ${o.modi.join(' of ')}</span>`
+            : '<span class="badge badge-schatting">niet haalbaar</span>';
+        return `<li><strong>${o.s.name}</strong> · ${o.km.toFixed(1)} km ·
+            doorkomst ${o.s.time} (over ${Math.round(o.overMin)} min) ${oordeel}</li>`;
+    }).join('')}</ul>
+    <p class="somda-bron">Afstand hemelsbreed × 1,3; fiets ±16 km/u, auto ±42 km/u. Kom veilig en blijf van het spoor.</p>`;
+}
+
 /**
  * "Haal ik hem nog?" — vergelijkt per komend station de reistijd vanaf de
  * eigen locatie (fiets/auto, hemelsbreed × 1,3 wegfactor) met de tijd tot de
@@ -678,36 +722,9 @@ function setupOnderschepping(analysis) {
         navigator.geolocation.getCurrentPosition(pos => {
             btn.disabled = false;
             label.textContent = 'Kijk vanaf mijn locatie';
-            const { latitude, longitude } = pos.coords;
-            const coords = getState().stationCoords || {};
-            const nu = new Date();
-
-            const opties = analysis.journey
-                .filter((s, i) => i > 0 && s.finalTime > nu && coords[s.code])
-                .map(s => {
-                    const c = coords[s.code];
-                    const km = haversineKm(latitude, longitude, Number(c.lat), Number(c.lon)) * 1.3;
-                    const overMin = (s.finalTime - nu) / 60000;
-                    const modi = ONDERSCHEPPING_MODI
-                        .filter(m => (km / m.kmU) * 60 + m.bufferMin <= overMin)
-                        .map(m => m.naam);
-                    return { s, km, overMin, modi };
-                })
-                .sort((a, b) => a.km - b.km)
-                .slice(0, 5);
-
-            if (!opties.length) {
-                output.innerHTML = '<p class="muted">Geen komende stations met bekende locatie gevonden.</p>';
-                return;
-            }
-            output.innerHTML = `<ul class="onderschepping-lijst">${opties.map(o => {
-                const oordeel = o.modi.length
-                    ? `<span class="badge badge-pad">haalbaar per ${o.modi.join(' of ')}</span>`
-                    : '<span class="badge badge-schatting">niet haalbaar</span>';
-                return `<li><strong>${o.s.name}</strong> · ${o.km.toFixed(1)} km ·
-                    doorkomst ${o.s.time} (over ${Math.round(o.overMin)} min) ${oordeel}</li>`;
-            }).join('')}</ul>
-            <p class="somda-bron">Afstand hemelsbreed × 1,3; fiets ±16 km/u, auto ±42 km/u. Kom veilig en blijf van het spoor.</p>`;
+            if (!btn.isConnected) return; // intussen staat er een ander antwoord
+            plek = [pos.coords.latitude, pos.coords.longitude];
+            output.innerHTML = haalbaarHtml(analysis.journey, plek);
         }, () => {
             btn.disabled = false;
             label.textContent = 'Kijk vanaf mijn locatie';
@@ -794,6 +811,7 @@ const statenSleutel = staten => staten.map(s => `${s.soort}/${s.code}`).join();
 /** De actuele tijden, als ze bij deze doorkomst horen en nog vers zijn; anders null. */
 const liveVoor = (journey, index) => isVers(live) && isNabij(journey[index].finalTime)
     && liveVan === statenSleutel(liveStaten(getState().reizigers, journey, index)) ? live : null;
+zetLiveBron(liveVoor);
 
 /**
  * Haalt de actuele tijden op en zet ze in de lijst, zolang die in beeld staat en de

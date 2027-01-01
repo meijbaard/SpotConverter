@@ -69,7 +69,8 @@ function passages(datum, code, r, echt) {
 const gelezen = bt.leesExport(readFileSync(chat, 'utf8'));
 const waarnemingen = bt.waarnemingenUit(bt.verwerkBerichten(gelezen.berichten || gelezen));
 const perId = new Map(waarnemingen.map(w => [w.id, w]));
-const spots = waarnemingen.filter(w => w.reis && !w.meerdereTreinen && w.kenmerken.melding !== 'staat stil' && km.has(w.station)).map(w => {
+const gebied = new Set(lijn.slice(lijn.indexOf('ODZ'), lijn.indexOf('AMF') + 1)); // waar de app schuift
+const spots = waarnemingen.filter(w => w.reis && !w.meerdereTreinen && w.kenmerken.melding !== 'staat stil' && gebied.has(w.station)).map(w => {
     const verder = w.reis.find((p, i) => i && km.has(p.code) && km.get(p.code) !== km.get(w.station));
     return verder && { datum: w.datum, code: w.station, t: w.tijdMin, r: Math.sign(km.get(verder.code) - km.get(w.station)) };
 }).filter(s => s && treinen(s.datum, false));
@@ -106,7 +107,6 @@ function leer(mag, echt = false) {
 
 // --- Toets: leren op de ene helft van de maanden, meten op de andere ---
 const helft = d => Number(d.slice(5, 7)) % 2;
-const gebied = new Set(lijn.slice(lijn.indexOf('ODZ'), lijn.indexOf('AMF') + 1));
 const geldt = p => !p.stil && gebied.has(p.naar);
 function toets(echt) {
     const uit = [];

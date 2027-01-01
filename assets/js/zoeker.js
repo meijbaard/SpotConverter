@@ -142,13 +142,13 @@ export function leesRecent(json) {
  * Wat het zoekveld laat zien zolang er nog niets getypt is: stations op de
  * route van de huidige spot (met de verwachte tijd) en eerder gekozen stations.
  */
-export function suggesties({ analysis = null, recent = [], nu = new Date() } = {}) {
+export function suggesties({ analysis = null, recent = [], nu = new Date(), tijdOp = s => s.time } = {}) {
     const groepen = [];
     const gehad = new Set();
     if (analysis?.journey?.length > 1) {
         const items = keuzeStations(analysis, { nu }).map(s => {
             gehad.add(s.code);
-            return { code: s.code, naam: s.name, tijd: s.time };
+            return { code: s.code, naam: s.name, tijd: tijdOp(s) };
         });
         if (items.length) groepen.push({ titel: 'Op deze route', items });
     }

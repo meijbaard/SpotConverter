@@ -9,7 +9,7 @@ import { PAD_MARGE, padMinuten } from './routing.js';
 const MINUUT = 60000;
 const ZEKER = 10;      // korter na de spot is de berekende tijd zelf al hard genoeg
 const VRIJ = 2;        // zoveel minuten blijft een goederentrein van een reizigerstrein
-const HOOGSTENS = 8;   // verder schuiven maakte de voorspelling slechter, vooral vaker te laat
+const HOOGSTENS = 8;   // verder schuiven gaf binnen 3 minuten geen winst meer
 const MINSTENS = 2;    // minder is schijnprecisie
 const SNELST = 0.7;    // deel van de berekende rijtijd; sneller haalt een goederentrein niet
 const BUURT = 30;      // zonder reizigerstrein binnen zoveel minuten valt er niets te kiezen
@@ -69,8 +69,8 @@ const klok = d => d.toTimeString().slice(0, 5);
 
 /**
  * De reis met de doorkomst op station `index` in het waarschijnlijkste gat. Het verschil
- * is over de stations ervoor verdeeld en geldt ook voor alles erna, zodat de hele reis
- * blijft kloppen. `gat` op het resultaat zegt wat er is veranderd:
+ * is over de stations ervoor verdeeld en geldt ook voor alles erna, tot de trein ergens op
+ * een vast pad wacht: daar vangt het wachten het op. `gat` op het resultaat zegt wat er is veranderd:
  * { minuten, berekend, voor, na }, met de reizigerstrein ervoor en erna (Date of null).
  * `vast` is de verschuiving die al in beeld staat: die blijft bij een klein verschil.
  * Waar niets te schuiven valt komt de analyse zelf terug: alleen op de Bentheimroute
@@ -99,9 +99,17 @@ export function naarGat(analysis, index, { gezien = true, live = null, vast = nu
     if (!minuten) return analysis;
 
     const factor = (voorspeld + minuten) / voorspeld;
+    let rest = minuten; // wat er na het doelstation nog van het verschil over is
     const nieuw = journey.map((s, n) => {
         if (!n) return s;
-        const bij = n < index ? Math.round((s.finalTime - spot.finalTime) / MINUUT * (factor - 1)) : minuten;
+        if (n > index && s.waitTime > 0 && !s.grens) {
+            // Hij wacht hier op een vast pad: eerder of later aankomen verandert alleen het wachten
+            const waitTime = Math.max(0, s.waitTime - rest);
+            rest = Math.max(0, rest - s.waitTime);
+            const finalTime = new Date(+s.finalTime + rest * MINUUT);
+            return { ...s, finalTime, time: klok(finalTime), waitTime };
+        }
+        const bij = n < index ? Math.round((s.finalTime - spot.finalTime) / MINUUT * (factor - 1)) : n === index ? minuten : rest;
         const finalTime = new Date(+s.finalTime + bij * MINUUT);
         // Rijdt hij sneller dan berekend, dan staat hij onderweg ook korter stil
         return { ...s, finalTime, time: klok(finalTime), waitTime: n <= index && factor < 1 ? Math.round(s.waitTime * factor) : s.waitTime };
@@ -131,13 +139,14 @@ export function werkPadenBij(analysis) {
     const nieuw = journey.map((s, i) => {
         if (s.pad || !s.viaPad && !analysis.gat) return s;
         const volgende = codes[i + 1], vorige = codes[i - 1];
-        const dubbel = heeftDag(reizigers, s.finalTime) && ((volgende && isDubbelspoor(baanvakken, s.code, volgende)) || (vorige && isDubbelspoor(baanvakken, vorige, s.code)));
+        const dag = heeftDag(reizigers, s.finalTime);
+        const naar = dag && volgende && isDubbelspoor(baanvakken, s.code, volgende), van = dag && vorige && isDubbelspoor(baanvakken, vorige, s.code);
         const viaPad = padMinuten(codes, i).some(minuut => {
             const verschil = ((minuut - s.finalTime.getMinutes() + 90) % 60) - 30;
             if (Math.abs(verschil) > PAD_MARGE) return false;
             const pad = +s.finalTime + verschil * MINUUT;
-            return !dubbel || !reizigersRond(reizigers, s.code, new Date(pad - BUURT * MINUUT), new Date(pad + BUURT * MINUUT))
-                .some(r => ((r.volgende && r.volgende === volgende) || (r.vorige && r.vorige === vorige))
+            return !(naar || van) || !reizigersRond(reizigers, s.code, new Date(pad - BUURT * MINUUT), new Date(pad + BUURT * MINUUT))
+                .some(r => ((naar && r.volgende === volgende) || (van && r.vorige === vorige))
                     && r.aankomst - pad < VRIJ * MINUUT && pad - r.vertrek < VRIJ * MINUUT);
         });
         if (viaPad === s.viaPad) return s;

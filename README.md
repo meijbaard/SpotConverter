@@ -370,8 +370,8 @@ MIT © 2025–2026 Mark Eijbaard
 
 ### v5.28.0 — Doorkomst in het waarschijnlijkste gat
 
-- **De tijd schuift naar het gat tussen de reizigerstreinen waar een goederentrein waarschijnlijk rijdt**, tussen Oldenzaal en Amersfoort en hooguit 8 minuten. De doelkaart zegt tussen welke treinen, met de eerder berekende tijd erbij. De hele reis, het groepsbericht, de dienstregeling en de radar gaan mee. Bij vertraging rekent hij met de actuele tijden
-- In de meting op andere maanden dan waaruit het geleerd is zat daarna 41% van de tijden er hooguit 3 minuten naast, tegen 35% ervoor (333 ritten). Het aandeel dat ruim te laat voorspeld werd bleef gelijk: ongeveer 5%. Bij treinen vanaf de grens hielp het niet; die tijden blijven zoals ze waren
+- **De tijd schuift naar het gat tussen de reizigerstreinen waar een goederentrein waarschijnlijk rijdt**, tussen Oldenzaal en Amersfoort en hooguit 8 minuten. De doelkaart zegt tussen welke treinen, met de eerder berekende tijd erbij. De hele reis, het groepsbericht, de dienstregeling en de radar gaan mee. Bij vertraging rekent hij met de actuele tijden; op de radar alleen voor de trein die je net hebt geopend
+- In de meting op andere maanden dan waaruit het geleerd is zat daarna 41% van de tijden er hooguit 3 minuten naast, tegen 35% ervoor (333 voorspelde doorkomsten). Het aandeel dat ruim te laat voorspeld werd bleef ongeveer gelijk: 5%. Bij treinen vanaf de grens is de berekening te onzeker om te schuiven; die tijden blijven zoals ze waren
 - Geen **✓ pad** meer op een vaste goederentijd waar die dag al een reizigerstrein dezelfde kant op rijdt
 - **Meetlat**: `chatmining/gaten.mjs` leert en toetst de gaten, met de gereden treinen uit `chatmining/gereden_treinen.py`
 
