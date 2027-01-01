@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.15.2 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.15.3 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -319,6 +319,11 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.15.3 — Plaatsnamen bij hun eigen stip
+
+- **Routekaart**: elke naam staat strak tegen zijn eigen stip en ruim van die van een ander. Eerst kon "Hengelo" bij de stip van Wierden staan. Waar het te vol wordt, valt het kleinste station weg
+- **Namen voluit** op de kaart: Duivendrecht, Lage Zwaluwe en Moerdijk in plaats van "Duivendrt", "Lage Zwalu" en "MDK"
 
 ### v5.15.2 — Via Diemen
 
