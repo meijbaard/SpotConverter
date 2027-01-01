@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.15.2 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.16.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -136,6 +136,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── zoeker.js       # stations zoeken en suggesties (zonder DOM)
 │       ├── herkenning.js   # wat er in een bericht herkend is of ontbreekt (zonder DOM)
 │       ├── doelkiezer.js   # zoekveld voor het doelstation
+│       ├── bord.js        # verwachtingsbord: wat rijdt vandaag en nu (zonder DOM)
 │       ├── iconen.js      # lijniconen (inline SVG)
 │       ├── thema.js       # lichte of donkere weergave, vóór de stylesheet geladen
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
@@ -319,6 +320,14 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.16.0 — Het antwoord eerst
+
+- **Radar en Patronen beginnen met één zin**: "2 treinen komen nog langs Baarn, de eerste om 21:18" en "Vandaag rijden doorgaans 6 vaste treinen. Nu mogelijk onderweg: …"
+- **Minder tegelijk op je scherm**: de dienstregeling, treinen die al voorbij zijn, de lijst met patronen en de extra uitleg op de startpagina staan dichtgeklapt
+- De waarschuwing over oponthoud aan de grens staat nog maar **één keer** in beeld
+- Het verwachtingsbord staat op tijd, laat zien wat nu rijdt en noemt alleen **werkzaamheden op de route van een verwachte trein**, met de naam erbij
+- Onder elk resultaat staat hoe oud de gegevens over **werkzaamheden** zijn
 
 ### v5.15.2 — Via Diemen
 

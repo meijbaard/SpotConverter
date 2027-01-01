@@ -81,6 +81,7 @@ function setupEventListeners() {
             document.querySelectorAll('.tab-panel').forEach(panel => {
                 panel.classList.toggle('hidden', !panel.id.endsWith(tabId));
             });
+            if (tabId === 'patronen') UI.renderVerwachtingsbord(); // 'nu' klopt dan weer
         });
     }
 
@@ -140,9 +141,6 @@ function setupEventListeners() {
             searchDebounceTimeout = setTimeout(searchStations, 300);
         });
     }
-
-    const toggleDataBtn = document.getElementById('toggle-data-btn');
-    if (toggleDataBtn) toggleDataBtn.addEventListener('click', UI.toggleParsedData);
 
     // Footerlinks naar tabbladen: activeer de bijbehorende tab-knop
     document.querySelectorAll('[data-tab-link]').forEach(link => {

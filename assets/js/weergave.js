@@ -117,6 +117,29 @@ function doelNotities(analysis, index, werkzaamheden) {
 }
 
 /**
+ * Noemt de doelkaart de tijdmarge aan de grens? Alleen als de grens vóór het
+ * getoonde station ligt. Zo niet, dan hoort de waarschuwing bij de tijdlijn.
+ */
+export function margeInDoelkaart(analysis, index) {
+    const marge = analysis.grensmarge;
+    return !!marge && analysis.journey.findIndex(s => s.code === marge.code) < index;
+}
+
+const OUD_NA_DAGEN = 3; // het bestand wordt dagelijks ververst
+
+/** Bronregel onder een resultaat, met de peildatum van de werkzaamheden. */
+export function bronregelHtml(opgehaald, nu = new Date()) {
+    const d = opgehaald ? new Date(opgehaald) : null;
+    let werk = 'Werkzaamheden zijn nu niet beschikbaar.';
+    if (d && !isNaN(d)) {
+        const dag = d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', ...(d.getFullYear() !== nu.getFullYear() && { year: 'numeric' }) });
+        const oud = nu - d > OUD_NA_DAGEN * 86400000 ? ' (mogelijk verouderd)' : '';
+        werk = `Werkzaamheden: NS-opendata, bijgewerkt op ${dag}${oud}.`;
+    }
+    return `<p class="bronregel">Tijden zijn berekend, geen dienstregeling van de vervoerder. ${werk} <a href="bronnen.html">Alle bronnen</a></p>`;
+}
+
+/**
  * De doelkaart: wanneer komt deze trein bij jouw station, en het bericht voor
  * de groep. `werkzaamheden` zijn die tussen de spotplek en het doelstation;
  * `tijdelijkVoor` is het bewaarde doelstation als er voor deze spot een ander
@@ -127,7 +150,7 @@ export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamh
     const spot = analysis.journey[0];
     const marge = analysis.grensmarge;
     const vroegst = !!marge?.gespot;
-    const margeTelt = marge && analysis.journey.findIndex(s => s.code === marge.code) < index;
+    const margeTelt = margeInDoelkaart(analysis, index);
 
     let kop = '';
     if (status === 'niet-op-route') {

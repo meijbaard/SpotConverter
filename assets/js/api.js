@@ -167,7 +167,10 @@ async function loadSpoorkaart() {
 async function loadWerkzaamheden() {
     try {
         const data = await fetchJSON(`${BASE_URL}/werkzaamheden.json`);
-        if (Array.isArray(data.werkzaamheden)) updateState('werkzaamheden', data.werkzaamheden);
+        if (Array.isArray(data.werkzaamheden)) {
+            updateState('werkzaamheden', data.werkzaamheden);
+            updateState('werkzaamhedenOpgehaald', data.opgehaald || null);
+        }
     } catch (error) {
         console.warn("Kon werkzaamheden.json niet laden; werkzaamheden-waarschuwingen staan uit.", error);
     }

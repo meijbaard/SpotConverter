@@ -452,6 +452,23 @@ select.input { appearance: auto; }
 .geen-route .segment-titel { color: var(--danger); }
 .geen-route p { margin: 0; line-height: var(--regel); }
 
+/* Het antwoord in één zin, bovenaan Radar en Patronen */
+.kernzin { margin: 0 0 0.9rem; font-family: var(--display); font-size: var(--letter-kop); font-weight: 600; line-height: var(--regel-strak); color: var(--groen-donker); }
+.journey-output > .kernzin { padding: 0.25rem 0.5rem 0; }
+
+/* Dichtgeklapt blok: pijltje en titel zijn samen de knop */
+.uitklap > summary { min-height: 44px; display: flex; align-items: center; gap: 0.7rem; cursor: pointer; font-weight: 600; color: var(--groen); border-radius: var(--hoek); list-style: none; }
+.uitklap > summary::-webkit-details-marker { display: none; }
+.uitklap > summary::before { content: ''; flex-shrink: 0; width: 0.5rem; height: 0.5rem; margin-left: 0.2rem; border: solid var(--groen); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.uitklap[open] > summary::before { transform: rotate(45deg); }
+.uitklap > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.uitklap > summary :is(h2, h3) { margin: 0; }
+.uitklap[open] > summary { margin-bottom: 0.6rem; }
+.staat-block.uitklap { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.staat-block.uitklap[open] { padding-bottom: 1.25rem; }
+.staat-block > summary { margin-left: 0.6rem; }
+.bronregel { margin: 0.2rem 0 0; padding: 0 0.5rem; font-size: var(--letter-klein); color: var(--gedimd); }
+
 /* --------------------------------------------------------------------------
    Dienstregeling (doorkomststaat in Courier, met kader en logo erboven)
    -------------------------------------------------------------------------- */
@@ -488,7 +505,7 @@ select.input { appearance: auto; }
 /* De staat is breed (Courier); minder witruimte links en rechts zodat hij
    zonder scrollen in de brede kolom past */
 .staat-block { padding-left: 0.55rem; padding-right: 0.55rem; }
-.staat-block .segment-titel, .staat-block .staat-acties { padding-left: 0.6rem; }
+.staat-block .staat-acties { padding-left: 0.6rem; }
 .staat-acties { margin-top: 0.85rem; }
 
 /* --------------------------------------------------------------------------
@@ -593,8 +610,7 @@ select.input { appearance: auto; }
    Debug & footer
    -------------------------------------------------------------------------- */
 .debug-block { margin-top: 1.6rem; }
-.debug-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
-.debug-header h2 { font-size: var(--letter-basis); font-weight: 700; color: var(--gedimd); }
+.debug-block > summary { color: var(--gedimd); }
 .debug-output {
   padding: 1rem; background: var(--voet); color: var(--op-voet);
   font-size: var(--letter-klein); border-radius: var(--rond-klein); overflow-x: auto;
@@ -666,11 +682,11 @@ select.input { appearance: auto; }
     padding: 0.45rem 0; border-bottom: 1px solid var(--waas);
 }
 .bord-venster {
-    min-width: 9.5rem; font-variant-numeric: tabular-nums;
+    width: 10.5rem; flex-shrink: 0; font-variant-numeric: tabular-nums;
     font-size: var(--letter-bij); color: var(--gedimd);
 }
 .bord-naam { font-size: var(--letter-bij); }
-.bord-subkop { margin-top: 1.6rem; }
+.patronen-alle { margin-top: 1.2rem; }
 
 /* Werkzaamheden-waarschuwingen (NS-opendata) */
 .werkzaamheden-block {
