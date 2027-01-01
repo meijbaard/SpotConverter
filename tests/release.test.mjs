@@ -64,6 +64,15 @@ test('elk assets/js/*.js staat in PRECACHE_URLS', () => {
     assert.deepEqual(ontbreekt, [], `ontbreekt in PRECACHE_URLS: ${ontbreekt.join(', ')}`);
 });
 
+test('index.html haalt elke module vooraf op, en alleen modules die bestaan', () => {
+    const html = lees('index.html');
+    const vooraf = [...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map(m => m[1]).sort();
+    const modules = readdirSync(join(ROOT, 'assets/js'))
+        .filter(f => f.endsWith('.js') && !html.includes(`<script src="assets/js/${f}"`))
+        .map(f => `assets/js/${f}`).sort();
+    assert.deepEqual(vooraf, modules);
+});
+
 test('elke URL in PRECACHE_URLS bestaat', () => {
     const weg = precacheUrls()
         .filter(url => url !== './')

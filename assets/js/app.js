@@ -1,5 +1,5 @@
 // app.js
-import { initializeData, gegevensUitOpslag } from './api.js';
+import { initializeData, gegevensUitOpslag, laadKaartdata } from './api.js';
 import { analyseerSpot } from './richting.js';
 import { leesSpot, renderRadar } from './radar.js';
 import { huidigDoel, initDoelkiezer, kiesDoel } from './doelkiezer.js';
@@ -9,62 +9,117 @@ import * as UI from './ui.js';
 
 const EXAMPLE_MESSAGE = '13:07 Bh ri Asd RFO 193 150 met keteltrein';
 
-let debounceTimeout = null;
+let spotWacht = null;
+let radarWacht = null;
 let searchDebounceTimeout = null;
 let laatsteAnalyse = null; // voor de stations op de route in het zoekveld
 
 const MAX_ZOEKRESULTATEN = 60;
 
-async function initApp() {
-    UI.toggleLoader(true);
-    try {
-        await initializeData();
+// De pagina is meteen te gebruiken; rekenen kan zodra de gegevens er zijn
+let klaar = false;
+let bezigMetLaden = false;
+let naarResultaat = false; // geplakt tijdens het laden: straks naar het antwoord schuiven
+let meldKlaar;
+const gegevensKlaar = new Promise(los => { meldKlaar = los; });
+let mislukt = false;
+const wachtHtml = () => `<p class="muted">${mislukt ? 'Nog geen gegevens: zie de melding bovenaan.' : 'Gegevens laden…'}</p>`;
 
-        // UI initialiseren na succesvol laden
-        initDoelkiezer({ getAnalyse: () => laatsteAnalyse, onKies: () => { processMessage(); toonRadar(); } });
-        toonRadar();
-        UI.renderPatronen();
+function initApp() {
+    setupEventListeners();
+    document.querySelector('#laad-melding button')?.addEventListener('click', laadGegevens);
+    window.addEventListener('online', () => { if (!klaar) laadGegevens(); });
 
-        setupEventListeners();
-        UI.toonOfflineMelding(gegevensUitOpslag());
-
-        // Lees ?q= URL-parameter in (voor iOS Shortcut-integratie).
-        // Let op: URLSearchParams decodeert al, dus NIET nogmaals decoderen.
-        const urlParams = new URLSearchParams(window.location.search);
-        const sharedText = urlParams.get('q');
-        if (sharedText) {
-            const messageInput = document.getElementById('whatsappMessage');
-            if (messageInput) messageInput.value = sharedText;
-        }
-
-        processMessage();
-        searchStations();
-        if (sharedText) requestAnimationFrame(UI.scrollNaarResultaat);
-    } catch (error) {
-        UI.showError(`Kon de data niet laden: ${error.message}.`);
-    } finally {
-        UI.toggleLoader(false);
-        // Ook na een mislukte start: dan staat de app er de volgende keer wel
-        registerServiceWorker();
+    // Lees ?q= URL-parameter in (voor iOS Shortcut-integratie).
+    // Let op: URLSearchParams decodeert al, dus NIET nogmaals decoderen.
+    const sharedText = new URLSearchParams(window.location.search).get('q');
+    const messageInput = document.getElementById('whatsappMessage');
+    if (sharedText && messageInput) {
+        messageInput.value = sharedText;
+        naarResultaat = true;
     }
+    laadGegevens();
 }
 
-function registerServiceWorker() {
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(err => {
-            console.warn('Service worker registratie mislukt:', err);
-        });
+/** Zet in elk vak dat op gegevens wacht waar het op wacht. */
+function toonWachten() {
+    verwerkSpot();
+    verwerkRadar();
+    searchStations();
+    const kaartInfo = document.getElementById('gk-info');
+    if (kaartInfo) kaartInfo.innerHTML = wachtHtml();
+}
 
-        // Na een release serveert de oude service worker nog één keer de oude
-        // app-shell. Zodra de nieuwe SW het overneemt, laden we de pagina één
-        // keer opnieuw zodat iedereen direct op de nieuwste versie zit.
-        // Bij een allereerste bezoek (nog geen controller) herladen we niet.
-        let hadController = !!navigator.serviceWorker.controller;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!hadController) { hadController = true; return; }
-            window.location.reload();
-        });
+async function laadGegevens() {
+    if (klaar || bezigMetLaden) return;
+    bezigMetLaden = true;
+    // De melding blijft bij een nieuwe poging staan, anders raakt het toetsenbord zijn plek kwijt
+    if (mislukt) UI.toonLaadfout('Gegevens laden…', true);
+    mislukt = false;
+    toonWachten();
+    try {
+        await initializeData();
+    } catch (error) {
+        UI.toonLaadfout(`De gegevens konden niet geladen worden (${error.message}). Controleer je verbinding.`);
+        mislukt = true;
+        toonWachten();
+        registerServiceWorker(); // dan staat de app er de volgende keer wel
+        return;
+    } finally {
+        bezigMetLaden = false;
     }
+    klaar = true;
+    UI.toonLaadfout(null);
+    meldKlaar();
+
+    // Wat er al in het zoekveld getypt is, blijft staan
+    const doelveld = document.getElementById('doelstation');
+    const getypt = document.activeElement === doelveld ? doelveld.value : '';
+    initDoelkiezer({ getAnalyse: () => laatsteAnalyse, onKies: () => { verwerkSpot(); verwerkRadar(); } });
+    if (getypt) {
+        doelveld.value = getypt;
+        doelveld.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    verwerkSpot();
+    verwerkRadar();
+    searchStations();
+    UI.renderPatronen();
+    UI.toonOfflineMelding(gegevensUitOpslag());
+    // Niet wegschuiven van een ander veld waarin intussen getypt wordt
+    const elders = document.activeElement?.matches('input, textarea:not(#whatsappMessage)');
+    if (naarResultaat && !elders) requestAnimationFrame(UI.scrollNaarResultaat);
+
+    // Pas na het antwoord: de kaartachtergrond is groter dan alle andere gegevens samen.
+    // De service worker daarna, anders haalt die hetzelfde bestand tegelijk nog eens op
+    const teLang = new Promise(los => setTimeout(los, 20000));
+    const kaart = laadKaartdata().then(UI.werkKaartBij);
+    await Promise.race([kaart, teLang]).catch(fout => console.warn('Kaart bijwerken mislukte.', fout));
+    registerServiceWorker();
+}
+
+let aangemeld = false;
+
+function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    // Opnieuw aanmelden kan geen kwaad en is nodig als de vorige installatie mislukte
+    navigator.serviceWorker.register('sw.js').catch(err => {
+        console.warn('Service worker registratie mislukt:', err);
+    });
+
+    if (aangemeld) return;
+    aangemeld = true;
+    // Na een release serveert de oude service worker nog één keer de oude
+    // app-shell. Zodra de nieuwe SW het overneemt, laden we de pagina één
+    // keer opnieuw zodat iedereen direct op de nieuwste versie zit.
+    // Bij een allereerste bezoek (nog geen controller) herladen we niet, en ook
+    // niet als er al iets ingevuld is: dan komt de nieuwe versie de volgende keer.
+    let hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController) { hadController = true; return; }
+        const ingevuld = document.activeElement?.id === 'doelstation' || ['whatsappMessage', 'radarInput', 'stationSearchInput'].some(id => document.getElementById(id)?.value.trim());
+        if (!ingevuld) window.location.reload();
+    });
 }
 
 // Koppelt alle acties in de HTML aan de JavaScript-logica
@@ -83,15 +138,21 @@ function setupEventListeners() {
                 panel.classList.toggle('hidden', !panel.id.endsWith(tabId));
             });
             if (tabId === 'patronen') UI.renderVerwachtingsbord(); // 'nu' klopt dan weer
-            if (tabId === 'kaart') toonGroepenkaart({ kiesDoelstation: kiesDoelEnToonSpot });
+            // De kaart is breder dan de rest van de app
+            document.getElementById('inhoud')?.classList.toggle('inhoud-breed', tabId === 'kaart');
+            if (tabId === 'kaart') gegevensKlaar.then(() => {
+                toonGroepenkaart({ kiesDoelstation: kiesDoelEnToonSpot });
+                // Was de achtergrond eerder mislukt, dan krijgt de kaart bij de spot hem nu ook
+                laadKaartdata().then(UI.werkKaartBij);
+            });
         });
     }
 
     const messageInput = document.getElementById('whatsappMessage');
     if (messageInput) {
         messageInput.addEventListener('input', () => {
-            clearTimeout(debounceTimeout);
-            debounceTimeout = setTimeout(processMessage, 350);
+            clearTimeout(spotWacht);
+            spotWacht = setTimeout(verwerkSpot, 350);
         });
     }
 
@@ -99,10 +160,10 @@ function setupEventListeners() {
     document.getElementById('journey-output')?.addEventListener('click', e => {
         const knop = e.target.closest('[data-bericht]');
         if (!knop || !messageInput) return;
-        clearTimeout(debounceTimeout);
+        clearTimeout(spotWacht);
         messageInput.value = knop.dataset.bericht;
-        processMessage();
-        UI.scrollNaarResultaat();
+        verwerkSpot();
+        schuifNaarResultaat();
         document.querySelector('.doelkaart-station-naam')?.focus({ preventScroll: true });
     });
 
@@ -114,8 +175,8 @@ function setupEventListeners() {
                 const text = await navigator.clipboard.readText();
                 if (text) {
                     messageInput.value = text;
-                    processMessage();
-                    UI.scrollNaarResultaat();
+                    verwerkSpot();
+                    schuifNaarResultaat();
                 }
             } catch (e) {
                 // Geen toegang tot klembord (browserrestrictie): focus als fallback
@@ -131,8 +192,8 @@ function setupEventListeners() {
     if (exampleBtn && messageInput) {
         exampleBtn.addEventListener('click', () => {
             messageInput.value = EXAMPLE_MESSAGE;
-            processMessage();
-            UI.scrollNaarResultaat();
+            verwerkSpot();
+            schuifNaarResultaat();
         });
     }
 
@@ -158,12 +219,11 @@ function setupEventListeners() {
     const radarInput = document.getElementById('radarInput');
     const radarBtn = document.getElementById('radar-btn');
     const radarPasteBtn = document.getElementById('radar-paste-btn');
-    const runRadar = toonRadar;
-    if (radarBtn) radarBtn.addEventListener('click', runRadar);
+    if (radarBtn) radarBtn.addEventListener('click', verwerkRadar);
     if (radarInput) {
         radarInput.addEventListener('input', () => {
-            clearTimeout(debounceTimeout);
-            debounceTimeout = setTimeout(runRadar, 500);
+            clearTimeout(radarWacht);
+            radarWacht = setTimeout(verwerkRadar, 500);
         });
     }
     if (radarPasteBtn && radarInput) {
@@ -172,7 +232,7 @@ function setupEventListeners() {
                 const text = await navigator.clipboard.readText();
                 if (text) {
                     radarInput.value = text;
-                    runRadar();
+                    verwerkRadar();
                 }
             } catch (e) {
                 radarInput.focus();
@@ -190,8 +250,35 @@ function kiesDoelEnToonSpot(code) {
     document.querySelector('.tab-btn[data-tab="spot"]')?.focus({ preventScroll: true });
 }
 
-function toonRadar() {
-    renderRadar(document.getElementById('radarInput')?.value || '', huidigDoel());
+/** Naar het antwoord; tijdens het laden gebeurt dat zodra het er is. */
+function schuifNaarResultaat() {
+    if (klaar) UI.scrollNaarResultaat(); else naarResultaat = true;
+}
+
+function verwerkRadar() {
+    const tekst = document.getElementById('radarInput')?.value || '';
+    const uitvoer = document.getElementById('radar-output');
+    if (!klaar) {
+        if (uitvoer && tekst.trim()) uitvoer.innerHTML = wachtHtml();
+        return;
+    }
+    try {
+        renderRadar(tekst, huidigDoel());
+    } catch (fout) {
+        console.error('De radar liep vast op deze berichten.', fout);
+        if (uitvoer) uitvoer.innerHTML = '<p class="error">Deze berichten kan de radar niet verwerken. Probeer een kleiner stuk.</p>';
+    }
+}
+
+function verwerkSpot() {
+    clearTimeout(spotWacht);
+    try {
+        processMessage();
+    } catch (fout) {
+        console.error('De analyse liep vast op dit bericht.', fout);
+        laatsteAnalyse = null;
+        UI.showError('Dit bericht kan de app niet verwerken. Controleer de tekst of probeer een ander bericht.');
+    }
 }
 
 function processMessage() {
@@ -210,6 +297,12 @@ function processMessage() {
         return;
     }
 
+    if (!klaar) {
+        const uitvoer = document.getElementById('journey-output');
+        if (uitvoer) uitvoer.innerHTML = wachtHtml();
+        return;
+    }
+
     const { parsed, spotDatum } = leesSpot(messageInput);
 
     laatsteAnalyse = analyseerSpot(parsed, { spotDatum });
@@ -217,6 +310,11 @@ function processMessage() {
 }
 
 function searchStations() {
+    if (!klaar) { // na het laden zoekt hij vanzelf
+        const vak = document.getElementById('stationSearchResults');
+        if (vak && document.getElementById('stationSearchInput')?.value.trim()) vak.innerHTML = wachtHtml();
+        return;
+    }
     const query = document.getElementById('stationSearchInput')?.value.trim();
     const { resultaten, totaal } = zoekStations(query, { max: MAX_ZOEKRESULTATEN });
     UI.renderSearchResults(resultaten, !!query, totaal);

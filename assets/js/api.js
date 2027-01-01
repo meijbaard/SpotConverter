@@ -6,6 +6,7 @@ import { normaliseerProfielen } from './paden.js';
 // tijdens het ontwikkelen, en later ook correct werkt op GitHub Pages.
 const BASE_URL = '.';
 
+/** Alles wat nodig is om te rekenen. De kaartachtergrond is groot en komt later: laadKaartdata. */
 export async function initializeData() {
     try {
         await Promise.all([
@@ -21,15 +22,26 @@ export async function initializeData() {
             loadExtrapolationRules(),
             loadSnelheden(),
             loadRichtingkennis(),
-            loadWerkzaamheden(),
-            loadSpoorkaart(),
-            loadNlOmtrek()
+            loadWerkzaamheden()
         ]);
         return true;
     } catch (error) {
         console.error("Fout tijdens het laden van de initiële data:", error);
         throw error;
     }
+}
+
+let kaartdata = null;
+
+/**
+ * Achtergrond voor de kaarten (spoornet en landsgrens), één keer opgehaald. Mislukt
+ * het, dan blijft de kaart schematisch en probeert een volgende aanroep het opnieuw.
+ */
+export function laadKaartdata() {
+    kaartdata ??= Promise.all([loadSpoorkaart(), loadNlOmtrek()]).then(gelukt => {
+        if (gelukt.includes(false)) kaartdata = null;
+    });
+    return kaartdata;
 }
 
 // Oudste moment van de gegevens die uit de opslag van de service worker komen
@@ -127,8 +139,12 @@ async function loadPaden() {
 }
 
 async function loadPatterns() {
-    const data = await fetchJSON(`${BASE_URL}/treinpatronen.json`);
-    updateState('trainPatterns', data);
+    try {
+        const data = await fetchJSON(`${BASE_URL}/treinpatronen.json`);
+        updateState('trainPatterns', data);
+    } catch (error) {
+        console.warn("Kon treinpatronen.json niet laden; het verwachtingsbord blijft leeg.", error);
+    }
 }
 
 async function loadTrajectories() {
@@ -153,8 +169,9 @@ async function loadNlOmtrek() {
     try {
         const data = await fetchJSON(`${BASE_URL}/nl_omtrek.json`);
         if (Array.isArray(data.lijnen)) updateState('nlOmtrek', data);
+        return true;
     } catch (error) {
-        // Zonder omtrek tekent de kaart alleen het spoornet
+        return false; // zonder omtrek tekent de kaart alleen het spoornet
     }
 }
 
@@ -162,8 +179,9 @@ async function loadSpoorkaart() {
     try {
         const data = await fetchJSON(`${BASE_URL}/spoorkaart.json`);
         if (Array.isArray(data.lijnen)) updateState('spoorkaart', data);
+        return true;
     } catch (error) {
-        // Geen spoorkaart.json: de kaart tekent lijnen tussen de trajectstations
+        return false; // de kaart tekent dan lijnen tussen de trajectstations
     }
 }
 

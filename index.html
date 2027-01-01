@@ -38,6 +38,29 @@
     <script src="assets/js/thema.js"></script>
     <link rel="stylesheet" href="assets/css/spotconverter.css" />
 
+    <!-- Alle modules tegelijk ophalen in plaats van laag voor laag (bewaakt in tests/release.test.mjs) -->
+    <link rel="modulepreload" href="assets/js/api.js" />
+    <link rel="modulepreload" href="assets/js/app.js" />
+    <link rel="modulepreload" href="assets/js/bord.js" />
+    <link rel="modulepreload" href="assets/js/dienstregeling.js" />
+    <link rel="modulepreload" href="assets/js/doelkiezer.js" />
+    <link rel="modulepreload" href="assets/js/groepenkaart.js" />
+    <link rel="modulepreload" href="assets/js/herkenning.js" />
+    <link rel="modulepreload" href="assets/js/iconen.js" />
+    <link rel="modulepreload" href="assets/js/kaart.js" />
+    <link rel="modulepreload" href="assets/js/message.js" />
+    <link rel="modulepreload" href="assets/js/paden.js" />
+    <link rel="modulepreload" href="assets/js/parser.js" />
+    <link rel="modulepreload" href="assets/js/pdfstaat.js" />
+    <link rel="modulepreload" href="assets/js/radar.js" />
+    <link rel="modulepreload" href="assets/js/richting.js" />
+    <link rel="modulepreload" href="assets/js/routing.js" />
+    <link rel="modulepreload" href="assets/js/state.js" />
+    <link rel="modulepreload" href="assets/js/stationinfo.js" />
+    <link rel="modulepreload" href="assets/js/ui.js" />
+    <link rel="modulepreload" href="assets/js/weergave.js" />
+    <link rel="modulepreload" href="assets/js/zoeker.js" />
+
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -54,11 +77,6 @@
   </head>
   <body>
     <a class="skiplink" href="#inhoud">Naar de inhoud</a>
-    <div id="loader-overlay">
-      <div class="spinner" role="status" aria-label="Data laden"></div>
-      <p class="loader-text">Data laden...</p>
-    </div>
-
     <header class="top-bar">
       <div class="container top-bar-inner">
         <a class="brand" href="/" aria-label="SpotConverter home">
@@ -101,6 +119,7 @@
 
     <main id="inhoud" tabindex="-1" class="container main-content">
       <p id="offline-melding" class="offline-melding" role="status" hidden></p>
+      <div id="laad-melding" class="laad-melding" role="alert" hidden><p></p><button type="button" class="btn">Opnieuw proberen</button></div>
       <section class="tab-panel panel-naakt" id="tab-spot" role="tabpanel" aria-labelledby="tab-spot">
         <div class="segment segment-groen planner">
           <h1 class="panel-title">Analyseer je spot</h1>
@@ -128,7 +147,7 @@
 
         <section id="uitleg" class="uitleg-sectie" aria-label="Wat kan SpotConverter">
           <figure class="uitleg-hero">
-            <img src="assets/images/hero-omastoomlok.jpg" alt="Stoomlocomotief 23 076 komt met rijtuigen onder stoom door een station" width="1600" height="850" onerror="this.closest('figure').hidden = true" />
+            <img src="assets/images/hero-omastoomlok-1200.webp" srcset="assets/images/hero-omastoomlok-800.webp 800w, assets/images/hero-omastoomlok-1200.webp 1200w" sizes="(min-width: 56rem) 54rem, 100vw" loading="lazy" decoding="async" alt="Stoomlocomotief 23 076 komt met rijtuigen onder stoom door een station" width="1600" height="850" onerror="this.closest('figure').hidden = true" />
             <figcaption>Foto: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></figcaption>
           </figure>
           <h2 class="panel-title">Wat kan SpotConverter?</h2>
@@ -182,7 +201,7 @@
 
       <section class="card tab-panel hidden" id="tab-patronen" role="tabpanel">
         <h2 class="panel-title">Vandaag verwacht</h2>
-        <div id="verwachtingsbord-output"></div>
+        <div id="verwachtingsbord-output"><p class="muted">Gegevens laden…</p></div>
         <details class="uitklap patronen-alle">
           <summary><h2 class="panel-title">Alle bekende treinpatronen</h2></summary>
           <div id="patronen-output" class="grid-2"></div>
@@ -190,16 +209,18 @@
       </section>
 
       <section class="card tab-panel hidden" id="tab-kaart" role="tabpanel">
-        <h2 class="panel-title">Spotgroepen op de kaart</h2>
-        <p class="gk-inleiding">Zes groepen, hun routes en de eindpunten van de treinen.</p>
-        <div id="gk-groepen" class="gk-knoppen" role="group" aria-label="Kies een spotgroep"></div>
-        <div id="gk-gebieden" class="gk-knoppen" role="group" aria-label="Ga naar een gebied">
-          <button type="button" class="gk-groep" data-gk-gebied="heel">Nederland</button>
-          <button type="button" class="gk-groep" data-gk-gebied="rotterdam">Rotterdam</button>
-          <button type="button" class="gk-groep" data-gk-gebied="amsterdam">Amsterdam</button>
-        </div>
         <div class="gk-indeling">
-          <div>
+          <div class="gk-bediening">
+            <h2 class="panel-title">Spotgroepen op de kaart</h2>
+            <p class="gk-inleiding">Zes groepen, hun routes en de eindpunten van de treinen.</p>
+            <div id="gk-groepen" class="gk-knoppen" role="group" aria-label="Kies een spotgroep"></div>
+            <div id="gk-gebieden" class="gk-knoppen" role="group" aria-label="Ga naar een gebied">
+              <button type="button" class="gk-groep" data-gk-gebied="heel">Nederland</button>
+              <button type="button" class="gk-groep" data-gk-gebied="rotterdam">Rotterdam</button>
+              <button type="button" class="gk-groep" data-gk-gebied="amsterdam">Amsterdam</button>
+            </div>
+          </div>
+          <div class="gk-kaartvak">
             <div id="gk-kaart" class="gk-kaart" tabindex="0" role="group" aria-label="Kaart: schuif met de pijltjestoetsen, zoom met plus en min">
               <div class="gk-tekening"></div>
               <div class="gk-zoom">
@@ -256,7 +277,7 @@
         </nav>
       </div>
       <div class="container footer-onder">
-        <p>Versie 5.17.1 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
+        <p>Versie 5.19.0 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
         <p>Gebouwd op openbare bronnen — zie <a href="bronnen.html">Bronnen &amp; spelregels</a>. Geen officiële dienst van NS of ProRail.</p>
         <p>Fotografie: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></p>
       </div>

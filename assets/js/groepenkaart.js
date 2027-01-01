@@ -7,7 +7,7 @@
 // en namen worden per beeld in schermpixels geplaatst, zodat ze even groot blijven.
 
 import { getState, getStationByCode } from './state.js';
-import { laadSpotgroepen } from './api.js';
+import { laadKaartdata, laadSpotgroepen } from './api.js';
 import { escHtml } from './weergave.js';
 import { icoon } from './iconen.js';
 
@@ -262,6 +262,7 @@ const GEBIEDEN = {
 };
 
 let gestart = null;
+let vulAchtergrond = () => {};
 
 /** Zet de kaart klaar zodra het tabblad voor het eerst opengaat. */
 export function toonGroepenkaart(opties = {}) {
@@ -271,6 +272,8 @@ export function toonGroepenkaart(opties = {}) {
         const info = document.getElementById('gk-info');
         if (info) info.innerHTML = '<p class="muted">De kaart kon niet geladen worden. Controleer je verbinding en open dit tabblad opnieuw.</p>';
     });
+    // Elke keer openen: was de achtergrond er nog niet, dan komt hij er nu alsnog bij
+    gestart.then(laadKaartdata).then(() => vulAchtergrond());
     return gestart;
 }
 
@@ -279,11 +282,11 @@ async function start({ kiesDoelstation = () => {} }) {
     const knoppen = document.getElementById('gk-groepen');
     if (!vlak || !info || !knoppen) return;
     const data = bereid(await laadSpotgroepen());
-    const { trajectories, spoorkaart, nlOmtrek } = getState();
+    const { trajectories } = getState();
     const netwerk = new Set(Object.values(trajectories || {}).flat());
-    const net = (spoorkaart?.lijnen || []).map(l => l.map(p => naarWereld(...p)));
+    let net = [];
     // Voor de landkaart volstaat een punt per ± 200 m; dat tekent op een telefoon veel sneller
-    const grof = net.map(l => {
+    const grof = () => net.map(l => {
         let vorige = l[0];
         return pad(l.filter((p, i) => {
             if (i && i < l.length - 1 && Math.hypot(p[0] - vorige[0], p[1] - vorige[1]) < 0.7) return false;
@@ -294,8 +297,8 @@ async function start({ kiesDoelstation = () => {} }) {
 
     vlak.querySelector('.gk-tekening').innerHTML = `<svg class="gk-svg" role="img" aria-label="Kaart met de routes van de zes spotgroepen. De groepen en eindpunten staan ook als knoppen bij de kaart.">
         <g class="gk-wereld">
-            <path class="gk-land" d="${(nlOmtrek?.lijnen || []).map(r => `${pad(r.map(p => naarWereld(...p)))}Z`).join('')}"/>
-            <path class="gk-net gk-net-grof" d="${grof}"/><g class="gk-net gk-net-fijn"></g>
+            <path class="gk-land"/>
+            <path class="gk-net gk-net-grof"/><g class="gk-net gk-net-fijn"></g>
             <g class="gk-routes"></g>
         </g><g class="gk-boven"></g></svg>`;
     const svg = vlak.querySelector('svg'), wereld = svg.querySelector('.gk-wereld'), boven = svg.querySelector('.gk-boven');
@@ -329,6 +332,7 @@ async function start({ kiesDoelstation = () => {} }) {
         const midden = beeld && beeld.k > heel.k * 1.02
             ? [(maat.b / 2 - beeld.x) / beeld.k, (maat.h / 2 - beeld.y) / beeld.k] : null;
         maat = { b, h };
+        svg.setAttribute('viewBox', `0 0 ${b} ${h}`); // zo past de tekening ook op papier
         heel = passend(KADER_NL, maat, 8);
         naar(midden ? { k: beeld.k, x: b / 2 - midden[0] * beeld.k, y: h / 2 - midden[1] * beeld.k } : heel);
     };
@@ -454,6 +458,19 @@ async function start({ kiesDoelstation = () => {} }) {
         else return;
         e.preventDefault();
     });
+
+    // Land en overig spoor liggen onder de routes en komen erbij zodra ze binnen zijn
+    let getekend = [];
+    vulAchtergrond = () => {
+        const { spoorkaart, nlOmtrek } = getState();
+        if (getekend[0] === spoorkaart && getekend[1] === nlOmtrek) return;
+        getekend = [spoorkaart, nlOmtrek];
+        net = (spoorkaart?.lijnen || []).map(l => l.map(p => naarWereld(...p)));
+        svg.querySelector('.gk-land').setAttribute('d', (nlOmtrek?.lijnen || []).map(r => `${pad(r.map(p => naarWereld(...p)))}Z`).join(''));
+        svg.querySelector('.gk-net-grof').setAttribute('d', grof());
+        plan();
+    };
+    vulAchtergrond();
 
     meet();
     new ResizeObserver(meet).observe(vlak);
