@@ -135,6 +135,21 @@ export function keuzeStations(analysis, { nu = new Date(), max = 6, zonder = nul
         .map(({ s }) => s);
 }
 
+/**
+ * De tijd bij elk station waaruit je kunt kiezen: dezelfde als na het kiezen. Elke keuze
+ * krijgt zijn eigen gat, dus een tijd kan vóór die van het vorige station vallen; die
+ * blijft dan weg.
+ */
+export function keuzeTijden(stations, tijdOp = s => s) {
+    let vorige = -Infinity;
+    return stations.map(s => {
+        const { time, finalTime } = tijdOp(s);
+        if (+finalTime < vorige) return '';
+        vorige = +finalTime;
+        return time;
+    });
+}
+
 /** Wat er vóór of op het doelstation gebeurt en de tijd onzeker maakt. */
 function doelNotities(analysis, index, werkzaamheden) {
     const regels = [];
@@ -179,7 +194,7 @@ export function bronregelHtml(opgehaald, nu = new Date()) {
  * `tijdelijkVoor` is het bewaarde doelstation als er voor deze spot een ander
  * station is aangetikt, `tijdelijk` zegt dát er een is aangetikt.
  */
-export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamheden = [], tijdelijk = false, tijdelijkVoor = null, tijdOp = s => s.time } = {}) {
+export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamheden = [], tijdelijk = false, tijdelijkVoor = null, tijdOp } = {}) {
     const { station, index, status } = vindDoel(analysis, targetCode);
     const spot = analysis.journey[0];
     const marge = analysis.grensmarge;
@@ -210,8 +225,9 @@ export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamh
           <button type="button" class="doelkaart-station" data-onthoud="${escHtml(station.code)}">Onthoud als doelstation</button>
         </div>`;
     } else if (status !== 'op-route') {
-        const knoppen = keuzeStations(analysis, { nu, zonder: station.code })
-            .map(s => `<button type="button" class="doelkaart-station" data-doel="${escHtml(s.code)}">${escHtml(s.name)} <span>${escHtml(tijdOp(s))}</span></button>`);
+        const keuzes = keuzeStations(analysis, { nu, zonder: station.code }), tijden = keuzeTijden(keuzes, tijdOp);
+        const knoppen = keuzes
+            .map((s, i) => `<button type="button" class="doelkaart-station" data-doel="${escHtml(s.code)}">${escHtml(s.name)}${tijden[i] ? ` <span>${escHtml(tijden[i])}</span>` : ''}</button>`);
         if (knoppen.length) {
             keuze = `<div class="doelkaart-keuze" role="group" aria-label="Kies een ander station voor deze spot">${knoppen.join('')}</div>`;
         }

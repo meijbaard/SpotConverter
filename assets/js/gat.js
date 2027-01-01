@@ -4,7 +4,7 @@
 // Zonder DOM.
 import { getState } from './state.js';
 import { heeftDag, isDubbelspoor, reizigersRond } from './reizigers.js';
-import { PAD_MARGE, padMinuten } from './routing.js';
+import { PAD_MARGE, padMinuten, regelPaden } from './routing.js';
 
 const MINUUT = 60000;
 const ZEKER = 10;      // korter na de spot is de berekende tijd zelf al hard genoeg
@@ -99,6 +99,7 @@ export function naarGat(analysis, index, { gezien = true, live = null, vast = nu
     if (!minuten) return analysis;
 
     const factor = (voorspeld + minuten) / voorspeld;
+    const codes = journey.map(s => s.code);
     let rest = minuten; // wat er na het doelstation nog van het verschil over is
     const nieuw = journey.map((s, n) => {
         if (!n) return s;
@@ -108,6 +109,16 @@ export function naarGat(analysis, index, { gezien = true, live = null, vast = nu
             rest = Math.max(0, rest - s.waitTime);
             const finalTime = new Date(+s.finalTime + rest * MINUUT);
             return { ...s, finalTime, time: klok(finalTime), waitTime };
+        }
+        if (n > index && rest < 0 && !s.grens) {
+            // Hij reed hier net achter een pad aan; zou hij er nu voor komen, dan wacht hij daarop
+            const achter = Math.min(...regelPaden(codes, n).map(m => (s.finalTime.getMinutes() - m + 60) % 60));
+            if (achter <= PAD_MARGE && achter < -rest) {
+                const waitTime = -rest - achter;
+                rest = -achter;
+                const finalTime = new Date(+s.finalTime + rest * MINUUT);
+                return { ...s, finalTime, time: klok(finalTime), waitTime };
+            }
         }
         const bij = n < index ? Math.round((s.finalTime - spot.finalTime) / MINUUT * (factor - 1)) : n === index ? minuten : rest;
         const finalTime = new Date(+s.finalTime + bij * MINUUT);

@@ -11,8 +11,8 @@ import { maakLive } from '../assets/js/live.js';
 import { besteVerschuiving, gatOp, naarGat, werkPadenBij } from '../assets/js/gat.js';
 import { buildGroupMessage, vindDoel } from '../assets/js/message.js';
 import { buildDienstregeling, dienstregelingTekst } from '../assets/js/dienstregeling.js';
-import { doelKaartHtml, gatTekst } from '../assets/js/weergave.js';
-import { inGat, radarHtml } from '../assets/js/radar.js';
+import { doelKaartHtml, gatTekst, keuzeTijden } from '../assets/js/weergave.js';
+import { inGat, onthoudGat, radarHtml } from '../assets/js/radar.js';
 
 laadTestData();
 const lees = naam => JSON.parse(readFileSync(new URL(`../${naam}`, import.meta.url), 'utf8'));
@@ -209,4 +209,35 @@ test('een trein op enkelspoor haalt het vinkje van het dubbelspoor ernaast niet 
     const tijd = op(14, pad);
     const journey = a.journey.map((s, n) => (n === i ? { ...s, finalTime: tijd, viaPad: true } : s));
     assert.equal(werkPadenBij({ ...a, journey }).journey[i].viaPad, true);
+});
+
+test('een minuut later gespot is nooit zes minuten eerder aan het eind', () => {
+    zet(patroon(...Array.from({ length: 40 }, (_, k) => [10 + Math.floor(k / 4), 7 + 15 * (k % 4)])), echt);
+    let gewacht = 0;
+    for (let m = 0; m < 60; m++) for (const van of ['Aml', 'Hgl', 'Odz']) {
+        const a = spot(`13:${String(m).padStart(2, '0')} ${van} ri Asd RFO 193 150`), g = naarGat(a, bij(a, 'DV')), n = bij(a, 'AMF');
+        if (!g.gat || g.gat.minuten > 0) continue;
+        const paden = padMinuten(a.journey.map(s => s.code), n);
+        const na = s => Math.min(...paden.map(p => (s.finalTime.getMinutes() - p + 60) % 60));
+        assert.ok(na(g.journey[n]) <= 7, `${van} ${m}: ${g.journey[n].time} valt vóór het pad`);
+        if (!a.journey[n].waitTime && g.journey[n].waitTime) gewacht++;
+    }
+    assert.ok(gewacht);
+});
+
+test('wat in beeld staat geldt ook voor de radar en het zoekveld', () => {
+    const d = berekendDv();
+    zet(patroon(rond(d, 1), rond(d, 31)));
+    const a = spot(BERICHT), nu = op(13, 10), eerst = inGat(a, 'DV', { nu }).gat.minuten;
+    const naast = eerst + Math.sign(eerst);
+    onthoudGat(a, 'DV', naast);
+    const g = inGat(a, 'DV', { nu });
+    assert.equal(g.gat.minuten, naast);
+    assert.ok(radarHtml(BERICHT, 'DV', nu).includes(`<strong>${vindDoel(g, 'DV').station.time}</strong>`));
+    onthoudGat(a, 'DV', eerst);
+});
+
+test('tijden bij de keuzestations lopen nooit terug', () => {
+    const s = (m, u = 8) => ({ time: `0${u}:${m}`, finalTime: op(u, m) });
+    assert.deepEqual(keuzeTijden([s(25), s(19), s(26)]), ['08:25', '', '08:26']);
 });

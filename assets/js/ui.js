@@ -14,7 +14,7 @@ import {
     aftelTekst, antwoordZin, doelKaartHtml, doorkomstLijstHtml, escHtml, gatTekst, isLiveReis, meld, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
 import { huidigDoel, kiesDoel } from './doelkiezer.js';
-import { inGat, isGezien, radarHerkomstHtml, zetLiveBron } from './radar.js';
+import { inGat, isGezien, onthoudGat, radarHerkomstHtml, zetLiveBron } from './radar.js';
 import { foutDetails, herkendHtml, richtingKeuzes } from './herkenning.js';
 import { buildDienstregeling, dienstregelingTekst, stopTijden } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
@@ -336,11 +336,14 @@ export function schuifInBeeld(blok) {
  * Toont de analyse. `doelCode` is een station dat alleen voor deze spot in de
  * doelkaart is gekozen; het bewaarde doelstation blijft staan.
  */
-export function displayResults(basis, { doelCode = null, vast = null } = {}) {
+export function displayResults(basis, { doelCode = null } = {}) {
     clearInterval(aftelTimer);
     getoond = basis.journey?.length ? { basis, doelCode } : null;
-    const analysis = getoond ? inGat(basis, doelCode || huidigDoel(), { vast }) : basis;
-    if (getoond) Object.assign(getoond, { minuten: analysis.gat?.minuten || 0, paden: vinkjes(analysis) });
+    const analysis = getoond ? inGat(basis, doelCode || huidigDoel()) : basis;
+    if (getoond) {
+        Object.assign(getoond, { minuten: analysis.gat?.minuten || 0, paden: vinkjes(analysis) });
+        onthoudGat(basis, doelCode || huidigDoel(), getoond.minuten);
+    }
     document.getElementById('journey-output')?.classList.remove('ververst');
     const rawDataBlock = document.getElementById('parsed-data-output');
     if (rawDataBlock) rawDataBlock.textContent = JSON.stringify(analysis, null, 2);
@@ -562,12 +565,15 @@ export function displayResults(basis, { doelCode = null, vast = null } = {}) {
 /** Op welke stations een ✓ van een vast goederenpad staat. */
 const vinkjes = analysis => analysis.journey.map(s => (s.viaPad ? 1 : 0)).join('');
 
-/** De tijd die een station krijgt als je het als doelstation kiest. */
-export const tijdOp = basis => station => vindDoel(inGat(basis, station.code), station.code).station.time;
+/** Het station met de tijd die het krijgt als je het als doelstation kiest. */
+export const tijdOp = basis => station => vindDoel(inGat(basis, station.code), station.code).station;
 
 /** Iets om een element in de nieuwe inhoud terug te vinden: het hoeveelste van zijn soort. */
 function vindplek(uit, el) {
-    const soort = el.id ? `#${CSS.escape(el.id)}` : el.tagName + [...el.classList].map(c => `.${CSS.escape(c)}`).join('');
+    const blok = el.tagName === 'SUMMARY' && [...el.parentElement.classList].map(c => `.${CSS.escape(c)}`).join('');
+    const keuze = ['data-doel', 'data-onthoud'].find(a => el.hasAttribute(a));
+    const soort = el.id ? `#${CSS.escape(el.id)}` : blok ? `${blok} > summary`
+        : keuze ? `[${keuze}="${CSS.escape(el.getAttribute(keuze))}"]` : el.tagName + [...el.classList].map(c => `.${CSS.escape(c)}`).join('');
     const nummer = [...uit.querySelectorAll(soort)].indexOf(el);
     return () => uit.querySelectorAll(soort)[nummer];
 }
@@ -582,7 +588,7 @@ function herzieGat() {
     // Niet als het antwoord al gewist is, en niet onder een vergroting of een lopende locatievraag vandaan
     if (!getoond || !uit?.querySelector('.doelkaart') || document.querySelector('.lichtbak') || document.getElementById('onderschepping-btn')?.disabled) return false;
     const { basis, doelCode, minuten, paden } = getoond;
-    const nieuw = inGat(basis, doelCode || huidigDoel(), { vast: minuten });
+    const nieuw = inGat(basis, doelCode || huidigDoel());
     if ((nieuw.gat?.minuten || 0) === minuten && vinkjes(nieuw) === paden) {
         // Zelfde tijd; wel kunnen de treinen eromheen intussen later rijden
         const uitleg = document.getElementById('gat-uitleg'), tekst = nieuw.gat && gatTekst(nieuw.gat);
@@ -601,7 +607,7 @@ function herzieGat() {
     const anker = [...(focus ? [document.activeElement] : []), ...uit.querySelectorAll('.segment, summary, button, h2')].find(inBeeld);
     const vindAnker = anker && vindplek(uit, anker), hoogte = anker?.getBoundingClientRect().top, rol = window.scrollY;
 
-    displayResults(basis, { doelCode, vast: minuten });
+    displayResults(basis, { doelCode });
     uit.classList.add('ververst'); // niet opnieuw laten invloeien
     uit.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
     const vink = document.getElementById('wa-include-eta');
@@ -717,6 +723,7 @@ function setupOnderschepping(analysis) {
             output.innerHTML = '<p class="muted">Locatiebepaling is niet beschikbaar in deze browser.</p>';
             return;
         }
+        plek = null; // een oude plek telt niet meer, ook niet als het nu mislukt
         btn.disabled = true;
         label.textContent = 'Locatie bepalen…';
         navigator.geolocation.getCurrentPosition(pos => {

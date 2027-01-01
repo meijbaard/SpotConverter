@@ -759,11 +759,19 @@ export const isGezien = (analysis, nu) => !analysis.radar?.verwacht && leesStatu
 let liveBron = () => null;
 export const zetLiveBron = bron => { liveBron = bron; };
 
+// De verschuiving die in beeld staat: overal anders in de app moet dezelfde minuut staan
+let inBeeld = null;
+const reisSleutel = (journey, index) => `${+journey[index].finalTime}|${journey.map(s => s.code).join()}`;
+export const onthoudGat = (basis, doelCode, minuten) => {
+    inBeeld = { sleutel: reisSleutel(basis.journey, vindDoel(basis, doelCode).index), minuten };
+};
+
 /** De analyse zoals hij op het scherm komt, ook op de radar: de doorkomst in het waarschijnlijkste gat. */
-export function inGat(basis, doelCode, { nu = new Date(), vast = null } = {}) {
+export function inGat(basis, doelCode, { nu = new Date() } = {}) {
     if (!getState().reizigers || basis.naVertrek) return basis;
     const { index } = vindDoel(basis, doelCode);
     const gezien = isGezien(basis, nu) && (basis.radar || leesStatus(basis.parsedMessage?.originalMessage || '') !== 'staat');
+    const vast = inBeeld?.sleutel === reisSleutel(basis.journey, index) ? inBeeld.minuten : null;
     return werkPadenBij(naarGat(basis, index, { gezien, vast, live: liveBron(basis.journey, index) }));
 }
 

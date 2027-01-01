@@ -529,6 +529,15 @@ export function padMinuten(codes, i) {
     return (richting && getState().pathData[codes[i]]?.[richting]) || [];
 }
 
+// Hier wacht een trein op het volgende pad, in deze richting
+const REGELSTATIONS = { AMF: 'WEST', STO: 'OOST' };
+
+/** De padminuten waarop een doorgaande trein op station i wacht; leeg als hij daar niet hoeft te wachten. */
+export function regelPaden(codes, i) {
+    const verder = codes.slice(i);
+    return i > 0 && verder.length > 1 && REGELSTATIONS[codes[i]] && csvRichting(verder, 0) === REGELSTATIONS[codes[i]] ? padMinuten(verder, 0) : [];
+}
+
 /**
  * Onzekerheid door oponthoud aan de grens (grensmarge in snelheden.json), als
  * de trein het grensstation in de gemeten richting verlaat. De tijden zelf
@@ -759,7 +768,6 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     // trein er tot de volgende padminuut. De uitlijning is bewust
     // onafhankelijk van het gekozen doelstation. Alles in één doorgang, zodat
     // een wachttijd vooraan in de reis meetelt bij een regelpunt verderop.
-    const REGELSTATIONS = { AMF: 'WEST', STO: 'OOST' };
     const richtingen = journeyStations.map((_, i) => csvRichting(journeyStations, i));
 
     for (let idx = 1; idx < journey.length - 1; idx++) {
