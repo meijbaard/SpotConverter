@@ -1,12 +1,12 @@
 // radar.js — groepsradar: plak meerdere spotberichten (of een stuk groepschat)
 // en zie welke treinen er nu onderweg zijn. De radar herkent dat meerdere
-// meldingen bij dezelfde trein horen (locnummer, of vervoerder + lading binnen
-// een tijdvenster), neemt de laatste waarneming als anker en projecteert de
+// meldingen bij dezelfde trein horen (locnummer, of vervoerder + lading als de
+// melding op de verwachte rit past), neemt de laatste waarneming als anker en projecteert de
 // verwachte doorkomsten vanaf dat punt.
 
 import { icoon } from './iconen.js';
 import { parseMessage } from './parser.js';
-import { analyzeTrajectory, spotMoment, werkzaamhedenOpRoute } from './routing.js';
+import { analyzeTrajectory, netwerkAfstand, spotMoment, werkzaamhedenOpRoute } from './routing.js';
 import { getStationByCode } from './state.js';
 import { shortCode, grensmargeTekst } from './message.js';
 import { padLabel } from './paden.js';
@@ -150,10 +150,18 @@ export function extractObservations(raw, nu = new Date()) {
 
 const minutenTussen = (van, tot) => Math.round((tot - van) / 60000);
 
-function locSleutel(locomotive) {
-    if (!locomotive) return null;
-    const eerste = locomotive.split('+')[0].replace(/[^0-9x]/gi, '').toLowerCase();
-    return eerste.includes('x') || eerste.length < 5 ? null : eerste;
+/**
+ * De locs uit een melding: nummers (193 150, 1616) die één trein aanwijzen, en
+ * series (193 xxx) die alleen iets uitsluiten.
+ */
+function leesLocs(locomotive) {
+    const nummers = [], series = [];
+    for (const deel of (locomotive || '').split('+')) {
+        const code = deel.replace(/[^0-9x]/gi, '').toLowerCase();
+        if (/^\d{5,}$/.test(code) || (/^\d{4}$/.test(code) && !code.endsWith('00'))) nummers.push(code);
+        else if (/^\d{3}/.test(code)) series.push(code.slice(0, 3));
+    }
+    return { nummers, series };
 }
 
 const vervoerderNorm = c => (c === 'RTBC' ? 'RTB' : c);
@@ -162,53 +170,200 @@ function isShuttleNaam(cargoRaw) {
     return cargoRaw ? /shuttle$|^uc /i.test(cargoRaw) : false;
 }
 
+// Zelfde loc: tot zes uur later nog dezelfde trein, mits hij er kan zijn. Gemelde
+// tijden zijn slordig, vandaar de speling bovenop de topsnelheid.
+const LOC_VENSTER_MIN = 360;
+const TOPSNELHEID_KMU = 120;
+const TIJDSPELING_MIN = 15;
+// Zonder locnummer moet de melding op de verwachte rit passen: zo veel eerder of
+// later dan berekend mag het zijn
+const MOGELIJK_VENSTER_MIN = 240;
+const TE_VROEG_MIN = 12;
+const TE_LAAT_MIN = 40;
+
+const ritten = new WeakMap(); // melding -> berekende rit, want die is bij het koppelen vaker nodig
+function analyseVan(obs) {
+    if (!ritten.has(obs)) {
+        // 'ri NL' noemt geen station, maar daar hoort wel een route bij
+        const analyseer = obs.parsed.richtingLand ? analyseerSpot : analyzeTrajectory;
+        ritten.set(obs, analyseer(obs.parsed, { nu: obs.moment, spotDatum: obs.moment }));
+    }
+    return ritten.get(obs);
+}
+
+/** Kan een trein in die tijd van het ene station naar het andere gereden zijn? */
+function haalbaar(van, naar, minuten) {
+    const km = netwerkAfstand(van, naar);
+    return !Number.isFinite(km) || km / TOPSNELHEID_KMU * 60 <= minuten + TIJDSPELING_MIN;
+}
+
+const heeftRichting = p => p.routeCodes.length > 1 || !!p.richtingLand;
+
 /**
- * Groepeert waarnemingen tot treinen. Zelfde locnummer = zelfde trein (tot 6
- * uur ertussen); zonder bruikbaar locnummer ("193 xxx") telt dezelfde
- * vervoerder met dezelfde lading binnen 90 minuten als dezelfde trein. Twee
- * verschillende shuttlenamen worden nooit samengevoegd.
+ * Rijdt deze melding de andere kant op dan de vorige rit? Dan ligt het eerste
+ * station na de spotplek op de vorige rit juist vóór die plek.
+ */
+function keertOm(vorige, obs, journey) {
+    if (!vorige || !journey) return false;
+    const rit = vorige.map(s => s.code);
+    const i = rit.indexOf(obs.station);
+    const volgende = journey.slice(1).find(s => rit.includes(s.code));
+    if (volgende) return rit.indexOf(volgende.code) < i;
+    // Gespot op het beginpunt van de vorige rit en daar vandaan de andere kant op
+    return i === 0 && rit.length > 1;
+}
+
+/**
+ * De verwachte rit tot en met een station: de rit zelf, of doorgetrokken als het
+ * station in het verlengde ligt (gemeld ri Spa, daarna gezien in Rsn). Anders null.
+ */
+function ritLangs(trein, station) {
+    const rit = trein.rit.journey;
+    if (!rit || rit.some(s => s.code === station)) return rit || null;
+    const [begin, eind] = [rit[0].code, rit.at(-1).code];
+    const verder = netwerkAfstand(begin, eind) + netwerkAfstand(eind, station);
+    if (!(verder <= netwerkAfstand(begin, station) * 1.05)) return null;
+    const { laatste } = trein;
+    return analyseVan({ ...laatste, parsed: { ...laatste.parsed, routeCodes: [...laatste.parsed.routeCodes, station] } }).journey || null;
+}
+
+/** Hoe ver de melding (in minuten) van de verwachte rit ligt, of null als hij er niet op past. */
+function verschilMetRit(trein, obs) {
+    const punt = ritLangs(trein, obs.station)?.find(s => s.code === obs.station);
+    return punt ? minutenTussen(punt.finalTime, obs.moment) : null;
+}
+
+/** Past een melding zonder gemeenschappelijk locnummer bij deze trein? Geeft de afwijking, of null. */
+function mogelijkeVervolg(trein, obs, locs) {
+    const p = obs.parsed, verstreken = minutenTussen(trein.laatste.moment, obs.moment);
+    if (verstreken > MOGELIJK_VENSTER_MIN) return null;
+    if (locs.nummers.length && trein.locs.nummers.length) return null;
+    // 186 xxx is niet de 193 150 van de vorige melding; 193 en 194 zijn allebei Vectrons
+    const serie = l => [...l.series, ...l.nummers.filter(n => n.length > 4)].map(n => n.slice(0, 3).replace('194', '193'));
+    const a = serie(locs), b = serie(trein.locs);
+    if (a.length && b.length && !a.some(x => b.includes(x))) return null;
+
+    const vervoerder = vervoerderNorm(p.carrier);
+    if (!vervoerder || vervoerder !== trein.vervoerder) return null;
+    if (!p.cargo || p.cargo !== trein.cargo) return null;
+    // Twee verschillende shuttlenamen: andere trein
+    if (isShuttleNaam(p.cargoRaw) && isShuttleNaam(trein.cargoRaw)
+        && p.cargoRaw.toLowerCase() !== trein.cargoRaw.toLowerCase()) return null;
+
+    const verschil = verschilMetRit(trein, obs);
+    const laat = Math.max(TE_LAAT_MIN, trein.rit.grensmarge?.later || 0);
+    if (verschil === null || verschil < -TE_VROEG_MIN || verschil > laat) return null;
+    if (heeftRichting(p) && keertOm(ritLangs(trein, obs.station), obs, analyseVan(obs).journey)) return null;
+    return Math.abs(verschil);
+}
+
+/**
+ * Vult een vervolgmelding aan met wat de vorige melding al vertelde: de lading, en
+ * de richting als die ontbreekt ("14:10 Rsn RFO 193 150"). Zonder dat zou de trein
+ * bij de tweede melding uit beeld raken. `richtingVan` is dan de tijd van de melding
+ * waar de richting uit komt; `aanname` zegt dat die alleen uit een doorgetrokken route volgt.
+ */
+function vulAan(trein, obs) {
+    const p = obs.parsed, { rit, laatste } = trein;
+    const tekst = `${p.originalMessage}\n${laatste.parsed.originalMessage}`;
+    const metLading = { ...p, cargo: p.cargo || trein.cargo, cargoRaw: p.cargoRaw || trein.cargoRaw, originalMessage: tekst };
+    if (heeftRichting(p)) {
+        // "ri Dv" terwijl eerder "ri Amf" gemeld is: hij gaat nog steeds naar Amf
+        const codes = (rit.journey || []).map(s => s.code);
+        const verder = laatste.parsed.routeCodes.slice(1).at(-1);
+        const nu = codes.indexOf(p.routeCodes.at(-1));
+        if (nu === -1 || codes.indexOf(verder) <= nu || codes.indexOf(obs.station) === -1) return { ...obs, parsed: metLading };
+        return {
+            ...obs, aanname: laatste.aanname, richtingVan: laatste.richtingVan || laatste.tijd,
+            parsed: { ...metLading, routeCodes: [...p.routeCodes, verder] }
+        };
+    }
+    if (!rit.journey) return obs;
+
+    const codes = rit.journey.map(s => s.code);
+    const hier = codes.indexOf(obs.station);
+    const gemeld = laatste.parsed.routeCodes.slice(1);
+    const eind = codes.at(-1);
+    let rest;
+    if (hier !== -1) {
+        // Wat er van de gemelde route nog komt; ri Asd kan Diemen Zuid zijn
+        rest = gemeld.filter(code => codes.indexOf(code === gemeld.at(-1) && rit.gemeldVia ? rit.gemeldVia : code) > hier);
+    } else {
+        // Niet op de verwachte route: alleen als hij er wel naartoe onderweg kan zijn
+        const omweg = netwerkAfstand(codes[0], obs.station) + netwerkAfstand(obs.station, eind);
+        if (!(omweg <= netwerkAfstand(codes[0], eind) * 1.3)) return obs;
+        rest = gemeld.slice(-1).filter(code => netwerkAfstand(obs.station, code) < netwerkAfstand(codes[0], code));
+    }
+    const aanname = laatste.aanname || !rest.length;
+    if (!rest.length) rest = [eind];
+    if (rest.at(-1) === obs.station) return obs;
+    return {
+        ...obs, aanname, richtingVan: laatste.richtingVan || laatste.tijd,
+        parsed: { ...metLading, routeCodes: [obs.station, ...rest], hasDirectionMarker: true }
+    };
+}
+
+/**
+ * Groepeert waarnemingen tot treinen. Een gemeenschappelijk locnummer = zelfde
+ * trein, tot zes uur later en zolang hij er geweest kan zijn. Zonder dat nummer
+ * ("193 xxx") is het mogelijk dezelfde trein als vervoerder en lading gelijk zijn
+ * én de melding past op de verwachte rit; `mogelijk` staat dan aan. Passen er
+ * meer, dan wint de trein die er het dichtst bij zit.
  */
 export function groupTrains(observaties) {
     const treinen = [];
     for (const obs of observaties) {
         const p = obs.parsed;
-        const sleutel = locSleutel(p.locomotive);
+        const locs = leesLocs(p.locomotive);
         const vervoerder = vervoerderNorm(p.carrier);
 
-        const kandidaat = treinen.find(trein => {
-            const verschil = minutenTussen(trein.laatste.moment, obs.moment);
-            if (verschil < 0 || verschil > 360) return false;
-            if (sleutel && trein.locSleutel) return sleutel === trein.locSleutel;
-            if (verschil > 90) return false;
-            if (!vervoerder || !trein.vervoerder || vervoerder !== trein.vervoerder) return false;
-            if (!p.cargo || !trein.cargo || p.cargo !== trein.cargo) return false;
-            // Twee expliciet verschillende shuttlenamen: andere trein
-            if (isShuttleNaam(p.cargoRaw) && isShuttleNaam(trein.cargoRaw)
-                && p.cargoRaw.toLowerCase() !== trein.cargoRaw.toLowerCase()) return false;
-            return true;
+        const open = treinen.filter(t => {
+            const verschil = minutenTussen(t.laatste.moment, obs.moment);
+            return verschil >= 0 && verschil <= LOC_VENSTER_MIN;
         });
+        // De laatst gemelde trein met deze loc telt: een loc kan 's middags terugrijden
+        let trein = open.filter(t => locs.nummers.some(n => t.locs.nummers.includes(n))
+            && haalbaar(t.laatste.station, obs.station, minutenTussen(t.laatste.moment, obs.moment)))
+            .sort((a, b) => b.laatste.moment - a.laatste.moment)[0];
+        let mogelijk = false;
+        if (!trein) {
+            trein = open.map(t => [mogelijkeVervolg(t, obs, locs), t]).filter(([v]) => v !== null)
+                .sort((a, b) => a[0] - b[0])[0]?.[1];
+            mogelijk = !!trein;
+        }
 
-        if (kandidaat) {
-            kandidaat.observaties.push(obs);
-            kandidaat.laatste = obs;
-            if (sleutel && !kandidaat.locSleutel) {
-                kandidaat.locSleutel = sleutel;
-                kandidaat.locomotive = p.locomotive;
-            }
-            if (isShuttleNaam(p.cargoRaw) || (!kandidaat.cargoRaw && p.cargoRaw)) {
-                kandidaat.cargoRaw = p.cargoRaw;
-            }
-            if (!kandidaat.vervoerder && vervoerder) kandidaat.vervoerder = vervoerder;
+        if (trein) {
+            const gekeerd = heeftRichting(p) && keertOm(ritLangs(trein, obs.station), obs, analyseVan(obs).journey);
+            const verschil = gekeerd ? null : verschilMetRit(trein, obs);
+            const aangevuld = gekeerd ? obs : vulAan(trein, obs);
+            trein.observaties.push(aangevuld);
+            trein.laatste = aangevuld;
+            trein.driftMinuten = verschil;
+            trein.mogelijk ||= mogelijk;
+            if (locs.nummers.length && !trein.locs.nummers.length) trein.locomotive = p.locomotive;
+            trein.locs = {
+                nummers: [...new Set([...trein.locs.nummers, ...locs.nummers])],
+                series: [...new Set([...trein.locs.series, ...locs.series])]
+            };
+            // Teruggekeerd: de lading van de heenweg geldt niet meer
+            if (gekeerd) Object.assign(trein, { cargo: p.cargo, cargoRaw: p.cargoRaw });
+            else if (isShuttleNaam(p.cargoRaw) || !trein.cargoRaw) trein.cargoRaw = p.cargoRaw || trein.cargoRaw;
+            trein.cargo ||= p.cargo;
+            trein.vervoerder ||= vervoerder;
+            trein.rit = analyseVan(aangevuld);
         } else {
             treinen.push({
                 observaties: [obs],
                 laatste: obs,
-                locSleutel: sleutel,
+                locs,
                 locomotive: p.locomotive,
                 vervoerder,
                 cargo: p.cargo,
                 cargoRaw: p.cargoRaw,
-                stock: p.stock
+                stock: p.stock,
+                mogelijk: false,
+                driftMinuten: null,
+                rit: analyseVan(obs)
             });
         }
     }
@@ -217,25 +372,13 @@ export function groupTrains(observaties) {
 
 /**
  * Projecteert een trein vanaf de laatste waarneming: route + verwachte
- * doorkomsten, plus (bij meerdere meldingen) de afwijking van het model.
- * `pad` is het padprofiel-pad van de laatste melding (null buiten een profiel).
+ * doorkomsten. `driftMinuten` (uit groupTrains) is hoeveel later die melding was
+ * dan de vorige deed verwachten; `pad` is het padprofiel-pad van de laatste
+ * melding (null buiten een profiel).
  */
 export function projectTrain(trein, nu = new Date()) {
-    // 'ri NL' noemt geen station, maar daar hoort wel een route bij
-    const { parsed, moment } = trein.laatste;
-    const analysis = (parsed.richtingLand ? analyseerSpot : analyzeTrajectory)(parsed, { nu, spotDatum: moment });
+    const { driftMinuten, rit: analysis } = trein;
     const journey = analysis.journey;
-
-    // Afwijking t.o.v. het model: waar had de vórige waarneming de trein nu voorspeld?
-    let driftMinuten = null;
-    if (trein.observaties.length >= 2 && journey) {
-        const vorige = trein.observaties[trein.observaties.length - 2];
-        const modelVanVorige = analyzeTrajectory(vorige.parsed, { nu, spotDatum: vorige.moment }).journey;
-        const voorspeld = modelVanVorige?.find(s => s.code === trein.laatste.station);
-        if (voorspeld) {
-            driftMinuten = minutenTussen(voorspeld.finalTime, trein.laatste.moment);
-        }
-    }
 
     const komend = (journey || [])
         .slice(1)
@@ -271,7 +414,7 @@ export function doorkomstOpDoel(trein, doelCode, nu = new Date()) {
     const overMinuten = Math.round((journey[i].finalTime - nu) / 60000);
     if (overMinuten < -Math.max(RESPIJT_MIN, grensmarge?.kwart || grensmarge?.later || 0)) return null;
     const gemeld = journey.findIndex((s, n) => n > 0 && s.code === (trein.gemeldVia || trein.laatste.parsed.routeCodes.at(-1)));
-    return { time: journey[i].time, overMinuten, aanname: !!trein.doorgetrokkenNaar && i > gemeld };
+    return { time: journey[i].time, overMinuten, aanname: !!trein.laatste.aanname || (!!trein.doorgetrokkenNaar && i > gemeld) };
 }
 
 /**
@@ -388,7 +531,7 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
         const meldingen = trein.observaties.length === 1
             ? '1 melding' : `${trein.observaties.length} meldingen`;
         const drift = (trein.driftMinuten !== null && Math.abs(trein.driftMinuten) >= 3)
-            ? ` · loopt ${trein.driftMinuten > 0 ? '+' : ''}${trein.driftMinuten} min op het model` : '';
+            ? ` · ${Math.abs(trein.driftMinuten)} min ${trein.driftMinuten > 0 ? 'later' : 'eerder'} dan verwacht, tijden bijgesteld` : '';
 
         const padTekst = radarPadTekst(trein.pad);
         const padHtml = padTekst
@@ -401,6 +544,12 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
         const spoor = trein.observaties
             .map(o => `${o.tijd} ${shortCode(o.station)}`)
             .join(' → ');
+
+        // Zeg het erbij als de radar zelf iets invult
+        const koppeling = [
+            trein.mogelijk && 'Mogelijk dezelfde trein: geen locnummer om het zeker te weten',
+            trein.laatste.richtingVan && `${trein.mogelijk ? 'richting' : 'Richting'} uit de melding van ${trein.laatste.richtingVan}`
+        ].filter(Boolean);
 
         const werk = trein.journey ? werkzaamhedenOpRoute(trein.journey) : [];
         const werkHtml = werk.length
@@ -429,6 +578,7 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
             ${trein.doorkomst ? doorkomstHtml(trein.doorkomst, doelNaam) : ''}
             <div class="radar-meta">${meldingen}${oud}${drift ? esc(drift) : ''}${padHtml}</div>
             <div class="radar-spoor">${esc(spoor)}</div>
+            ${koppeling.length ? `<p class="route-notitie">${esc(koppeling.join('; '))}</p>` : ''}
             ${werkHtml}
             ${komendHtml}
           </div>`;

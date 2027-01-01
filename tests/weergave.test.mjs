@@ -104,7 +104,7 @@ test('grensmarge: spot vóór de grens houdt ± en noemt beide kanten', () => {
     assert.equal(a.grensmarge.gespot, false);
     assert.match(routeNotitiesHtml(a), /10 minuten eerder.*15 minuten later/);
     assert.match(buildGroupMessage(a), /±/);
-    assert.equal(projectTrain({ laatste: { parsed: a.parsedMessage }, observaties: [{}] }, NU).grensmarge.code, 'BH');
+    assert.equal(projectTrain({ rit: a }, NU).grensmarge.code, 'BH');
 });
 
 test('grensmarge: niet oostwaarts, niet voorbij de grens, niet als eindpunt en niet voor museummaterieel', () => {

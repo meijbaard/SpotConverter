@@ -13,7 +13,9 @@
 //   e. padminuten per station en richting op de Bentheimroute en Gooilijn;
 //   f. grenspassage: hoe lang treinen uit Duitsland in Bad Bentheim blijven
 //      staan, en welke rekenregel dat het best voorspelt;
-//   g. route per lading: via Zutphen/Arnhem of via Amersfoort.
+//   g. route per lading: via Zutphen/Arnhem of via Amersfoort;
+//   h. vervolgmeldingen: koppelt de radar de goede meldingen aan elkaar als het
+//      locnummer verborgen is?
 //
 // Privacy: de afzender wordt bij het inlezen weggegooid en de berichttekst
 // wordt na het parsen niet bewaard. De uitvoer bestaat alleen uit aggregaten.
@@ -28,6 +30,7 @@ import { resolve } from 'node:path';
 import { laadTestData } from '../tests/helpers/data.mjs';
 import { getState } from '../assets/js/state.js';
 import { parseMessage } from '../assets/js/parser.js';
+import { extractObservations, groupTrains } from '../assets/js/radar.js';
 import { analyzeTrajectory, bevatTerm } from '../assets/js/routing.js';
 
 // --- Instellingen ------------------------------------------------------------
@@ -992,6 +995,51 @@ export function meetGrens(paren, { indeling = null } = {}) {
  * Draait de hele meting op de tekst van een export. Het resultaat bevat
  * alleen aggregaten. Met van/tot ('jjjj-mm-dd') wordt op verzenddatum gefilterd.
  */
+/**
+ * Hoe goed koppelt de radar? Meldingen met een volledig locnummer gaan zonder dat
+ * nummer door de radar ("193 xxx"); daarna telt of de gekoppelde meldingen echt
+ * dezelfde loc hadden. Plus: bij hoeveel vervolgmeldingen mét nummer de richting
+ * ontbrak en uit de eerdere melding gehaald is.
+ */
+export function meetVervolg(berichten) {
+    const kop = b => `[${b.datum.split('-').reverse().join('-')}, ${String(Math.floor(b.verzendMin / 60)).padStart(2, '0')}:${String(b.verzendMin % 60).padStart(2, '0')}] x: `;
+    const perDag = new Map();
+    for (const b of berichten) {
+        if (!b.systeem) perDag.set(b.datum, `${perDag.get(b.datum) || ''}${kop(b)}${b.tekst}\n`);
+    }
+    const uit = { koppelingen: 0, goed: 0, mogelijk: 0, vervolg: 0, zonderRichting: 0, aangevuld: 0 };
+    for (const tekst of perDag.values()) {
+        let meldingen;
+        try { meldingen = extractObservations(tekst); } catch { continue; }
+        for (const t of groupTrains(meldingen)) {
+            for (const o of t.observaties.slice(1)) {
+                if (!t.locs.nummers.length || t.mogelijk) continue;
+                uit.vervolg++;
+                if (o.richtingVan || o.parsed.routeCodes.length < 2) uit.zonderRichting++;
+                if (o.richtingVan) uit.aangevuld++;
+            }
+        }
+        const metLoc = meldingen.filter(o => volledigeLocs(o.parsed.locomotive).length);
+        const blind = metLoc.map(o => ({
+            ...o, echt: volledigeLocs(o.parsed.locomotive),
+            parsed: { ...o.parsed, locomotive: `${volledigeLocs(o.parsed.locomotive)[0].split(' ')[0]} xxx` }
+        }));
+        // Hoeveel er te vinden waren: eerder die dag dezelfde loc, met dezelfde vervoerder en lading
+        blind.forEach((o, i) => {
+            if (o.parsed.carrier && o.parsed.cargo && blind.slice(0, i).some(v => v.station !== o.station
+                && v.echt.some(l => o.echt.includes(l)) && v.parsed.carrier === o.parsed.carrier && v.parsed.cargo === o.parsed.cargo
+                && o.moment - v.moment <= 240 * 60000)) uit.mogelijk++;
+        });
+        for (const t of groupTrains(blind)) {
+            t.observaties.slice(1).forEach((o, i) => {
+                uit.koppelingen++;
+                if (o.echt.some(l => t.observaties[i].echt.includes(l))) uit.goed++;
+            });
+        }
+    }
+    return uit;
+}
+
 export function backtest(tekst, { van = null, tot = null } = {}) {
     laadData();
     const indeling = maakIndeling();
@@ -1026,7 +1074,8 @@ export function backtest(tekst, { van = null, tot = null } = {}) {
         padminuten: meetPadminuten(waarnemingen, { indeling }),
         grens: meetGrens(grensPassages(waarnemingen, indeling), { indeling }),
         routes: meetRoutes(waarnemingen),
-        doelen: meetDoelen(ketens, indeling)
+        doelen: meetDoelen(ketens, indeling),
+        vervolg: meetVervolg(berichten)
     };
 }
 
@@ -1152,6 +1201,10 @@ export function samenvatting(resultaat) {
     for (const [doel, k] of Object.entries(r.doelen)) {
         regels.push(`    ri ${doel.padEnd(11)} Zutphen/Arnhem ${String(k.ijssel).padStart(4)}   Amersfoort ${String(k.veluwe).padStart(4)}`);
     }
+    const v = r.vervolg;
+    kop('h. Vervolgmeldingen in de radar');
+    regels.push(`  locnummer verborgen: ${v.koppelingen} koppelingen, waarvan dezelfde loc ${v.goed} (${pct(aandeel(v.goed, v.koppelingen)).trim()}); te vinden waren er ${v.mogelijk}`);
+    regels.push(`  met locnummer: ${v.vervolg} vervolgmeldingen, ${v.zonderRichting} zonder (volledige) richting, daarvan ${v.aangevuld} aangevuld uit de eerdere melding`);
     return regels.join('\n');
 }
 

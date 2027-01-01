@@ -541,6 +541,11 @@ function grensmargeOpRoute(stations) {
     return null;
 }
 
+/** Kilometers tussen twee stations over het spoor, of Infinity zonder verbinding. */
+export function netwerkAfstand(van, naar) {
+    return van === naar ? 0 : netwerkKm(buildGraph().adj, van, naar);
+}
+
 /**
  * Analyseert de route en voorspelt de doorkomsttijden.
  *
