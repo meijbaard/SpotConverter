@@ -352,3 +352,39 @@ test('volledige analyse: wat de app vermoedt staat niet als melding in het beric
     assert.match(bericht, /^11:52 Rsn RTB 194 174 met containers\n/);
     assert.match(bericht, /richting geschat/);
 });
+
+test('volledige analyse: aangenomen eindpunt krijgt overal een voorbehoud', () => {
+    const nu = new Date(2027, 2, 10, 13, 40);
+    const [trein] = analyseRadar('13:07 Bh ri Hgl RTB 193 150 met pcc\n\n13:35 Hgl RTB 193 150', nu);
+    const analyse = radarAnalyse(trein, nu);
+    assert.match(analyse.radar.koppeling, /Richting afgeleid uit/);
+    assert.match(doelKaartHtml(analyse, 'AMF', { nu }), /Als hij doorrijdt; gemeld is een richting vóór dit station/);
+    assert.match(buildGroupMessage(analyse), /^13:35 Hgl RTB.*\n.*richting geschat/);
+});
+
+test('volledige analyse: een echt gemelde richting blijft staan, ook bij een mogelijke koppeling', () => {
+    const nu = new Date(2027, 2, 10, 14, 15);
+    const een = analyseRadar('13:07 Bh ri Amf RTB 193 150 pcc shuttle\n\n13:50 Aml ri Dv RTB 193xxx pcc shuttle', nu).find(t => t.mogelijk);
+    assert.match(buildGroupMessage(radarAnalyse(een, nu), { targetCode: 'AMF' }), /^13:50 Aml ri Dv .*\n.*richting geschat/);
+    assert.ok(!buildGroupMessage(radarAnalyse(een, nu), { targetCode: 'DV' }).includes('geschat'));
+    const twee = analyseRadar('13:07 Bh ri Amf RTB 193xxx pcc shuttle\n\n13:50 Rsn ri Amf RTB 193 150 pcc shuttle\n\n14:08 Dv 193 150', nu)[0];
+    const bericht = buildGroupMessage(radarAnalyse(twee, nu));
+    assert.match(bericht, /^14:08 Dv ri Amf/);
+    assert.ok(!bericht.includes('geschat'));
+});
+
+test('volledige analyse: lang stil blijft stil, losse lok en tweede loc blijven staan, oude chat heeft een datum', () => {
+    const nu = new Date(2027, 2, 10, 14, 0);
+    const van = tekst => radarAnalyse(analyseRadar(tekst, nu)[0], nu);
+    assert.equal(van('08:00 Dvge ri Amf RTB 193 515 staat').naVertrek, true);
+    assert.match(buildGroupMessage(van('13:07 Bh ri Amf RFO 193 150 llt\n\n13:50 Aml RFO 193 150')), /^13:50 Aml ri Amf RFO 193 150 llt/);
+    assert.match(buildGroupMessage(van('13:07 Bh ri Amf RFO 193 150\n\n13:50 Aml ri Amf RFO 193 150 + 186 123')), /193 150 \+ 186 123/);
+    assert.equal(van('[08-03-2027, 13:10:00] X: 13:07 Dv ri Amf RFO 193 150').radar.datum, '8 maart');
+});
+
+test('radar: de sleutel van een trein verschuift niet door een bericht ervoor', () => {
+    const nu = new Date(2027, 2, 10, 14, 20);
+    const laatste = '14:10 Dvge ri Bh RTB 193 515';
+    const id = raw => analyseRadar(raw, nu).find(t => /515/.test(t.locomotive)).id;
+    assert.equal(id(laatste), id(`13:07 Bh ri Asd RFO 193 150\n\n${laatste}`));
+});

@@ -360,10 +360,12 @@ async function start({ kiesDoelstation = () => {} }) {
         const details = beeld.k >= ZOOM_FIJN;
         if (details && !fijn.firstChild) fijn.innerHTML = net.map(l => `<path d="${pad(l)}"/>`).join('');
         svg.classList.toggle('gk-dichtbij', details);
+        // Namen zoeken per beeld hun plek; onderweg zouden ze heen en weer springen
+        svg.classList.toggle('gk-onderweg', !!reis && reis.duur > 500);
         boven.removeAttribute('transform');
         boven.innerHTML = puntenSvg(data, beeld, maat, keuze);
         // Uitgezoomd hoort een veeg omhoog bij de pagina; ingezoomd schuif je de kaart
-        vlak.classList.toggle('gk-ingezoomd', eind.k > heel.k * 1.02);
+        vlak.classList.toggle('gk-ingezoomd', Math.max(beeld.k, eind.k) > heel.k * 1.02);
         // aria-disabled en niet disabled: anders raakt het toetsenbord zijn plek kwijt
         vlak.querySelector('[data-gk-zoom="in"]').setAttribute('aria-disabled', eind.k >= MAX_ZOOM * 0.999);
         vlak.querySelector('[data-gk-zoom="uit"]').setAttribute('aria-disabled', eind.k <= heel.k * 1.001);
@@ -403,6 +405,12 @@ async function start({ kiesDoelstation = () => {} }) {
         const onder = info.getBoundingClientRect().top + Math.min(info.offsetHeight, 130) + 100 - window.innerHeight;
         if (onder > 0) window.scrollBy({ top: onder, behavior: 'smooth' });
     };
+    // Staat de kaart grotendeels onder de rand of de tabbalk, dan eerst in beeld
+    const toonKaart = () => {
+        const { top, bottom, height } = vlak.getBoundingClientRect();
+        const rand = window.innerHeight - (parseFloat(getComputedStyle(vlak).scrollMarginBottom) || 0);
+        if (Math.min(bottom, rand) - Math.max(top, 0) < 0.65 * height) vlak.scrollIntoView({ block: 'nearest', behavior: rustig.matches ? 'auto' : 'smooth' });
+    };
     const kiesGroep = (id, { passen = true } = {}) => {
         // Nog een keer dezelfde groep zet hem uit, behalve als er een punt van gekozen was
         keuze.groep = keuze.groep === id && !keuze.punt ? null : id;
@@ -420,6 +428,7 @@ async function start({ kiesDoelstation = () => {} }) {
         const id = e.target.closest('[data-gk-groep]')?.dataset.gkGroep;
         if (!id) return;
         kiesGroep(id);
+        toonKaart();
         knoppen.querySelector(`[data-gk-groep="${id}"]`)?.focus({ preventScroll: true }); // de knoppen zijn opnieuw getekend
     });
     info.addEventListener('click', e => {
@@ -439,13 +448,17 @@ async function start({ kiesDoelstation = () => {} }) {
     });
     document.getElementById('gk-gebieden')?.addEventListener('click', e => {
         const gebied = e.target.closest('[data-gk-gebied]')?.dataset.gkGebied;
-        if (gebied) vlieg(GEBIEDEN[gebied] ? passend(GEBIEDEN[gebied], maat, 6) : heel);
+        if (!gebied) return;
+        vlieg(GEBIEDEN[gebied] ? passend(GEBIEDEN[gebied], maat, 6) : heel);
+        toonKaart();
     });
 
     // Slepen, knijpen en tikken
     const vingers = new Map();
     let begin = null; // { beeld, x, y, afstand } bij het neerzetten van de laatste vinger
     let versleept = false;
+    let gestopt = false;     // deze aanraking hield de kaart onderweg tegen
+    let onderbroken = null;  // hoe ver die vlucht ingezoomd zou zijn
     const plekOpKaart = e => { const r = vlak.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const greep = () => {
         const p = [...vingers.values()];
@@ -457,7 +470,13 @@ async function start({ kiesDoelstation = () => {} }) {
     svg.addEventListener('pointerdown', e => {
         if (e.button) return;
         clearTimeout(tik?.klok); // een nieuwe aanraking: nu niet meer naar de uitleg scrollen
+        if (!vingers.size) {
+            gestopt = !!reis;
+            if (reis) onderbroken = reis.naar.k;
+            else if (!tik || e.timeStamp - tik.tijd > 350) onderbroken = null;
+        }
         reis = null; // vastpakken stopt de vlucht waar hij is
+        if (gestopt) plan(); // namen weer tonen
         svg.setPointerCapture(e.pointerId); // ook buiten de kaart loslaten telt
         if (!vingers.size) versleept = false; else versleept = true;
         vingers.set(e.pointerId, plekOpKaart(e));
@@ -482,10 +501,11 @@ async function start({ kiesDoelstation = () => {} }) {
             Object.assign(keuze, tik.keuze); // de eerste tik was niet als keuze bedoeld
             tik = null;
             werkBij();
-            vlieg(zoomRond(beeld, 2, ...plek, heel.k));
+            vlieg(zoomRond(beeld, 2 * (onderbroken ?? beeld.k) / beeld.k, ...plek, heel.k));
             return;
         }
         tik = { tijd: e.timeStamp, plek, keuze: { ...keuze }, klok: 0 };
+        if (gestopt) return; // de tik was om te stoppen, niet om iets te kiezen
         const gevonden = raak(data, beeld, plek, keuze);
         if (gevonden) tik.klok = setTimeout(toonInfo, 360); // pas scrollen als het geen dubbeltik is
         if (gevonden?.punt) kiesPunt(gevonden.punt);
@@ -507,9 +527,9 @@ async function start({ kiesDoelstation = () => {} }) {
     vlak.addEventListener('keydown', e => {
         if (e.target !== vlak || e.ctrlKey || e.metaKey || e.altKey) return;
         const stap = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key];
-        if (stap) naar({ ...beeld, x: beeld.x + stap[0], y: beeld.y + stap[1] });
-        else if (e.key === '+' || e.key === '=') zoom(1.5);
-        else if (e.key === '-') zoom(1 / 1.5);
+        const basis = reis?.naar || beeld, inEnUit = { '+': 1.5, '=': 1.5, '-': 1 / 1.5 }[e.key];
+        if (stap) naar({ ...basis, x: basis.x + stap[0], y: basis.y + stap[1] });
+        else if (inEnUit) vlieg(zoomRond(basis, inEnUit, maat.b / 2, maat.h / 2, heel.k));
         else return;
         e.preventDefault();
     });

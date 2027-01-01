@@ -116,6 +116,7 @@ function doelNotities(analysis, index, werkzaamheden) {
         if (s.kopmaken) regels.push(`maakt kop in ${s.name}`);
     }
     if (analysis.richtingSchatting) regels.push('richting geschat, die staat niet in het bericht');
+    if (analysis.radar?.doorgetrokken) regels.push('als hij doorrijdt; gemeld is een richting vóór dit station');
     if (werkzaamheden.length) regels.push('werkzaamheden onderweg: kans op omleiding of uitval');
     return regels;
 }

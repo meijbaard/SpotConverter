@@ -89,7 +89,7 @@ export function routeNotitiesHtml(analysis, { metMarge = true } = {}) {
         notities.push(`<strong>Richting geschat: ${richting === 'oost' ? 'oostwaarts' : 'westwaarts'}</strong>. Die staat niet in het bericht; zo'n schatting klopt in ongeveer ${Math.round(goed * 100)}% van de gevallen. Weet je de richting? Zet er „ri” en een station bij`);
     }
     const land = analysis.parsedMessage?.richtingLand;
-    if (land && !analysis.doorgetrokkenNaar) {
+    if (land && !analysis.doorgetrokkenNaar && analysis.parsedMessage.routeCodes.length === 1) {
         notities.push(`gemeld is alleen <strong>ri ${escHtml(land.naam)}</strong>, zonder eindpunt; de tijden lopen tot ${escHtml(analysis.journey.at(-1).name)}`);
     }
     if (analysis.doorgetrokkenNaar) {
@@ -421,7 +421,8 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     const richtingNaam = (analysis.doorgetrokkenNaar && analysis.journey.find((s, i) => i > 0 && s.code === gemeld)?.name)
         || analysis.journey[analysis.journey.length - 1].name;
     const doorgetrokkenKop = analysis.doorgetrokkenNaar
-        ? ` · <span class="aanname">doorgetrokken naar ${escHtml(stationNaam(analysis.doorgetrokkenNaar))} (aanname)</span>` : '';
+        ? ` · <span class="aanname">doorgetrokken naar ${escHtml(stationNaam(analysis.doorgetrokkenNaar))} (aanname)</span>`
+        : analysis.radar?.doorgetrokken ? ' <span class="aanname">(aanname)</span>' : '';
 
     const headerHtml = `
       <div class="segment segment-wit journey-header">
@@ -544,7 +545,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
         tijdelijk: !!doelCode && bewaardDoel !== doelCode,
         tijdelijkVoor: doelCode && bewaardDoel !== doelCode ? bewaardDoel : null
     });
-    kaartVan = [analysis.journey, targetCode, { rijdt: !stil }];
+    kaartVan = [analysis.journey, targetCode, { rijdt: !stil, verwacht: !!analysis.radar?.verwacht }];
     const kaartBlok = kaartSegmentHtml(...kaartVan);
     const stationInfoBlok = '<div id="stationinfo-block"></div>';
 

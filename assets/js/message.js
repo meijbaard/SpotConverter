@@ -185,7 +185,7 @@ export function buildGroupMessage(analysis, { includeEta = true, targetCode = nu
                 }
                 if (s.kopmaken) etaLine += `, kop maken ${berichtCode(s.code)}`;
             }
-            if (analysis.richtingSchatting || analysis.radar?.aanname) etaLine += ', richting geschat';
+            if (analysis.richtingSchatting || (analysis.radar?.geschatNa ?? Infinity) < doelIndex) etaLine += ', richting geschat';
             etaLine += tijdVolgensPad(target)
                 ? ` (volgens goederenpad, via ${SITE})`
                 : ` (berekend via ${SITE})`;

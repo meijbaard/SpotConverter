@@ -176,10 +176,10 @@ function setupEventListeners() {
     });
     document.getElementById('journey-output')?.addEventListener('click', e => {
         if (!e.target.closest('[data-terug-radar]')) return;
-        const id = uitRadar?.trein.id;
+        const trein = uitRadar?.trein;
         const tab = document.querySelector('.tab-btn[data-tab="radar"]');
         tab?.click();
-        if (!toonRadarTrein(id)) tab?.focus(); // de radar toont intussen andere berichten
+        if (!toonRadarTrein(trein)) tab?.focus(); // de radar toont intussen andere berichten
     });
 
     // Plak-knop: één tik om het klembord in te lezen (grote tijdwinst op mobiel)
@@ -313,6 +313,7 @@ function verwerkSpot() {
 
 function processMessage() {
     const messageInput = document.getElementById('whatsappMessage')?.value;
+    if (uitRadar?.tekst !== messageInput) uitRadar = null;
     // De uitlegsectie is de landingservaring: zichtbaar zolang er nog geen
     // spot geplakt is, daarna maakt hij plaats voor de analyse
     const uitleg = document.getElementById('uitleg');
@@ -334,7 +335,6 @@ function processMessage() {
     }
 
     // Zolang het bericht uit de radar niet is aangepast, telt wat de radar van de trein weet
-    if (uitRadar?.tekst !== messageInput) uitRadar = null;
     if (uitRadar) {
         laatsteAnalyse = radarAnalyse(uitRadar.trein);
     } else {

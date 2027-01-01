@@ -258,12 +258,12 @@ export function kaartSvg(journey, { targetCode = null, nu = new Date() } = {}) {
 }
 
 /** Kaartsegment voor de analyseweergave (lege string zonder bruikbare kaart). */
-export function kaartSegmentHtml(journey, targetCode, { rijdt = true } = {}) {
+export function kaartSegmentHtml(journey, targetCode, { rijdt = true, verwacht = false } = {}) {
     const svg = kaartSvg(journey, { targetCode, ...(!rijdt && { nu: new Date(0) }) }); // stilstaand: geen stip onderweg
     if (!svg) return '';
     // Alleen uitleggen wat er op deze kaart staat
     const legenda = Object.entries(LEGENDA).filter(([soort]) => svg.includes(`class="kaart-${soort}"`))
-        .map(([soort, tekst]) => `<span class="kaart-leg"><svg viewBox="-3 -3 6 6" aria-hidden="true">${vorm(soort, 0, 0)}</svg>${tekst}</span>`).join('');
+        .map(([soort, tekst]) => `<span class="kaart-leg"><svg viewBox="-3 -3 6 6" aria-hidden="true">${vorm(soort, 0, 0)}</svg>${soort === 'spot' && verwacht ? 'verwacht' : tekst}</span>`).join('');
     const bron = getState().spoorkaart?.lijnen?.length
         ? 'spoorgeometrie: NS Spoorkaart-API'
         : 'schematische lijnen tussen stations';

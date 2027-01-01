@@ -288,6 +288,7 @@ function vulAan(trein, obs) {
     const p = obs.parsed, { rit, laatste } = trein;
     const tekst = `${p.originalMessage}\n${laatste.parsed.originalMessage}`;
     const metLading = { ...p, cargo: p.cargo || trein.cargo, cargoRaw: p.cargoRaw || trein.cargoRaw, originalMessage: tekst };
+    if (!p.cargo) Object.assign(metLading, { llt: p.llt || laatste.parsed.llt, belading: p.belading || laatste.parsed.belading });
     if (heeftRichting(p)) {
         // "ri Dv" terwijl eerder "ri Amf" gemeld is: hij gaat nog steeds naar Amf
         const codes = (rit.journey || []).map(s => s.code);
@@ -379,6 +380,8 @@ export function groupTrains(observaties) {
             const gekeerd = heeftRichting(p) && keertOm(ritLangs(trein, obs.station), obs, analyseVan(obs).journey);
             const verschil = gekeerd ? null : verschilMetRit(trein, obs);
             const aangevuld = { ...(gekeerd ? obs : vulAan(trein, obs)), verschil, eigen: p };
+            // De richting komt uit een melding die misschien bij een andere trein hoort
+            aangevuld.onzeker = !!aangevuld.richtingVan && (mogelijk || !!trein.laatste.onzeker);
             // Nog eens op dezelfde plek gezien, zonder dat iemand vertrek meldt: hij staat er nog
             const bleefStaan = trein.status === 'staat' && trein.laatste.station === obs.station;
             const stondStil = trein.status === 'staat';
@@ -503,11 +506,17 @@ export function verdeelTreinen(treinen, doelCode, nu = new Date()) {
  */
 export function analyseRadar(raw, nu = new Date(), geplakt = nu) {
     const treinen = groupTrains(extractObservations(raw, geplakt));
-    return treinen.map((trein, nr) => ({
-        ...trein, ...projectTrain(trein, nu),
-        id: `${trein.observaties[0].moment.getTime()} ${trein.observaties[0].station} ${nr}` // blijft gelijk bij verversen
-    }));
+    const gezien = new Map();
+    return treinen.map(trein => {
+        // Zonder volgnummer in de radar: dat verschuift als er een bericht bij komt
+        const sleutel = meldingSleutel(trein.observaties[0]);
+        const keer = gezien.get(sleutel) || 0;
+        gezien.set(sleutel, keer + 1);
+        return { ...trein, ...projectTrain(trein, nu), id: keer ? `${sleutel} (${keer + 1})` : sleutel, laatsteId: meldingSleutel(trein.laatste) };
+    });
 }
+
+const meldingSleutel = obs => `${obs.moment.getTime()} ${obs.station} ${(obs.eigen || obs.parsed).originalMessage.replace(/\s+/g, ' ')}`;
 
 /**
  * De volledige analyse van een trein uit de radar: dezelfde rit en tijden als op zijn
@@ -521,14 +530,21 @@ export function radarAnalyse(trein, nu = new Date()) {
     const station = { code: laatste.station, ...getStationByCode(laatste.station) };
     const parsedMessage = {
         ...laatste.parsed, spotLocation: station, carrier: trein.vervoerder, stock: trein.stock,
-        locomotive: trein.locomotive || laatste.parsed.locomotive, cargo: trein.cargo, cargoRaw: trein.cargoRaw
+        // Noemt de laatste melding een nummer, dan telt die: er kan een tweede loc bij staan
+        locomotive: (leesLocs(laatste.parsed.locomotive).nummers.length && laatste.parsed.locomotive) || trein.locomotive || laatste.parsed.locomotive,
+        cargo: trein.cargo, cargoRaw: trein.cargoRaw
     };
     // Wat de app alleen vermoedt hoort niet als melding in het groepsbericht
-    const aanname = !!laatste.aanname || (trein.mogelijk && !!laatste.richtingVan);
-    let gemeld = trein.mogelijk ? { ...(laatste.eigen || laatste.parsed), spotLocation: station } : parsedMessage;
-    if (aanname) gemeld = { ...gemeld, routeCodes: [laatste.station] };
+    const eigen = laatste.eigen || laatste.parsed;
+    const geschat = !!laatste.aanname || !!laatste.onzeker;
+    const gemeld = {
+        ...(trein.mogelijk ? eigen : parsedMessage), spotLocation: station, timestamp: laatste.tijd,
+        routeCodes: heeftRichting(eigen) ? eigen.routeCodes : geschat ? [laatste.station] : laatste.parsed.routeCodes
+    };
+    // Vanaf welk station op de route de richting geschat is; null als alles gemeld is
+    const geschatNa = !geschat ? null : heeftRichting(eigen) ? Math.max(0, rit.journey.findIndex(s => s.code === eigen.routeCodes.at(-1))) : 0;
 
-    const stil = staatStil(trein, nu);
+    const stil = trein.status === 'staat';
     const journey = !stil ? rit.journey : rit.journey.map((s, i) => (i ? {
         ...s, naVertrek: minutenTussen(rit.journey[0].finalTime, s.finalTime),
         time: naVertrekKort(minutenTussen(rit.journey[0].finalTime, s.finalTime)), pad: null, viaPad: false
@@ -537,7 +553,7 @@ export function radarAnalyse(trein, nu = new Date()) {
         ...rit, journey, parsedMessage, gemeld, naVertrek: stil,
         grensmarge: stil && rit.grensmarge?.gespot ? null : rit.grensmarge,
         radar: {
-            id: trein.id, aanname, verwacht: trein.status === 'verwacht', meldingen: observaties.length,
+            id: trein.id, geschatNa, doorgetrokken: !!laatste.aanname, datum: datumTekst(trein, nu), verwacht: trein.status === 'verwacht', meldingen: observaties.length,
             spoor: spoorTekst(trein), status: statusRegels(trein), koppeling: koppelingTekst(trein), drift: driftTekst(trein),
             herkomst: observaties.map(o => (o.eigen || o.parsed).herkomst).filter(Boolean).at(-1) || null
         }
@@ -574,6 +590,10 @@ const spoorTekst = trein => trein.observaties.map(o => `${o.tijd} ${shortCode(o.
 const driftTekst = ({ driftMinuten }) => ((driftMinuten !== null && Math.abs(driftMinuten) >= 3)
     ? `${Math.abs(driftMinuten)} min ${driftMinuten > 0 ? 'later' : 'eerder'} dan verwacht, tijden bijgesteld` : '');
 
+/** Een ouder stuk chat: van welke dag, want de tijden hebben geen datum. */
+const datumTekst = (trein, nu) => (nu - trein.laatste.moment > 12 * 3600000
+    ? trein.laatste.moment.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }) : '');
+
 /** Of de trein stilstaat, vertrokken is of alleen verwacht wordt, in gewone zinnen. */
 function statusRegels(trein) {
     const plek = stationNaam(trein.laatste.station);
@@ -588,7 +608,7 @@ function statusRegels(trein) {
 /** Zeg het erbij als de radar zelf iets invult. */
 const koppelingTekst = trein => [
     trein.mogelijk && 'Mogelijk dezelfde trein: geen locnummer om het zeker te weten',
-    trein.laatste.richtingVan && `${trein.mogelijk ? 'richting' : 'Richting'} uit de melding van ${trein.laatste.richtingVan}`
+    trein.laatste.richtingVan && `${trein.mogelijk ? 'richting' : 'Richting'} ${trein.laatste.aanname ? 'afgeleid ' : ''}uit de melding van ${trein.laatste.richtingVan}`
 ].filter(Boolean).join('; ');
 
 /** Boven de volledige analyse: uit welke meldingen die komt, en de weg terug. */
@@ -596,7 +616,7 @@ export function radarHerkomstHtml(radar) {
     const regels = [radar.herkomst && `Komt uit ${stationNaam(radar.herkomst)}`, ...radar.status, radar.drift, radar.koppeling].filter(Boolean);
     return `
       <div class="segment segment-groen radar-herkomst">
-        <p><strong>Uit de radar</strong> · ${esc(radar.spoor)}</p>
+        <p><strong>Uit de radar</strong> · ${esc(radar.spoor)}${radar.datum ? ` · ${esc(radar.datum)}` : ''}</p>
         ${regels.map(regel => `<p class="radar-status">${esc(regel.charAt(0).toUpperCase() + regel.slice(1))}</p>`).join('')}
         <button type="button" class="btn btn-ghost" data-terug-radar>Terug naar de radar</button>
       </div>`;
@@ -649,8 +669,12 @@ export function radarTrein(id) {
 }
 
 /** Terug bij de trein waarvan de analyse open stond: in beeld en met de focus erop. */
-export function toonRadarTrein(id) {
-    const knop = openKnop(document.getElementById('radar-output'), id);
+export function toonRadarTrein(trein) {
+    if (!trein || !getoond) return false;
+    // Kwam er een oudere melding bij, dan is de trein nog te vinden op zijn laatste
+    const nu = analyseRadar(getoond.raw, new Date(), getoond.geplakt);
+    const zelfde = nu.find(t => t.id === trein.id) || nu.find(t => t.laatsteId === trein.laatsteId);
+    const knop = zelfde && openKnop(document.getElementById('radar-output'), zelfde.id);
     if (!knop) return false;
     const rest = knop.closest('details');
     if (rest) rest.open = true;
@@ -666,7 +690,9 @@ function zetHtml(container, html) {
     container.innerHTML = html;
     const rest = container.querySelector('.radar-rest');
     if (open && rest) rest.open = true;
-    if (gefocust) openKnop(container, gefocust)?.focus({ preventScroll: true });
+    if (!gefocust) return;
+    const knop = openKnop(container, gefocust), dicht = knop?.closest('details:not([open])');
+    (dicht ? dicht.querySelector('summary') : knop)?.focus({ preventScroll: true });
 }
 
 /** Rekent de radar opnieuw uit voor het huidige moment, en past het scherm alleen aan als er iets verandert. */
@@ -727,9 +753,7 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
         const padHtml = padTekst
             ? ` · <span class="radar-pad${radarPadZwak(trein.pad) ? ' radar-pad-zwak' : ''}" title="${esc(trein.pad.naam)}">${esc(padTekst)}</span>`
             : '';
-        // Een ouder stuk chat: zeg van welke dag, want de tijden hebben geen datum
-        const oud = nu - trein.laatste.moment > 12 * 3600000
-            ? ` · ${trein.laatste.moment.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}` : '';
+        const datum = datumTekst(trein, nu);
 
         const koppeling = koppelingTekst(trein);
 
@@ -759,7 +783,7 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
             <div class="radar-titel"><strong>${esc(titelDelen.join(' · '))}</strong>${esc(doel)}</div>
             ${trein.doorkomst ? doorkomstHtml(trein.doorkomst, doelNaam) : ''}
             ${statusRegels(trein).map(regel => `<div class="radar-status">${esc(regel)}</div>`).join('')}
-            <div class="radar-meta">${meldingen}${oud}${drift ? ` · ${esc(drift)}` : ''}${padHtml}</div>
+            <div class="radar-meta">${meldingen}${datum ? ` · ${datum}` : ''}${drift ? ` · ${esc(drift)}` : ''}${padHtml}</div>
             <div class="radar-spoor">${esc(spoorTekst(trein))}</div>
             ${koppeling ? `<p class="route-notitie">${esc(koppeling)}</p>` : ''}
             ${werkHtml}
