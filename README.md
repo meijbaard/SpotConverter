@@ -181,7 +181,7 @@ Alle kennis zit in data, niet in code:
 | `afstanden.csv` | Afstandsmatrix in km — grotendeels gegenereerd, zie [Datascripts](#datascripts) |
 | `paden.json` | Goederenpaden als profiel: geordende punten met rijtijden en de startminuten per uur, plus geldigheid. Binnen een profiel rekent de app met deze rijtijden in plaats van met afstand en snelheid (nu: Venlo → Eindhoven) |
 | `goederenpaden.csv` | Vaste passage-minuten per station en rijrichting (Gooilijn + hele Bentheimroute, afgeleid uit 14 maanden groepsspots) |
-| `snelheden.json` | Rekensnelheid per traject (Bentheimroute 70 km/u, Venlo – Eindhoven 82 km/u) en grensoponthoud (BH 15 min) met de gemeten spreiding (`grensmarge`), vaste stops per dag en tijd (`stops`), gekalibreerd op de kettinganalyse |
+| `snelheden.json` | Rekensnelheid per traject (Bentheimroute 70 km/u, Venlo – Eindhoven 82 km/u) en grensoponthoud (BH 15 min) met de gemeten spreiding (`grensmarge`), gekalibreerd op de kettinganalyse |
 | `extrapolatie.json` | Regels lading/shuttle → voorspelde bestemming; `alleenOp` beperkt het doortrekken tot de Bentheimroute en de Gooilijn |
 | `heatmap_treinpassages.json` | Leeg en niet meer in gebruik; vangnet voor een oudere versie in de browseropslag die het bestand nog opvraagt. Mag bij een volgende release weg |
 | `aliassen.json` | Afkortingen, plaatsnamen, vervoerders, locseries en ladingen die de parser kent; nieuwe woorden horen hier, niet in de code |
@@ -405,7 +405,9 @@ MIT © 2025–2026 Mark Eijbaard
 - Hetzelfde is hersteld bij de aansluitingen **Harmelen, Breukelen, Utrecht Zuid, Moordrecht, Vught, Tongelre, Apeldoorn, Radarweg, Houtrakpolder, Coevorden en Roodeschool**, en bij Utrecht Vaartsche Rijn, Heerlen Woonboulevard en Uithuizermeeden
 - **Flevolijn**: Almere Poort en Almere Parkwijk stonden verwisseld. Amsterdam - Zwolle loopt nu via Almere, Lelystad en de Hanzelijn
 - **`e.v.`** wordt ook herkend als er een komma of ander leesteken achter staat
-- **Stops bij de ArenA en Harmelen**: van Amersfoort naar Woerden duurt doordeweeks overdag anderhalf uur. De app rekent nu op zo'n 20 minuten stilstand bij de Amsterdam ArenA (Asdar) en 8 minuten bij Harmelen (Hmla). In het weekend en na ongeveer 20 uur rijdt de trein door, net als in de andere richting. Asdar is ook een spotplek en doelstation
+- **Het echte goederenpad van Amersfoort naar Rotterdam**, met de minuten per station zoals een spotter ze doorgaf. Er zijn er twee: doordeweeks overdag staat de trein bij de Amsterdam ArenA (Asdar, 24 minuten) en bij Harmelen (Hmlba, 5 minuten) stil en duurt het anderhalf uur tot Woerden, in de avond en het weekend een uur en twee minuten. De app kiest zelf welk pad geldt. In Rotterdam Centraal kan het tot 8 minuten later worden
+- **Asdar, de Hoge Gouwebrug (Hgwbr), de IVO-wissels bij Nieuwerkerk (Nwki) en de Westelijke splitsing in Rotterdam (Wspl)** zijn nu ook spotplek en doelstation
+- Gespot terwijl hij bij de ArenA of in Harmelen stilstaat? De tijdlijn zegt dan tot hoe laat hij daar meestal staat, en de tijden erna houden daar rekening mee
 - **Contact** in de voettekst gaat rechtstreeks naar het contactformulier van Tijmen op Stoom
 
 ### v5.28.0 — Doorkomst in het waarschijnlijkste gat

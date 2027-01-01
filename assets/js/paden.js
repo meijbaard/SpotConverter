@@ -43,6 +43,10 @@ export function normaliseerProfielen(padenData) {
             punten,
             index: new Map(punten.map((p, i) => [p.code, i])),
             slots: [...slots].sort((a, b) => a - b),
+            variantVan: ruw.variantVan || null,
+            dagen: ruw.dagen || [], vanaf: ruw.vanaf || '', tot: ruw.tot || '',
+            voorbij: String(ruw.voorbij || punten[0].code).toUpperCase(),
+            nietVia: (ruw.nietVia || []).map(c => String(c).toUpperCase()),
             regelpunten: new Set((ruw.regelpunten || []).map(c => String(c).toUpperCase())),
             venster: {
                 vroeg: Number(ruw.venster?.vroeg ?? standaard.vroeg ?? 2),
@@ -64,6 +68,38 @@ export function isVerouderd(profiel, datum) {
     return Boolean((van && dag < van) || (tot && dag > tot));
 }
 
+/** Hoeveel minuten staat een trein op minuut `minuut` nog stil op deze vaste stop? 0 als hij vertrekt. */
+export function staatNog(profiel, stop, minuut) {
+    const duur = stop ? stop.vertrek - stop.aankomst : 0;
+    if (!duur) return 0;
+    const wacht = wachtTotVolgendPad(profiel, minuut - stop.vertrek);
+    return wacht <= duur + profiel.venster.vroeg ? wacht : 0;
+}
+
+/**
+ * De variant die geldt voor een trein die op `moment` bij punt `code` is, of undefined.
+ * De dag en tijd waarop hij aan het pad begon tellen, teruggerekend vanaf dit punt.
+ * Kan hij op beide paden zitten (rond de grens van het venster), dan wint het pad
+ * waar hij het dichtst bij ligt.
+ */
+export function geldendeVariant(profiel, profielen, code, moment) {
+    const begin = p => {
+        const punt = p.punten[p.index.get(code)];
+        const minuut = moment.getMinutes() + moment.getSeconds() / 60;
+        const na = punt.vertrek - staatNog(p, punt, minuut);
+        return { start: new Date(moment - na * 60000), naast: Math.abs(dichtstbijzijndPad(p, minuut - na).afwijking) };
+    };
+    return profielen.find(p => {
+        if (p.variantVan !== profiel.id || !p.index.has(code)) return false;
+        const geldt = ({ start }) => {
+            const klok = start.toTimeString().slice(0, 5);
+            return p.dagen.includes(start.getDay()) && klok >= p.vanaf && klok < p.tot;
+        };
+        const hier = begin(p), anders = begin(profiel);
+        return geldt(hier) && (geldt(anders) || hier.naast <= anders.naast);
+    });
+}
+
 /**
  * Zoekt in een reis (rij stationscodes) de stukken die een profiel volgen:
  * minstens twee opeenvolgende profielpunten in de goede volgorde. Knopen die
@@ -80,6 +116,8 @@ export function padSegmenten(codes, profielen, kmTussen = () => 1) {
     const kandidaten = [];
 
     for (const profiel of profielen || []) {
+        if (profiel.nietVia?.some(c => codes.includes(c))) continue;
+        const minstens = profiel.index.get(profiel.voorbij) ?? 0;
         let i = 0;
         while (i < codes.length) {
             const k = profiel.index.get(codes[i]);
@@ -96,7 +134,7 @@ export function padSegmenten(codes, profielen, kmTussen = () => 1) {
             }
 
             if (punten.length >= 2) {
-                kandidaten.push(bouwSegment(profiel, punten, codes, kmTussen));
+                if (laatste.k >= minstens) kandidaten.push(bouwSegment(profiel, punten, codes, kmTussen));
                 i = laatste.i;                           // eindpunt mag een nieuw stuk beginnen
                 if (profiel.index.get(codes[i]) === profiel.punten.length - 1) i++;
             } else {

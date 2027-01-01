@@ -1,6 +1,6 @@
 // routing.js
 import { getState, getStationByCode } from './state.js';
-import { padSegmenten, dichtstbijzijndPad, wachtTotVolgendPad, isVerouderd } from './paden.js';
+import { padSegmenten, dichtstbijzijndPad, wachtTotVolgendPad, isVerouderd, geldendeVariant, staatNog } from './paden.js';
 
 // --- Spoorweggraaf -----------------------------------------------------------
 // De trajecten in trajecten.json worden bij het eerste gebruik omgezet naar een
@@ -539,37 +539,6 @@ function csvRichting(journeyStations, i) {
     return null;
 }
 
-/**
- * Vaste stops uit snelheden.json die op deze route liggen, in de rijrichting van
- * de regel: [{ regel, eerste: index, punten: Map(index -> minuten) }].
- */
-function stopsOpRoute(codes) {
-    return (getState().speedProfile?.stops || []).flatMap(regel => {
-        if ((regel.nietVia || []).some(c => codes.includes(c))) return [];
-        const plek = regel.punten.map(([code, minuten]) => [codes.indexOf(code), minuten]).filter(([i]) => i >= 0);
-        if (!plek.length || plek.some(([i], n) => n && i < plek[n - 1][0])) return [];
-        // Maar één punt op de route: de richting blijkt uit de volgorde op het traject
-        if (plek.length === 1 && !zelfdeKant(codes, plek[0][0], regel.punten)) return [];
-        return [{ regel, eerste: plek[0][0], punten: new Map(plek) }];
-    });
-}
-
-/** Rijdt de trein bij station i in de volgorde van de stoppunten? */
-function zelfdeKant(codes, i, punten) {
-    return Object.values(getState().trajectories || {}).some(t => {
-        if (punten.some(([c]) => !t.includes(c))) return false;
-        const kant = Math.sign(t.indexOf(punten.at(-1)[0]) - t.indexOf(punten[0][0]));
-        const hier = t.indexOf(codes[i]);
-        const stap = (a, b) => a >= 0 && b >= 0 && Math.sign(b - a) === kant;
-        return stap(t.indexOf(codes[i - 1]), hier) || stap(hier, t.indexOf(codes[i + 1]));
-    });
-}
-
-function stopGeldt({ dagen, van, tot }, moment) {
-    const klok = moment.toTimeString().slice(0, 5);
-    return dagen.includes(moment.getDay()) && klok >= van && klok < tot;
-}
-
 export const PAD_MARGE = 7; // minuten "achterop" die nog als hetzelfde pad tellen
 
 /** De minuten van de vaste goederenpaden (goederenpaden.csv) op station i van een reis. */
@@ -625,7 +594,7 @@ export function netwerkAfstand(van, naar) {
  * buiten-netwerk of geen-verbinding.
  */
 export function analyzeTrajectory(parsedData, opties = {}) {
-    const { nu = new Date(), spotDatum = null } =
+    const { nu = new Date(), spotDatum = null, varianten = null } =
         (opties && typeof opties === 'object') ? opties : {};
     const geenRoute = reden => ({ journey: null, parsedMessage: parsedData, reden });
 
@@ -633,6 +602,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     if (parsedData.routeCodes.length < 2) return geenRoute('een-station');
 
     const { distanceMatrix, pathData, pathProfiles } = getState();
+    const profielen = varianten || (pathProfiles || []).filter(p => !p.variantVan);
 
     // Museumritten (herkend materieel) mogen de kortste route nemen;
     // de mijden-lijst geldt alleen voor doorgaand goederenverkeer
@@ -717,7 +687,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
 
     // Stukken van de reis die een padprofiel volgen (paden.json): daar komt
     // de rijtijd uit het profiel in plaats van uit afstand en snelheid
-    const segmenten = padSegmenten(journeyStations, pathProfiles || [], kmTussen);
+    const segmenten = padSegmenten(journeyStations, profielen, kmTussen);
     const segmentVanBaanvak = i => segmenten.find(seg => seg.van < i && i <= seg.tot);
     const segmentVanStation = i => segmenten.find(seg => seg.van <= i && i <= seg.tot);
 
@@ -729,12 +699,13 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     let journey = [];
     const exactMs = [];   // getoonde tijd per station, nog niet afgerond
     let vertrekMs = startDate.getTime();
+    let vertraagd = 0;    // minuten die hij op de spotplek nog staat
     let totaalKm = 0;
 
     for (let i = 0; i < journeyStations.length; i++) {
         const stationCode = journeyStations[i];
         let aankomstMs = vertrekMs;
-        let wachtMinuten = 0;
+        let wachtMinuten = 0, geplandeStop = false;
         const segment = i > 0 ? segmentVanBaanvak(i) : null;
 
         if (i > 0) {
@@ -756,6 +727,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
             if (inProfiel && i < journeyStations.length - 1) {
                 const hier = inProfiel.minuten.get(i);
                 wachtMinuten += hier.vertrek - hier.aankomst;
+                geplandeStop = wachtMinuten > 0;
             }
         }
 
@@ -779,6 +751,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
             finalTime: tijd,
             waitTime: wachtMinuten,
             grens: grensMinuten > 0,
+            stop: geplandeStop, // vaste stop: die wordt niet korter als hij later aankomt
             kopmaken: maaktKop,
             kopMinuten,
             viaPad: false, // true als de tijd op een goederenpad valt
@@ -786,6 +759,16 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         });
 
         vertrekMs = aankomstMs + wachtMinuten * MINUUT + kopMinuten * MINUUT;
+
+        // Gespot op een vaste stop, in de minuten dat hij er volgens het pad staat
+        const hier = i === 0 ? segmentVanStation(0) : null;
+        const staat = hier ? staatNog(hier.profiel, hier.minuten.get(0), new Date(vertrekMs).getMinutes()) : 0;
+        if (staat) {
+            vertrekMs += staat * MINUUT;
+            journey[0].staatNog = staat;
+            journey[0].staatTot = new Date(vertrekMs).toTimeString().slice(0, 5);
+            vertraagd = staat;
+        }
     }
 
     const schuifOp = (vanaf, minuten) => {
@@ -801,7 +784,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     // het eindpunt van de reis (aankomst). Afgerond op duizendsten, zodat
     // rekenruis tussen stations van één stuk geen ander pad oplevert.
     const startMinuut = (segment, i) => {
-        const t = new Date(exactMs[i]);
+        const t = new Date(exactMs[i] + (i ? 0 : vertraagd * MINUUT));
         const p = segment.minuten.get(i);
         const profielTijd = i === journey.length - 1 ? p.aankomst : p.vertrek;
         const minuut = t.getHours() * 60 + t.getMinutes() + t.getSeconds() / 60 + t.getMilliseconds() / MINUUT;
@@ -820,21 +803,8 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     // een wachttijd vooraan in de reis meetelt bij een regelpunt verderop.
     const richtingen = journeyStations.map((_, i) => csvRichting(journeyStations, i));
 
-    // Vaste stops onderweg (snelheden.json): of ze gelden staat vast bij het
-    // eerste punt dat de trein tegenkomt, ook als hij daar gespot is
-    const stops = parsedData.stock ? [] : stopsOpRoute(journeyStations);
-
     for (let idx = 1; idx < journey.length - 1; idx++) {
         const code = journey[idx].code;
-
-        const stop = stops.find(s => s.punten.has(idx));
-        if (stop) {
-            stop.geldt ??= stopGeldt(stop.regel, journey[stop.eerste].finalTime);
-            if (stop.geldt) {
-                schuifOp(idx, stop.punten.get(idx));
-                journey[idx].stop = true;
-            }
-        }
 
         const segment = segmenten.find(seg => seg.van <= idx && idx < seg.tot);
         if (segment) {
@@ -857,6 +827,12 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         const naarAchteren = Math.min(...pathInfo.map(m => (minuut - m + 60) % 60));
         if (naarAchteren <= PAD_MARGE || naarVoren === 0) continue;
         schuifOp(idx, naarVoren);
+    }
+
+    // Rijdt hier op dit moment een ander pad (doordeweeks overdag)? Dan opnieuw met dat pad
+    if (!varianten && !parsedData.stock) {
+        const anders = new Map(segmenten.map(s => [s.profiel, geldendeVariant(s.profiel, pathProfiles, journeyStations[s.van], new Date(exactMs[s.van]))]).filter(([, v]) => v));
+        if (anders.size) return analyzeTrajectory(parsedData, { nu, spotDatum, varianten: profielen.map(p => anders.get(p) || p) });
     }
 
     // --- Padprofielen: op welk pad rijdt de trein, en hoeveel wijkt hij af ---

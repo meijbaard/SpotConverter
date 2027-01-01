@@ -320,28 +320,3 @@ test('Amsterdam - Zwolle over de Flevolijn en de Hanzelijn', () => {
     assert.deepEqual(codes.slice(codes.indexOf('WP')),
         ['WP', 'AMPO', 'ALMM', 'ALM', 'ALMP', 'ALMB', 'ALMO', 'LLS', 'DRON', 'ZLSH', 'ZL']);
 });
-
-test('vaste stops bij Asdar en Hmla: alleen doordeweeks overdag en richting Woerden', () => {
-    const reis = (msg, dag) => analyzeTrajectory(parseMessage(msg), { nu: new Date(2027, 0, dag, 23, 0), spotDatum: new Date(2027, 0, dag) }).journey;
-    const wacht = journey => journey.filter(s => s.waitTime).map(s => [s.code, s.waitTime]);
-    const duur = (journey, code) => Math.round((journey.find(s => s.code === code).finalTime - journey[0].finalTime) / 60000);
-    const MAANDAG = 4, ZATERDAG = 2;
-
-    const overdag = reis('12:14 Amf ri Rtd', MAANDAG);
-    assert.deepEqual(wacht(overdag), [['ASDAR', 20], ['HMLA', 8]]);
-    assert.ok(Math.abs(duur(overdag, 'WD') - 90) <= 2, `anderhalf uur: ${duur(overdag, 'WD')}`);
-    for (const [msg, dag] of [['12:14 Amf ri Rtd', ZATERDAG], ['20:14 Amf ri Rtd', MAANDAG]]) {
-        const door = reis(msg, dag);
-        assert.deepEqual(wacht(door), [], msg);
-        assert.ok(Math.abs(duur(door, 'WD') - 62) <= 2, `${msg}: ${duur(door, 'WD')}`);
-    }
-    // Vertrekt hij voor achten bij de ArenA, dan wacht hij ook na achten nog in Harmelen
-    assert.deepEqual(wacht(reis('19:20 Wp ri Rtd', MAANDAG)), [['ASDAR', 20], ['HMLA', 8]]);
-    // Voorbij de ArenA gespot: alleen Harmelen; op de plek zelf geen extra wachttijd
-    assert.deepEqual(wacht(reis('12:40 Asdar ri Rtd', MAANDAG)), [['HMLA', 8]]);
-    assert.deepEqual(wacht(reis('12:40 Ac ri Rtd', MAANDAG)), [['HMLA', 8]]);
-    // Andere richting, van Amsterdam Centraal en uit Utrecht: geen stops
-    for (const msg of ['12:00 Rtd ri Amf', '12:40 Asd ri Rtd', '12:00 Amf ri Asd', '12:00 Ut ri Rtd', '12:00 Ut ri Gd']) {
-        assert.deepEqual(wacht(reis(msg, MAANDAG)), [], msg);
-    }
-});

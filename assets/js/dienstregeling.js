@@ -87,7 +87,7 @@ export function buildDienstregeling(analysis, datum = new Date(), { targetCode =
     journey.forEach((station, i) => {
         const basis = { code: shortCode(station.code), naam: kortNaam(station.name) };
         if (i === 0) {
-            rijen.push({ ...basis, type: 'V', tijd: HHMM(station.finalTime) });
+            rijen.push({ ...basis, type: 'V', tijd: station.staatTot || HHMM(station.finalTime) });
         } else if (i === laatste) {
             rijen.push({ ...basis, type: 'A', tijd: HHMM(station.finalTime) });
         } else if (stopTijden(station)) {
