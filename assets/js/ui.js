@@ -448,7 +448,8 @@ export function displayResults(basis, { doelCode = null } = {}) {
             ? `grensoponthoud ±${station.waitTime} min`
             : `verwachte wachttijd ${station.waitTime} min`;
         const waitTimeHtml = station.waitTime > 0
-            ? `<div class="timeline-wait">${waitLabel}</div>` : '';
+            ? `<div class="timeline-wait">${waitLabel}</div>`
+            : station.staatTot && !stil ? `<div class="timeline-wait">staat hier meestal tot ±${station.staatTot}</div>` : '';
         const kopmakenHtml = station.kopmaken
             ? '<div class="timeline-wait">maakt hier kop</div>' : '';
         const stop = (!stil && index > 0 && index < laatste) ? stopTijden(station) : null;

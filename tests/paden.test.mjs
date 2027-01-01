@@ -276,3 +276,68 @@ test('dichtstbijzijndPad en wachtTotVolgendPad over de uurgrens', () => {
     assert.equal(wachtTotVolgendPad(profiel, 54), 14);
     assert.equal(padLabel({ start: 53, afwijking: 8, opSlot: false }), 'buiten pad (.53 +8)');
 });
+
+// --- Amersfoort -> Rotterdam: overdag een ander pad dan 's avonds en in het weekend ---
+
+const MAANDAG = 4, ZATERDAG = 2;
+const opDag = (msg, dag) => analyzeTrajectory(parseMessage(msg), { nu: new Date(2027, 0, dag, 23, 30), spotDatum: new Date(2027, 0, dag) }).journey;
+const minuten = (journey, lijst) => lijst.split(' ').map(c => `${c} ${journey.find(s => s.code === c).time.slice(2)}`).join(', ');
+
+test('Amf ri Rtd in de avond en het weekend: de opgegeven minuten', () => {
+    for (const [msg, dag] of [['20:44 Amf ri Rtd', MAANDAG], ['12:44 Amf ri Rtd', ZATERDAG]]) {
+        const j = opDag(msg, dag);
+        assert.equal(minuten(j, 'BRN ASDAR ASB ASHD AC ACO BKL BKLA HMLBA HMLA WD GDG GD HGWBR MDA MDO NWKI NWK CPS RTA RTNGO RTNG RTNGW RTN WSPL RTD'),
+            'BRN :51, ASDAR :25, ASB :26, ASHD :28, AC :30, ACO :31, BKL :38, BKLA :39, HMLBA :43, HMLA :44, WD :46, GDG :56, GD :58, HGWBR :00, MDA :01, MDO :02, NWKI :04, NWK :05, CPS :07, RTA :10, RTNGO :12, RTNG :13, RTNGW :14, RTN :15, WSPL :19, RTD :21');
+        assert.ok(j.every(s => s.waitTime === 0 && s.pad?.id === 'amf-rtd'), msg);
+    }
+});
+
+test('Amf ri Rtd doordeweeks overdag: stil bij Asdar en Hmlba, daarna een half uur later', () => {
+    const j = opDag('12:44 Amf ri Rtd', MAANDAG);
+    assert.equal(minuten(j, 'VSPA ASDAR ASB ASHD AC ACO BKL BKLA HMLBA HMLA WD GD RTD'),
+        'VSPA :21, ASDAR :46, ASB :47, ASHD :49, AC :52, ACO :53, BKL :01, BKLA :02, HMLBA :12, HMLA :14, WD :16, GD :28, RTD :51');
+    assert.deepEqual(j.filter(s => s.waitTime).map(s => [s.code, s.waitTime, s.stop]), [['ASDAR', 24, true], ['HMLBA', 5, true]]);
+    assert.ok(j.every(s => s.pad?.id === 'amf-rtd-dag' && s.pad.opSlot));
+});
+
+test('Welk pad geldt hangt af van de tijd waarop de trein er komt, niet van de spot', () => {
+    assert.equal(opDag('19:44 Amf ri Rtd', MAANDAG)[0].pad.id, 'amf-rtd-dag');
+    const laat = opDag('18:30 Bh ri Rtd', MAANDAG);
+    assert.ok(laat.find(s => s.code === 'AMF').time > '20:00');
+    assert.equal(laat.find(s => s.code === 'ASDAR').waitTime, 0);
+});
+
+test('Gespot terwijl hij bij Asdar stilstaat: de rest van de stop telt mee', () => {
+    for (const tijd of ['12:22', '12:35']) {
+        const j = opDag(`${tijd} Asdar ri Rtd`, MAANDAG);
+        assert.deepEqual([j[0].time, j[0].staatTot, j.find(s => s.code === 'WD').time], [tijd, '12:46', '13:16']);
+    }
+    const weg = opDag('12:47 Asdar ri Rtd', MAANDAG);
+    assert.deepEqual([weg[0].staatTot, weg.find(s => s.code === 'WD').time], [undefined, '13:17']);
+    assert.equal(opDag('12:35 Asdar ri Rtd', ZATERDAG)[0].staatTot, undefined);
+});
+
+test('Het pad geldt niet naar Amsterdam, vanaf Amsterdam, Utrecht of Alphen, en niet terug', () => {
+    for (const msg of ['12:14 Amf ri Asd', '12:14 Amf ri Ndb', '12:40 Asd ri Rtd', '12:00 Ut ri Gd', '12:14 Apn ri Kfh', '12:00 Rtd ri Amf']) {
+        assert.ok(opDag(msg, MAANDAG).every(s => !s.pad), msg);
+    }
+});
+
+test('De dienstregeling noemt de vertrektijd van een vaste stop, niet de spottijd', async () => {
+    const { buildDienstregeling } = await import('../assets/js/dienstregeling.js');
+    const a = analyzeTrajectory(parseMessage('12:25 Asdar ri Rtd RTB 193 515'), { nu: new Date(2027, 0, MAANDAG, 23, 30), spotDatum: new Date(2027, 0, MAANDAG) });
+    assert.equal(buildDienstregeling(a).rijen[0].tijd, '12:46');
+});
+
+test('Halverwege gespot rond 6 en 20 uur: hetzelfde pad als vanaf Amersfoort', () => {
+    for (const [vertrek, dag] of [['19:14', MAANDAG], ['19:44', MAANDAG], ['20:14', MAANDAG], ['20:44', MAANDAG], ['05:44', MAANDAG], ['06:14', MAANDAG], ['19:44', ZATERDAG], ['13:14', MAANDAG]]) {
+        const heel = opDag(`${vertrek} Amf ri Rtd`, dag);
+        for (const code of ['HVS', 'WP', 'ASDAR', 'ASB', 'AC', 'BKL', 'HMLBA', 'WD', 'GD']) {
+            const punt = heel.find(s => s.code === code);
+            const deel = opDag(`${punt.time} ${code} ri Rtd`, dag);
+            assert.equal(deel.at(-1).time, heel.at(-1).time, `${vertrek} dag ${dag}, gespot ${code} ${punt.time}`);
+        }
+    }
+    assert.equal(opDag('20:22 Asdar ri Rtd', MAANDAG)[0].staatTot, '20:46');
+    assert.equal(opDag('06:25 Asdar ri Rtd', MAANDAG)[0].staatTot, undefined);
+});

@@ -64,19 +64,6 @@ def stuk_op_traject(trajecten, a, b):
     return beste
 
 
-def controleer_stops(trajecten):
-    """Vaste stops in snelheden.json: bekende punten, samen op een traject."""
-    for regel in (laad_json(os.path.join(ROOT, "snelheden.json")) or {}).get("stops", []):
-        tag = f"snelheden.json stops [{regel.get('naam')}]"
-        codes = [c for c, _ in regel.get("punten", [])]
-        if not codes or not any(all(c in t for c in codes) for t in trajecten.values()):
-            fouten.append(f"{tag}: {codes} liggen niet samen op een traject")
-        if any(not isinstance(m, (int, float)) or not 0 < m <= 60 for _, m in regel.get("punten", [])):
-            fouten.append(f"{tag}: minuten moeten tussen 0 en 60 liggen")
-        if not set(regel.get("dagen", [])) <= set(range(7)) or not regel.get("van", "") < regel.get("tot", ""):
-            fouten.append(f"{tag}: dagen of tijden kloppen niet")
-
-
 def controleer_paden(trajecten, matrix, netwerk):
     pad = os.path.join(ROOT, "paden.json")
     if not os.path.exists(pad):
@@ -129,7 +116,20 @@ def controleer_paden(trajecten, matrix, netwerk):
             if code not in netwerk:
                 fouten.append(f"{tag}: regelpunt {code} ligt op geen enkel traject")
 
+        if prof.get("variantVan"):
+            if prof["variantVan"] not in {p.get("id") for p in profielen}:
+                fouten.append(f"{tag}: variantVan '{prof['variantVan']}' bestaat niet")
+            if not set(prof.get("dagen") or [9]) <= set(range(7)) \
+                    or not re.match(r"^\d\d:\d\d$", str(prof.get("vanaf"))) or not prof["vanaf"] < prof.get("tot", ""):
+                fouten.append(f"{tag}: dagen, vanaf of tot kloppen niet")
+
+        for code in [prof.get("voorbij"), *(prof.get("nietVia") or [])]:
+            if code and str(code).upper() not in netwerk:
+                fouten.append(f"{tag}: {code} (voorbij/nietVia) ligt op geen enkel traject")
+
         punten = prof.get("punten") or []
+        if prof.get("voorbij") and prof["voorbij"] not in [p[0] for p in punten]:
+            fouten.append(f"{tag}: 'voorbij' {prof['voorbij']} is geen punt van het profiel")
         if len(punten) < 2:
             fouten.append(f"{tag}: minder dan twee punten")
             continue
@@ -307,7 +307,6 @@ def main():
 
     controleer_patronen(stations)
     controleer_aliassen({code.upper() for code in stations})
-    controleer_stops(trajecten)
     controleer_paden(trajecten, matrix, alle_traject_codes)
 
     for w in waarschuwingen:

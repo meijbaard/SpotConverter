@@ -388,3 +388,16 @@ test('radar: de sleutel van een trein verschuift niet door een bericht ervoor', 
     const id = raw => analyseRadar(raw, nu).find(t => /515/.test(t.locomotive)).id;
     assert.equal(id(laatste), id(`13:07 Bh ri Asd RFO 193 150\n\n${laatste}`));
 });
+
+test('vaste stop bij Asdar: op tijd als hij er staat, en na vertrek telt de stop niet mee', () => {
+    const nu = new Date(2027, 0, 4, 13, 24);
+    for (const [tijd, drift] of [['13:20', -2], ['13:23', 0], ['13:45', 0], ['13:49', 3]]) {
+        const [trein] = analyseRadar(`12:44 Amf ri Rtd RTB 193 515 containers\n\n${tijd} Asdar ri Rtd RTB 193 515 containers`, new Date(2027, 0, 4, 13, 50));
+        assert.equal(trein.driftMinuten, drift, tijd);
+    }
+    assert.equal(analyseRadar('12:44 Amf ri Rtd RTB 193xxx containers\n\n13:23 Asdar ri Rtd RTB containers', nu).length, 1);
+    const [stil] = analyseRadar('13:23 Asdar ri Rtd RTB 193 515 staat', nu);
+    const a = radarAnalyse(stil, nu);
+    assert.equal(a.journey.find(s => s.code === 'ASB').naVertrek, 1);
+    assert.match(buildGroupMessage(a, { targetCode: 'WD' }), /Wd ±30 min na vertrek/);
+});

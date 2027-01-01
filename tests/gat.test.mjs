@@ -241,3 +241,17 @@ test('tijden bij de keuzestations lopen nooit terug', () => {
     const s = (m, u = 8) => ({ time: `0${u}:${m}`, finalTime: op(u, m) });
     assert.deepEqual(keuzeTijden([s(25), s(19), s(26)]), ['08:25', '', '08:26']);
 });
+
+test('verschuiven voor het pad Amersfoort - Rotterdam: in Amersfoort past hij op een pad of wacht hij', () => {
+    for (const vertrek of ['13:00', '13:02', '13:03', '13:04', '13:10', '13:25', '13:40']) {
+        const a = spot(`${vertrek} Hgl ri Rtd RFO 193 150`), i = bij(a, 'DV'), dv = a.journey[i].finalTime;
+        for (let naast = -6; naast <= 6; naast++) {
+            zet(patroon(...[-30, 0, 30].map(m => rond(dv, naast + m))), echt);
+            const b = naarGat(a, i);
+            if (!b.gat) continue;
+            const amf = b.journey[bij(b, 'AMF')];
+            assert.ok(amf.pad.opSlot, `${vertrek} ${naast}: ${klok(amf.finalTime)} ${JSON.stringify(amf.pad)}`);
+            assert.equal(b.journey.at(-1).finalTime - a.journey.at(-1).finalTime, amf.finalTime - a.journey[bij(a, 'AMF')].finalTime);
+        }
+    }
+});
