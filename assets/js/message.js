@@ -10,7 +10,7 @@
 // - Verwachte doorkomst is optioneel; "volgens goederenpad" alleen als de
 //   doeltijd echt op een pad valt, anders "berekend"
 
-const SITE = 'spotconverter.markeijbaard.nl';
+const SITE = 'spotconverter.tijmenopstoom.nl';
 
 // Interne pseudo-codes worden in het bericht als spottersafkorting getoond
 const DISPLAY_ALIASES = { 'RHEINE': 'RH', 'SALZBERGEN': 'SBG', 'HSAL': 'SBG', 'HBTH': 'BH' };

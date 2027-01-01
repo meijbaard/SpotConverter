@@ -8,6 +8,7 @@ import { toonGroepenkaart } from './groepenkaart.js';
 import { zoekStations } from './zoeker.js';
 import * as UI from './ui.js';
 
+const TITEL = document.title;
 const EXAMPLE_MESSAGE = '13:07 Bh ri Asd RFO 193 150 met keteltrein';
 
 let spotWacht = null;
@@ -17,6 +18,10 @@ let uitRadar = null; // { trein, tekst } als de analyse uit de radar komt en het
 let laatsteAnalyse = null; // voor de stations op de route in het zoekveld
 
 const MAX_ZOEKRESULTATEN = 60;
+
+// Elk tabblad heeft een eigen adres; docker/nginx.conf geeft op die adressen de app
+const TABPADEN = { spot: '/', radar: '/radar', zoeker: '/stations', patronen: '/patronen', kaart: '/kaart' };
+const tabUitAdres = () => Object.keys(TABPADEN).find(tab => TABPADEN[tab] === window.location.pathname) || 'spot';
 
 // De pagina is meteen te gebruiken; rekenen kan zodra de gegevens er zijn
 let klaar = false;
@@ -29,6 +34,7 @@ const wachtHtml = () => `<p class="muted">${mislukt ? 'Nog geen gegevens: zie de
 
 function initApp() {
     setupEventListeners();
+    if (tabUitAdres() !== 'spot') openTabUitAdres();
     document.querySelector('#laad-melding button')?.addEventListener('click', laadGegevens);
     window.addEventListener('online', () => { if (!klaar) laadGegevens(); });
 
@@ -124,14 +130,22 @@ function registerServiceWorker() {
     });
 }
 
+function openTabUitAdres() {
+    document.querySelector(`.tab-btn[data-tab="${tabUitAdres()}"]`)?.click();
+}
+
 // Koppelt alle acties in de HTML aan de JavaScript-logica
 function setupEventListeners() {
+    // Terug en vooruit in de browser wisselen van tabblad
+    window.addEventListener('popstate', openTabUitAdres);
     const tabContainer = document.getElementById('tab-container');
     if (tabContainer) {
         tabContainer.addEventListener('click', function (e) {
             const btn = e.target.closest('.tab-btn');
             if (!btn) return;
             const tabId = btn.getAttribute('data-tab');
+            if (tabUitAdres() !== tabId) window.history.pushState(null, '', TABPADEN[tabId]);
+            document.title = tabId === 'spot' ? TITEL : `${btn.textContent.trim()} – SpotConverter`;
             document.querySelectorAll('.tab-btn').forEach(b => {
                 b.classList.toggle('active', b === btn);
                 b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
@@ -223,6 +237,7 @@ function setupEventListeners() {
     // Footerlinks naar tabbladen: activeer de bijbehorende tab-knop
     document.querySelectorAll('[data-tab-link]').forEach(link => {
         link.addEventListener('click', e => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return; // in een nieuw tabblad openen
             e.preventDefault();
             const doel = link.getAttribute('data-tab-link');
             document.querySelector(`.tab-btn[data-tab="${doel}"]`)?.click();

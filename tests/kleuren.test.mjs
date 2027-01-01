@@ -34,8 +34,8 @@ const VLAKKEN = ['papier', 'vlak', 'wit', 'waas'];
 const TEKST = [
     ['inkt', [...VLAKKEN, 'waas-diep', 'amber-zacht', 'waarschuwing']],
     ['gedimd', [...VLAKKEN, 'amber-zacht']],
-    ['groen', VLAKKEN],
-    ['groen-donker', [...VLAKKEN, 'waas-diep', 'kaart-land', 'kaart-zee']],
+    ['accent', VLAKKEN],
+    ['accent-donker', [...VLAKKEN, 'waas-diep', 'kaart-land', 'kaart-zee']],
     ['danger', ['papier', 'wit']],
     ['op-vulling', ['vulling', 'vulling-hover', 'voet']],
     ['vulling-diep', ['op-vulling', 'vulling-licht']],

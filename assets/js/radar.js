@@ -615,7 +615,7 @@ const koppelingTekst = trein => [
 export function radarHerkomstHtml(radar) {
     const regels = [radar.herkomst && `Komt uit ${stationNaam(radar.herkomst)}`, ...radar.status, radar.drift, radar.koppeling].filter(Boolean);
     return `
-      <div class="segment segment-groen radar-herkomst">
+      <div class="segment segment-waas radar-herkomst">
         <p><strong>Uit de radar</strong> · ${esc(radar.spoor)}${radar.datum ? ` · ${esc(radar.datum)}` : ''}</p>
         ${regels.map(regel => `<p class="radar-status">${esc(regel.charAt(0).toUpperCase() + regel.slice(1))}</p>`).join('')}
         <button type="button" class="btn btn-ghost" data-terug-radar>Terug naar de radar</button>

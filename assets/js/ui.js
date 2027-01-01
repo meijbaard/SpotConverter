@@ -1,4 +1,5 @@
 // ui.js
+import { treinBeelden } from './beelden.js';
 import { WEEKDAGEN, besteDagen, bordKernzin, verwachtVandaag, werkOpBord } from './bord.js';
 import { icoon } from './iconen.js';
 import { getState, getStationByCode } from './state.js';
@@ -217,45 +218,6 @@ export function renderPatronen() {
     renderVerwachtingsbord();
 }
 
-function getTrainInfoImages(parsedMessage) {
-    const db = getState().materieelDatabase;
-    let images = [];
-    const sortedTypes = Object.keys(db.types || {}).sort((a, b) => b.length - a.length);
-
-    // Treinstel/museummaterieel (Plan V, Mat '54, ...) heeft eigen tekening en geen wagons
-    if (parsedMessage.stock) {
-        const stockImage = db.namen?.[parsedMessage.stock.toLowerCase()];
-        if (stockImage) return [{ src: `assets/images/${stockImage}` }];
-    }
-
-    if (parsedMessage.locomotive) {
-        const locoClean = parsedMessage.locomotive.replace(/[\s-]/g, '');
-        let locoImageFile = db.exact?.[locoClean];
-
-        if (locoImageFile) {
-            images.push({ src: `assets/images/${locoImageFile}`});
-        } else {
-            for (const type of sortedTypes) {
-                if (locoClean.startsWith(type)) {
-                    locoImageFile = db.types[type];
-                    images.push({ src: `assets/images/${locoImageFile}`});
-                    break;
-                }
-            }
-        }
-    }
-    if (images.length === 0 && db.default) {
-         images.push({ src: `assets/images/${db.default}`});
-    }
-
-    if (parsedMessage.cargo && db.wagons?.[parsedMessage.cargo]) {
-        for (let i = 0; i < 4; i++) {
-            images.push({ src: `assets/images/${db.wagons[parsedMessage.cargo]}`});
-        }
-    }
-    return images;
-}
-
 /** Vult het groepsbericht in de doelkaart en koppelt Kopieer en Deel. */
 function setupWhatsAppBlock(analysis, targetCode) {
     const checkbox = document.getElementById('wa-include-eta');
@@ -367,13 +329,13 @@ export function displayResults(analysis, { doelCode = null } = {}) {
         return;
     }
 
-    const images = getTrainInfoImages(analysis.parsedMessage);
-    const imagesHtml = images.map(img => `<img src="${img.src}" alt="" onerror="this.style.display='none'" />`).join('');
+    const images = treinBeelden(analysis.parsedMessage);
+    const imagesHtml = images.map(img => `<img src="assets/images/${img}" alt="" onerror="this.style.display='none'" />`).join('');
 
     const cargoNamen = { 'uc': 'unit cargo-trein', 'militair': 'militaire trein' };
     let cargoText = "goederentrein";
     if (analysis.parsedMessage.stock) {
-        cargoText = "treinstel";
+        cargoText = analysis.parsedMessage.stock === 'Stopmachine' ? 'werktrein' : 'treinstel';
     } else if (analysis.parsedMessage.llt) {
         cargoText = "losse lok (llt)";
     } else if (analysis.parsedMessage.cargo) {
@@ -501,7 +463,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
 
     // Onderschepping: alleen bij een trein die nu onderweg is
     const onderscheppingHtml = isLive ? `
-      <div class="segment segment-groen onderschepping-block">
+      <div class="segment segment-waas onderschepping-block">
         <h2 class="segment-titel">Haal ik hem nog?</h2>
         <p class="somda-bron">Op basis van je locatie en de verwachte doorkomsten.</p>
         <button id="onderschepping-btn" class="btn" type="button">${icoon('plaats')}<span>Check vanaf mijn locatie</span></button>
@@ -519,12 +481,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
         <div class="staat-kader-wrap">
           <div class="staat-vel">
             <div class="staat-merk">
-              <span class="logo-dot">
-                <svg class="brand-logo" viewBox="0 0 100 35" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M 5 15 C 5 5, 15 5, 25 15 S 45 35, 55 25 C 65 15, 75 15, 85 25" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M 75 15 C 75 5, 85 5, 95 15" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
+              <img class="brand-logo" src="assets/images/logo.webp" width="111" height="140" alt="" />
               <span class="staat-merknaam">SpotConverter</span>
             </div>
             <div class="staat-titel">DIENSTREGELING</div>
@@ -689,7 +646,7 @@ function buildSomdaBlock(station) {
     const url = `https://somda.nl/feeds/image/${encodeURIComponent(code)}/${dag}/${tijd}/?limit=8&fg-color=22302a&bg-color=ffffff`;
 
     return `
-      <div class="segment segment-groen somda-block">
+      <div class="segment segment-waas somda-block">
         <h2 class="segment-titel">Rond jouw doorkomst in ${station.name}</h2>
         <button class="somda-img-wrap somda-zoom-knop" type="button" title="Tik om te vergroten" aria-label="Doorkomststaat vergroten">
           <img src="${url}" alt="Doorkomststaat ${station.name} rond ${station.time} (bron: somda.nl)"
