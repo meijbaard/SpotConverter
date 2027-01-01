@@ -146,6 +146,9 @@ async function loadExtrapolationRules() {
     }
 }
 
+/** Routes en eindpunten van de spotgroepen; pas opgehaald als iemand de kaart opent. */
+export const laadSpotgroepen = () => fetchJSON(`${BASE_URL}/spotgroepen.json`);
+
 async function loadNlOmtrek() {
     try {
         const data = await fetchJSON(`${BASE_URL}/nl_omtrek.json`);
@@ -167,7 +170,10 @@ async function loadSpoorkaart() {
 async function loadWerkzaamheden() {
     try {
         const data = await fetchJSON(`${BASE_URL}/werkzaamheden.json`);
-        if (Array.isArray(data.werkzaamheden)) updateState('werkzaamheden', data.werkzaamheden);
+        if (Array.isArray(data.werkzaamheden)) {
+            updateState('werkzaamheden', data.werkzaamheden);
+            updateState('werkzaamhedenOpgehaald', data.opgehaald || null);
+        }
     } catch (error) {
         console.warn("Kon werkzaamheden.json niet laden; werkzaamheden-waarschuwingen staan uit.", error);
     }
