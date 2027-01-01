@@ -1,7 +1,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { laadTestData } from './helpers/data.mjs';
-import { splitChat, extractObservations, groupTrains, analyseRadar } from '../assets/js/radar.js';
+import { splitChat, extractObservations, groupTrains, analyseRadar, leesSpot } from '../assets/js/radar.js';
 
 before(() => laadTestData());
 
@@ -70,8 +70,7 @@ test('groepering: verschillende locnummers blijven verschillende treinen', () =>
 });
 
 test('projectie: de PCC-trein krijgt komende stations richting Bad Bentheim', () => {
-    const nu = new Date();
-    nu.setHours(11, 55, 0, 0);
+    const nu = new Date(2026, 7, 29, 11, 55);
     const treinen = analyseRadar(CHAT, nu);
     const pcc = treinen.find(t => t.observaties.length === 3);
     assert.ok(pcc.journey, 'route gevonden vanaf RSN');
@@ -81,8 +80,7 @@ test('projectie: de PCC-trein krijgt komende stations richting Bad Bentheim', ()
 });
 
 test('projectie: UC Onnen westwaarts zou naar Onnen extrapoleren, oostwaarts naar BH', () => {
-    const nu = new Date();
-    nu.setHours(10, 50, 0, 0);
+    const nu = new Date(2026, 7, 29, 10, 50);
     const treinen = analyseRadar(CHAT, nu);
     const uc = treinen.find(t => t.cargoRaw === 'UC Onnen');
     assert.ok(uc, 'UC Onnen herkend');
@@ -114,4 +112,46 @@ test('radar: buiten een profiel geen pad', () => {
     const nu = new Date(2027, 2, 10, 13, 15);
     const [trein] = analyseRadar('13:07 Bh ri Asd RFO 193 150 met keteltrein', nu);
     assert.equal(trein.pad, null);
+});
+
+test('radar: rond middernacht staat 23:50 vóór 00:10 en is het dezelfde trein', () => {
+    const nu = new Date(2026, 2, 4, 0, 15);
+    const metKop = '[04-03-2026, 00:11:00] Zendertje: 00:10 Hgl ri Amf RFO 193 150\n[03-03-2026, 23:51:00] Zendertje: 23:50 Odz ri Amf RFO 193 150';
+    for (const chat of [metKop, metKop.replace(/\[[^\]]*\] Zendertje: /g, '').replace('\n', '\n\n')]) {
+        const treinen = analyseRadar(chat, nu);
+        assert.equal(treinen.length, 1);
+        assert.deepEqual(treinen[0].observaties.map(o => o.tijd), ['23:50', '00:10']);
+        assert.equal(treinen[0].laatste.station, 'HGL');
+        assert.ok(Math.abs(treinen[0].driftMinuten) < 30, `afwijking ${treinen[0].driftMinuten}`);
+        assert.ok(treinen[0].komend.length > 0 && treinen[0].komend[0].overMinuten < 30);
+    }
+});
+
+test('radar: spot van vlak voor middernacht, verstuurd erna, hoort bij gisteren', () => {
+    const [o] = extractObservations('[04-03-2026, 00:03:00] Zendertje: 23:58 Hgl ri Amf RFO 193 150');
+    assert.equal(o.moment.getTime(), new Date(2026, 2, 3, 23, 58).getTime());
+    const [straks] = extractObservations('[03-03-2026, 23:55:00] Zendertje: 00:05 Hgl ri Amf RFO 193 150');
+    assert.equal(straks.moment.getTime(), new Date(2026, 2, 4, 0, 5).getTime());
+});
+
+test('radar: dezelfde loc op twee dagen is niet dezelfde trein, en gisteren is voorbij', () => {
+    const treinen = analyseRadar('[02-03-2026, 10:01:00] X: 10:00 Bh ri Amf RFO 193 150\n[03-03-2026, 11:01:00] X: 11:00 Hgl ri Amf RFO 193 150', new Date(2026, 2, 3, 11, 5));
+    assert.equal(treinen.length, 2);
+    assert.equal(treinen[0].komend.length, 0);
+    assert.ok(treinen[1].komend.length > 0);
+});
+
+test('leesSpot: WhatsApp-kop eraf, datum bewaard, naam is geen station', () => {
+    const { parsed, spotDatum } = leesSpot('[03-03-2026, 13:20:05] Ut Amf: 13:07 Bh ri Asd RFO 193 150');
+    assert.equal(parsed.timestamp, '13:07');
+    assert.deepEqual(parsed.routeCodes, ['BH', 'ASD']);
+    assert.equal(spotDatum.getTime(), new Date(2026, 2, 3, 13, 7).getTime());
+
+    const zonderTijd = leesSpot('[03-03-2026, 13:20:05] Zendertje: Bh ri Asd RFO 193 150').parsed;
+    assert.equal(zonderTijd.timestamp, '13:20');
+    assert.match(zonderTijd.originalMessage, /^13:20 Bh/);
+
+    const los = leesSpot('13:07 Bh ri Asd RFO 193 150');
+    assert.equal(los.spotDatum, null);
+    assert.equal(los.parsed.originalMessage, '13:07 Bh ri Asd RFO 193 150');
 });

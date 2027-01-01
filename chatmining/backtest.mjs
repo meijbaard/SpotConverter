@@ -398,6 +398,7 @@ export function analyseerBericht(bericht, id = 0) {
         route: routeVan(parsed.routeCodes),
         doel: heeftStation ? parsed.routeCodes[parsed.routeCodes.length - 1] : null,
         ladingen: ladingenVan(bericht.tekst),
+        kenmerken: grensKenmerken(bericht.tekst, parsed),
         meerdereTreinen: false,
         plausibel: false,
         reis: null,
@@ -724,6 +725,138 @@ export function meetPadminuten(waarnemingen, { minimum = MIN_PADWAARNEMINGEN, in
 // --- f. Grenspassage --------------------------------------------------------
 
 const GRENS = 'BH';
+const MAX_GRENS_MIN = 360;      // langer geleden: waarschijnlijk een andere rit van dezelfde loc
+const MIN_KENMERK = 5;          // minder ritten per waarde: niet tonen en niet mee rekenen
+const HUSSELRONDES = 200;
+
+// Wat zegt de melder over de trein? De eerste die past telt.
+const MELDSOORTEN = [
+    ['vertrek', /\b(?:vertrek|vertrekt|vertrokken|weggereden)\b/i],
+    ['aankomst', /\b(?:aankomst|aangekomen|binnen|binnenkomst|gearriveerd)\b/i],
+    ['staat stil', /\b(?:staat|staan|stond|wacht|wachtend|wachten|opgesteld|geparkeerd)\b/i],
+    ['rijdt door', /\b(?:door|doorkomst|langs|voorbij|passage|passeert)\b/i]
+];
+
+/** Wat bij de spot al bekend is en het oponthoud zou kunnen verklaren. */
+function grensKenmerken(tekst, parsed) {
+    return {
+        melding: MELDSOORTEN.find(([, re]) => re.test(tekst))?.[0] || 'zegt niets',
+        vervoerder: parsed.carrier || 'onbekend',
+        lading: parsed.llt ? 'losse loc' : (parsed.cargo || 'onbekend'),
+        locserie: parsed.locomotive ? parsed.locomotive.split(' ')[0] : 'onbekend'
+    };
+}
+
+/**
+ * Elke passage westwaarts: een melding in Duitsland en de eerstvolgende melding
+ * van dezelfde loc voorbij de grens, ook over middernacht. Anders dan bij de
+ * locketens hoeft de melding niet de eerste van de dag te zijn. Van een trein die
+ * in Duitsland vaker gemeld is telt de eerste melding.
+ */
+export function grensPassages(waarnemingen, indeling) {
+    const { groep } = indeling;
+    const absoluut = w => w.dagNr * 1440 + w.tijdMin;
+    const koers = w => (w.reis?.length > 1 ? richtingTussen(w.reis[0].code, w.reis.at(-1).code, indeling) : 'onbekend');
+    const perLoc = new Map();
+    for (const w of waarnemingen) {
+        if (w.meerdereTreinen) continue;
+        for (const loc of w.locs || []) {
+            if (!perLoc.has(loc)) perLoc.set(loc, []);
+            perLoc.get(loc).push(w);
+        }
+    }
+    const gezien = new Set(), uit = [];
+    for (const lijst of perLoc.values()) {
+        lijst.sort((a, b) => absoluut(a) - absoluut(b) || a.id - b.id);
+        let start = null;
+        for (const w of lijst) {
+            if (start && absoluut(w) - absoluut(start) > MAX_GRENS_MIN) start = null;
+            const duits = groep.get(w.station) === 'Duitsland';
+            if (duits) {
+                if (koers(w) === 'west') start ||= w;
+                else if (koers(w) === 'oost') start = null;
+                continue;
+            }
+            if (!start) continue;
+            const punt = start.reis.find((s, i) => i > 0 && s.code === w.station);
+            const minutenLater = absoluut(w) - absoluut(start);
+            if (punt && koers(w) !== 'oost' && !gezien.has(start.id)) {
+                gezien.add(start.id);
+                uit.push({
+                    anker: start.id, van: start.station, naar: w.station, richting: 'west',
+                    ankerMin: start.tijdMin, dagNr: start.dagNr, voorspeld: punt.verstreken, minutenLater,
+                    kenmerken: start.kenmerken
+                });
+            }
+            start = null;
+        }
+    }
+    return uit;
+}
+
+/** Vaste reeks 'willekeurige' getallen, zodat elke run hetzelfde geeft. */
+function vasteWillekeur(zaad) {
+    let x = zaad;
+    return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+}
+
+/**
+ * Voorspelt een kenmerk het oponthoud? Per waarde de mediaan, geleerd op de ene
+ * helft van de dagen en gemeten op de andere. 'toeval' is het aandeel van de
+ * rondes waarin hetzelfde kenmerk, door elkaar gehusseld, minstens zo goed
+ * voorspelt: alleen een laag aandeel wijst op een echt verband.
+ */
+function meetKenmerken(ritten) {
+    // Uitschieters van uren tellen als een uur, anders bepalen die de hele score
+    const MAX = 60;
+    const helft = ritten.map(r => Math.abs(r.dagNr) % 2);
+    const score = waarden => {
+        const fouten = new Array(ritten.length);
+        for (const h of [0, 1]) {
+            const perWaarde = new Map(), alles = [];
+            ritten.forEach((r, i) => {
+                if (helft[i] === h) return;
+                alles.push(r.oponthoud);
+                if (!perWaarde.has(waarden[i])) perWaarde.set(waarden[i], []);
+                perWaarde.get(waarden[i]).push(r.oponthoud);
+            });
+            const basis = mediaan(alles);
+            const wacht = new Map([...perWaarde].map(([w, o]) => [w, o.length >= MIN_KENMERK ? mediaan(o) : basis]));
+            ritten.forEach((r, i) => { if (helft[i] === h) fouten[i] = (wacht.get(waarden[i]) ?? basis) - r.oponthoud; });
+        }
+        return { fouten, gemiddeld: fouten.reduce((t, f) => t + Math.min(MAX, Math.abs(f)), 0) / fouten.length };
+    };
+    const regel = waarden => {
+        const { fouten, gemiddeld } = score(waarden);
+        return { ...kengetallen(fouten), gemiddeld };
+    };
+    const uit = { zonder: regel(ritten.map(() => '')), perKenmerk: {} };
+    for (const naam of Object.keys(ritten[0].kenmerken)) {
+        const waarden = ritten.map(r => r.kenmerken[naam]);
+        const echt = regel(waarden);
+        const willekeur = vasteWillekeur(20261231);
+        let minstensZoGoed = 0;
+        for (let ronde = 0; ronde < HUSSELRONDES; ronde++) {
+            const h = [...waarden];
+            for (let i = h.length - 1; i > 0; i--) {
+                const j = Math.floor(willekeur() * (i + 1));
+                [h[i], h[j]] = [h[j], h[i]];
+            }
+            if (score(h).gemiddeld <= echt.gemiddeld) minstensZoGoed++;
+        }
+        const waardenLijst = {};
+        for (const w of [...new Set(waarden)].sort()) {
+            const o = ritten.filter(r => r.kenmerken[naam] === w).map(r => r.oponthoud);
+            if (o.length < MIN_KENMERK) continue;
+            waardenLijst[w] = {
+                n: o.length, p25: kwantiel(o, 0.25), mediaan: mediaan(o), p75: kwantiel(o, 0.75),
+                boven30: aandeel(o.filter(x => x > 30).length, o.length)
+            };
+        }
+        uit.perKenmerk[naam] = { ...echt, toeval: minstensZoGoed / HUSSELRONDES, waarden: waardenLijst };
+    }
+    return uit;
+}
 const halfuurWacht = (aankomst, minimaal, start) => {
     const klaar = aankomst + minimaal;
     return minimaal + ((((start - klaar) % 30) + 30) % 30);
@@ -780,9 +913,18 @@ export function meetGrens(paren, { indeling = null } = {}) {
 
     const ritten = [...perAnker.values()].filter(p => totGrens.has(p.van)).map(p => {
         const nu = p.van === GRENS ? 0 : vast;
+        const aankomst = p.ankerMin + totGrens.get(p.van);
+        const uur = Math.floor(aankomst / 60) % 24, kwartier = Math.floor((aankomst % 60) / 15) * 15;
+        const weekdag = (p.dagNr + 3) % 7; // 0 = maandag
         return {
             van: p.van, dagNr: p.dagNr, nu,
-            aankomst: p.ankerMin + totGrens.get(p.van),
+            kenmerken: {
+                spotplek: p.van, ...p.kenmerken,
+                dagdeel: ['nacht 0-6', 'ochtend 6-12', 'middag 12-18', 'avond 18-24'][Math.floor(uur / 6)],
+                dag: weekdag >= 5 ? 'weekend' : 'werkdag',
+                'aankomst Bh': `.${String(kwartier).padStart(2, '0')}-.${kwartier + 14}`
+            },
+            aankomst,
             oponthoud: p.minutenLater - (p.voorspeld - nu)
         };
     });
@@ -840,7 +982,8 @@ export function meetGrens(paren, { indeling = null } = {}) {
         spotErvoor: ritten.some(r => !bijGrens(r)) ? kiesBeste(ritten.filter(r => !bijGrens(r)), minuten, (_, k) => k) : null,
         halfuurpad: kiesBeste(ritten, halfuren, (r, [m, s]) => halfuurWacht(r.aankomst, bijGrens(r) ? 0 : m, s))
     } : null;
-    return { n: ritten.length, perVan, vertrek, vergelijking, afgesteld };
+    const kenmerken = helften.every(h => h.length >= 2 * MIN_KENMERK) ? meetKenmerken(ritten) : null;
+    return { n: ritten.length, perVan, vertrek, vergelijking, afgesteld, kenmerken };
 }
 
 // --- Alles bij elkaar --------------------------------------------------------
@@ -881,7 +1024,7 @@ export function backtest(tekst, { van = null, tot = null } = {}) {
         nauwkeurigheid,
         placebo: meetPlacebo(waarnemingen, { echt, indeling }),
         padminuten: meetPadminuten(waarnemingen, { indeling }),
-        grens: meetGrens(paren, { indeling }),
+        grens: meetGrens(grensPassages(waarnemingen, indeling), { indeling }),
         routes: meetRoutes(waarnemingen),
         doelen: meetDoelen(ketens, indeling)
     };
@@ -985,6 +1128,17 @@ export function samenvatting(resultaat) {
             + `halfuurpad .${String(a.halfuurpad[1]).padStart(2, '0')}/.${a.halfuurpad[1] + 30} na minstens ${a.halfuurpad[0]} min`);
     } else {
         regels.push('  te weinig ritten om rekenregels te vergelijken');
+    }
+    if (g.kenmerken) {
+        regels.push('  wat voorspelt het oponthoud? (gemiddeld = gemiddelde fout, hooguit 60 min per rit; toeval = hoe vaak gehusselde ritten even goed scoren; laag is een echt verband)');
+        const rij = (naam, k) => `    ${naam.padEnd(14)} mediaan ${getal(k.mediaanAbs)}   ≤10:${pct(k.binnen10)}   gemiddeld ${k.gemiddeld.toFixed(1)}`;
+        regels.push(rij('geen kenmerk', g.kenmerken.zonder));
+        for (const [naam, k] of Object.entries(g.kenmerken.perKenmerk).sort((a, b) => a[1].gemiddeld - b[1].gemiddeld)) {
+            regels.push(`${rij(naam, k)}   toeval ${pct(k.toeval)}`);
+            for (const [waarde, w] of Object.entries(k.waarden).sort((a, b) => a[1].mediaan - b[1].mediaan)) {
+                regels.push(`      ${waarde.padEnd(14)} n=${String(w.n).padStart(3)}   kwart ≤ ${getal(w.p25)}   mediaan ${getal(w.mediaan)}   driekwart ≤ ${getal(w.p75)}   >30 min:${pct(w.boven30)}`);
+            }
+        }
     }
 
     kop('g. Route per lading: via Zutphen/Arnhem of via Amersfoort (dagen, tussen haakjes meldingen)');
