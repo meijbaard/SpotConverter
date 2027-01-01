@@ -284,7 +284,7 @@ De reizigerstreinen komen twee keer per week uit de treindienst van het NDOV Lok
       - ./geheim:/etc/nginx/geheim:ro
 ```
 
-De container leest het bestand bij de start (`docker/40-ns-sleutel.sh`): na het plaatsen of vervangen van de sleutel dus `docker compose up -d --force-recreate`. In `docker logs spotconverter` staat of hij gevonden is, nooit de sleutel zelf. Samen doen alle bezoekers hooguit 120 vragen per minuut aan NS.
+De container leest het bestand bij de start (`docker/40-ns-sleutel.sh`): na het plaatsen of vervangen van de sleutel dus `docker compose up -d --force-recreate`. In `docker logs spotconverter-site` staat of hij gevonden is, nooit de sleutel zelf. Samen doen alle bezoekers hooguit 120 vragen per minuut aan NS.
 
 Zonder dat bestand, en op GitHub Pages, blijft de geplande dienstregeling staan.
 
@@ -298,10 +298,10 @@ Commit & push naar `main` publiceert. `.github/workflows/pages.yml` levert daarn
 
 | Doel | Wat | Waar het landt |
 |---|---|---|
-| GitHub Pages | de repo als Pages-artefact | `spotconverter.tijmenopstoom.nl` (CNAME + `.nojekyll`); de homeserver verwijst `spotconverter.markeijbaard.nl` door |
-| GHCR | een nginx-image met de repo erin | `ghcr.io/meijbaard/spotconverter:main` |
+| GitHub Pages | de repo als Pages-artefact | reserve: het domein wijst naar de VPS, niet naar Pages |
+| GHCR | een nginx-image met de repo erin | `ghcr.io/meijbaard/spotconverter:main`; de VPS draait dit op `spotconverter.tijmenopstoom.nl` en verwijst `spotconverter.markeijbaard.nl` door |
 
-De homeserver haalt dat image elke tien minuten op en draait het als container `spotconverter-site`. Beide doelen staan los van elkaar: gaat het publiceren van het image mis, dan wordt Pages gewoon bijgewerkt, en andersom. Zolang dat zo blijft, is terugvallen op Pages één DNS-wijziging. De serverkant staat in [`homemachines/spotconverter/`](https://github.com/meijbaard/homemachines); de achtergrond bij de verhuizing in [HOMESERVER-MIGRATIE.md](HOMESERVER-MIGRATIE.md).
+De VPS haalt dat image zelf op en draait het als container `spotconverter-site`. Beide doelen staan los van elkaar: gaat het publiceren van het image mis, dan wordt Pages gewoon bijgewerkt, en andersom. Zolang dat zo blijft, is terugvallen op Pages één DNS-wijziging. De serverkant staat in [`homemachines/spotconverter/`](https://github.com/meijbaard/homemachines); de achtergrond bij de verhuizing in [HOMESERVER-MIGRATIE.md](HOMESERVER-MIGRATIE.md).
 
 Er is geen build-stap: de repo *ís* de site. Wat er in het image belandt is dus precies wat `.dockerignore` overlaat — de HTML, `assets/`, de CSV- en JSON-bestanden in de root en `afstanden_check/out_osm/osm_stations_coords.json`. De Python-scripts, de testsuite en de documentatie blijven erbuiten.
 
