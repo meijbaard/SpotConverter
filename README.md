@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.14.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.15.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -320,13 +320,19 @@ MIT © 2025–2026 Mark Eijbaard
 
 ## Changelog
 
-### v5.14.0 — Beter leesbaar langs het spoor
+### v5.15.0 — Beter leesbaar langs het spoor
 
 - **Donkere weergave**: volgt je toestel, of kies zelf met de knop rechtsboven. De keuze blijft op je toestel
 - **Meer contrast, grotere letters en knoppen**: tekst heeft overal minstens 4,5:1 contrast, knoppen zijn minstens 44 pixels hoog. Op mobiel scrolt de kop mee, zodat er meer ruimte is voor het antwoord
 - **Kleur alleen waar die iets betekent**: amber is "let op", een groen label is een echt goederenpad. "Gespot" en de aftelling zijn neutraal
 - **Kaart zonder kleurraadsel**: ring = gespot, gevuld = doelstation, vierkant = eindpunt, driehoek = nu. Plaatsnamen overlappen niet meer en vallen niet meer buiten beeld
 - Lijniconen in plaats van emoji, een zichtbare focusrand op elke knop en een link "Naar de inhoud" voor toetsenbordgebruikers
+
+### v5.14.0 — Radar: eerst wat bij jou langskomt
+
+- **Doelstation in de radar**: treinen die nog langs je doelstation komen staan bovenaan, de eerste voorop, met de verwachte tijd daar. Daaronder de andere treinen onderweg, en onderaan wat al voorbij is of geen route heeft
+- **Net te laat?** Een trein die er volgens de berekening al had moeten zijn blijft een kwartier staan (langer bij oponthoud aan de grens), want treinen komen vaker later dan eerder
+- **"ri NL"** en "ri Duitsland" geven ook in de radar een route
 
 ### v5.13.1 — Radar en spotveld kennen de datum
 

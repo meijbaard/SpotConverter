@@ -1,7 +1,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { laadTestData } from './helpers/data.mjs';
-import { splitChat, extractObservations, groupTrains, analyseRadar, leesSpot } from '../assets/js/radar.js';
+import { splitChat, extractObservations, groupTrains, analyseRadar, leesSpot, verdeelTreinen } from '../assets/js/radar.js';
 
 before(() => laadTestData());
 
@@ -154,4 +154,36 @@ test('leesSpot: WhatsApp-kop eraf, datum bewaard, naam is geen station', () => {
     const los = leesSpot('13:07 Bh ri Asd RFO 193 150');
     assert.equal(los.spotDatum, null);
     assert.equal(los.parsed.originalMessage, '13:07 Bh ri Asd RFO 193 150');
+});
+
+test('radar: treinen langs het doelstation eerst, op tijd daar en niet op tijd van melding', () => {
+    const nu = new Date(2026, 2, 4, 14, 0);
+    const chat = ['13:20 Bh ri Amf RFO 193 150', '13:55 Apd ri Amf LTE 193 151', '13:50 Hgl ri Bh DBC 193 152',
+        '08:00 Bh ri Amf RTB 193 153', '13:58 Dv RFO 193 154'].join('\n\n');
+    const codes = lijst => lijst.map(t => t.locomotive);
+    const metDoel = verdeelTreinen(analyseRadar(chat, nu), 'STO', nu);
+    assert.deepEqual(codes(metDoel.langs), ['193 151', '193 150'], 'Apd is eerder in Stroe dan Bh');
+    assert.deepEqual(codes(metDoel.onderweg), ['193 152']);
+    assert.deepEqual(codes(metDoel.rest), ['193 153', '193 154']);
+    assert.ok(metDoel.langs[0].doorkomst.overMinuten > 0);
+
+    const zonder = verdeelTreinen(analyseRadar(chat, nu), null, nu);
+    assert.deepEqual(codes(zonder.onderweg), ['193 150', '193 152', '193 151'], 'zonder doel: volgorde van melding');
+});
+
+test('radar: een trein die er net had moeten zijn blijft staan, een uur later niet meer', () => {
+    const langs = nu => verdeelTreinen(analyseRadar('13:00 Hgl ri Amf RFO 193 150', nu), 'AML', nu).langs;
+    const verwacht = langs(new Date(2026, 2, 4, 13, 1))[0].doorkomst.overMinuten + 1;
+    const later = langs(new Date(2026, 2, 4, 13, verwacht + 8));
+    assert.equal(later[0].doorkomst.overMinuten, -8);
+    assert.equal(langs(new Date(2026, 2, 4, 14, verwacht)).length, 0);
+});
+
+test('radar: doel voorbij de gemelde richting is een aanname; ri NL geeft een route', () => {
+    const nu = new Date(2026, 2, 4, 13, 10);
+    const langs = (m, doel) => verdeelTreinen(analyseRadar(m, nu), doel, nu).langs;
+    const pcc = '13:07 Bh ri Hgl RTB 193 150 met pcc';
+    assert.equal(langs(pcc, 'AMF')[0].doorkomst.aanname, true);
+    assert.equal(langs(pcc, 'ODZ')[0].doorkomst.aanname, false);
+    assert.equal(langs('13:07 Bh ri NL RFO 193 150', 'HGL').length, 1);
 });

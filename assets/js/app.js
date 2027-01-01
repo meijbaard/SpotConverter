@@ -2,7 +2,7 @@
 import { initializeData, gegevensUitOpslag } from './api.js';
 import { analyseerSpot } from './richting.js';
 import { leesSpot, renderRadar } from './radar.js';
-import { initDoelkiezer } from './doelkiezer.js';
+import { huidigDoel, initDoelkiezer } from './doelkiezer.js';
 import { zoekStations } from './zoeker.js';
 import * as UI from './ui.js';
 
@@ -20,7 +20,8 @@ async function initApp() {
         await initializeData();
 
         // UI initialiseren na succesvol laden
-        initDoelkiezer({ getAnalyse: () => laatsteAnalyse, onKies: processMessage });
+        initDoelkiezer({ getAnalyse: () => laatsteAnalyse, onKies: () => { processMessage(); toonRadar(); } });
+        toonRadar();
         UI.renderPatronen();
 
         setupEventListeners();
@@ -157,7 +158,7 @@ function setupEventListeners() {
     const radarInput = document.getElementById('radarInput');
     const radarBtn = document.getElementById('radar-btn');
     const radarPasteBtn = document.getElementById('radar-paste-btn');
-    const runRadar = () => renderRadar(radarInput?.value || '');
+    const runRadar = toonRadar;
     if (radarBtn) radarBtn.addEventListener('click', runRadar);
     if (radarInput) {
         radarInput.addEventListener('input', () => {
@@ -178,6 +179,10 @@ function setupEventListeners() {
             }
         });
     }
+}
+
+function toonRadar() {
+    renderRadar(document.getElementById('radarInput')?.value || '', huidigDoel());
 }
 
 function processMessage() {

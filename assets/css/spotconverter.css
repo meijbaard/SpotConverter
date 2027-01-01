@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SpotConverter — huisstijl "Perron" (v5.14)
+   SpotConverter — huisstijl "Perron" (v5.15)
    Ronde vormen, duidelijk gescheiden segmenten, pill-knoppen.
    Flessengroen + warm crème, amber alleen voor "let op".
    Fonts: Bricolage Grotesque (koppen) + Figtree (interface), zelf gehost.
@@ -634,6 +634,9 @@ select.input { appearance: auto; }
 /* --- Groepsradar ------------------------------------------------------------ */
 .radar-textarea { height: 12rem; }
 .radar-kaart { padding: 1rem 1.15rem; }
+.radar-groep { margin: 1.1rem 0 0.5rem; font-size: var(--letter-kop); color: var(--groen-donker); }
+.radar-doel { margin: 0.5rem 0; padding: 0.5rem 0.8rem; border-radius: var(--hoek); background: var(--waas); font-size: var(--letter-basis); }
+.radar-doel strong { font-size: var(--letter-titel); font-variant-numeric: tabular-nums; margin-right: 0.3rem; }
 .radar-titel { font-size: var(--letter-basis); color: var(--groen-donker); }
 .radar-meta { margin-top: 0.15rem; font-size: var(--letter-klein); color: var(--gedimd); }
 .radar-pad { color: var(--groen); font-weight: 600; }
