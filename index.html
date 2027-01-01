@@ -87,6 +87,10 @@
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h8a4 4 0 0 1 0 8H9a4 4 0 0 0 0 8h8"/></svg>
             <span>Patronen</span>
           </button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-kaart" data-tab="kaart">
+            <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5"/></svg>
+            <span>Kaart</span>
+          </button>
         </nav>
         <button type="button" class="thema-knop" data-thema-knop aria-label="Donkere weergave" title="Lichte of donkere weergave" aria-pressed="false" hidden>
           <svg class="thema-maan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
@@ -130,25 +134,27 @@
           <h2 class="panel-title">Wat kan SpotConverter?</h2>
           <p class="uitleg-intro">Plak een spotbericht uit de WhatsApp-groep en SpotConverter vertaalt het naar route, verwachte doorkomsttijden en een kant-en-klaar groepsbericht. Alles draait in je browser: geen account, geen tracking, en de app werkt ook offline langs de baan.</p>
           <div class="uitleg-grid">
-            <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><h3>Spot-analyse</h3><p>Herkent tijd, station, richting, vervoerder, locnummer en lading in vrije berichttekst — ook spottersafkortingen, NVR-nummers en locaties tussen twee stations.</p></div>
+            <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><h3>Zie wanneer hij langskomt</h3><p>Plak een spotbericht. Je krijgt de route en de verwachte tijd op jouw station.</p></div>
+            <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 11.5Z"/></svg><h3>Deel het met de groep</h3><p>Er staat een bericht klaar volgens de Gouden Formule. Kopieer het of deel het via WhatsApp.</p></div>
+            <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/></svg><h3>Volg de hele groep</h3><p>Plak een stuk groepschat in de Radar en zie welke treinen nog langs jouw station komen.</p></div>
+          </div>
+          <details class="uitklap uitleg-meer">
+            <summary>Meer mogelijkheden</summary>
+            <div class="uitleg-grid">
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><h3>Doorkomsttijden</h3><p>Berekend met gemeten snelheden per baanvak en uitgelijnd op de vaste goederenpaden, afgeleid uit ruim een jaar echte groepsspots.</p></div>
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5"/></svg><h3>Routekaart</h3><p>De route op het echte spoornet, met plaatsnamen en — bij een trein die nu rijdt — de geschatte actuele positie.</p></div>
-            <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/></svg><h3>Groepsradar</h3><p>Plak een stuk groepschat en zie welke treinen er nu onderweg zijn: meldingen worden automatisch per trein gebundeld, met aftelklok.</p></div>
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><h3>Haal ik hem nog?</h3><p>Eén tik op je locatie en je ziet per station of je de trein nog haalt, per fiets of auto. Je locatie verlaat je apparaat niet.</p></div>
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17.4v.1"/></svg><h3>Werkzaamheden</h3><p>Loopt de route door een werkgebied (NS-opendata), dan zie je direct dat omleiding of uitval waarschijnlijk is.</p></div>
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.1M4 12h.1M4 18h.1"/></svg><h3>Verwachtingsbord</h3><p>Welke vaste systemen — Katy, PCC, Volvo, Lovosice — rijden vandaag doorgaans, met tijdvenster.</p></div>
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 21l2-4m6 4-2-4"/></svg><h3>Doelstation-info</h3><p>Live OV-fietsaantallen en voorzieningen (koffie, toilet, kluizen) van je doelstation.</p></div>
-            <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 11.5Z"/></svg><h3>Groepsbericht</h3><p>Een bericht volgens de Gouden Formule, met optionele verwachte doorkomst — kopieer of deel direct via WhatsApp. Plus een klassieke doorkomststaat als PDF.</p></div>
-          </div>
+            </div>
+          </details>
         </section>
-          <pre id="parsed-data-output" class="debug-output" style="display: none;"></pre>
-        </div>
 
-        <div class="debug-block">
-          <div class="debug-header">
-            <h2>Geparsede data (voor analyse)</h2>
-            <button id="toggle-data-btn" class="btn btn-small btn-ghost" type="button">(Toon)</button>
-          </div>
+        <details class="debug-block uitklap">
+          <summary>Geparsede data (voor analyse)</summary>
+          <pre id="parsed-data-output" class="debug-output"></pre>
+        </details>
       </section>
 
       <section class="tab-panel panel-naakt hidden" id="tab-radar" role="tabpanel">
@@ -177,8 +183,40 @@
       <section class="card tab-panel hidden" id="tab-patronen" role="tabpanel">
         <h2 class="panel-title">Vandaag verwacht</h2>
         <div id="verwachtingsbord-output"></div>
-        <h2 class="panel-title bord-subkop">Bekende treinpatronen</h2>
-        <div id="patronen-output" class="grid-2"></div>
+        <details class="uitklap patronen-alle">
+          <summary><h2 class="panel-title">Alle bekende treinpatronen</h2></summary>
+          <div id="patronen-output" class="grid-2"></div>
+        </details>
+      </section>
+
+      <section class="card tab-panel hidden" id="tab-kaart" role="tabpanel">
+        <h2 class="panel-title">Spotgroepen op de kaart</h2>
+        <p class="gk-inleiding">Zes groepen, hun routes en de eindpunten van de treinen.</p>
+        <div id="gk-groepen" class="gk-knoppen" role="group" aria-label="Kies een spotgroep"></div>
+        <div id="gk-gebieden" class="gk-knoppen" role="group" aria-label="Ga naar een gebied">
+          <button type="button" class="gk-groep" data-gk-gebied="heel">Nederland</button>
+          <button type="button" class="gk-groep" data-gk-gebied="rotterdam">Rotterdam</button>
+          <button type="button" class="gk-groep" data-gk-gebied="amsterdam">Amsterdam</button>
+        </div>
+        <div class="gk-indeling">
+          <div>
+            <div id="gk-kaart" class="gk-kaart" tabindex="0" role="group" aria-label="Kaart: schuif met de pijltjestoetsen, zoom met plus en min">
+              <div class="gk-tekening"></div>
+              <div class="gk-zoom">
+                <button type="button" data-gk-zoom="in" aria-label="Inzoomen">+</button>
+                <button type="button" data-gk-zoom="uit" aria-label="Uitzoomen">−</button>
+              </div>
+            </div>
+          </div>
+          <div id="gk-info" class="gk-info" aria-live="polite"><p class="muted">Kaart laden…</p></div>
+        </div>
+        <p class="kaart-legenda">
+          <span class="kaart-leg"><svg viewBox="0 0 16 16" aria-hidden="true"><rect class="gk-eindpunt" x="3.5" y="3.5" width="9" height="9"/></svg>eindpunt: haven, terminal of emplacement</span>
+          <span class="kaart-leg"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="gk-plaats" cx="8" cy="8" r="4"/></svg>station</span>
+          <span class="kaart-leg"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="gk-overig" d="M0 8H16"/></svg>andere goederenroute, geen eigen groep</span>
+          <span class="kaart-leg"><svg class="gk-leg-samen" viewBox="0 0 32 16" aria-hidden="true"><path class="gk-lijn gk-hoofd gk-samen-a" d="M0 8H32"/><path class="gk-lijn gk-hoofd gk-samen-b" d="M0 8H32"/></svg>wisselende kleuren: route van meer groepen</span>
+          <span class="kaart-bron">Zoomen: twee vingers, de knoppen, of Ctrl en scrollen. Spoor: ProRail (CC BY 4.0) en NS Spoorkaart-API; landgrens: CBS/Kadaster via cartomap. <a href="bronnen.html">Alle bronnen</a></span>
+        </p>
       </section>
 
     </main>
@@ -201,6 +239,7 @@
           <a href="#" data-tab-link="radar">Groepsradar</a>
           <a href="#" data-tab-link="zoeker">Stationszoeker</a>
           <a href="#" data-tab-link="patronen">Patronen &amp; verwachtingsbord</a>
+          <a href="#" data-tab-link="kaart">Kaart van de spotgroepen</a>
           <a href="#uitleg">Wat kan SpotConverter?</a>
         </nav>
         <nav class="footer-kolom" aria-label="Informatie">
@@ -217,7 +256,7 @@
         </nav>
       </div>
       <div class="container footer-onder">
-        <p>Versie 5.15.4 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
+        <p>Versie 5.17.1 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
         <p>Gebouwd op openbare bronnen — zie <a href="bronnen.html">Bronnen &amp; spelregels</a>. Geen officiële dienst van NS of ProRail.</p>
         <p>Fotografie: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></p>
       </div>

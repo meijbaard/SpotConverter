@@ -1,4 +1,5 @@
 // ui.js
+import { bordKernzin, verwachtVandaag, werkOpBord } from './bord.js';
 import { icoon } from './iconen.js';
 import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
@@ -6,6 +7,7 @@ import { kaartSegmentHtml } from './kaart.js';
 import { renderStationInfo } from './stationinfo.js';
 import { buildGroupMessage, foutUitleg, gemeldeCode, grensmargeTekst, vindDoel } from './message.js';
 import {
+    bronregelHtml, margeInDoelkaart,
     aftelTekst, doelKaartHtml, escHtml, isLiveReis, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
 import { huidigDoel, kiesDoel } from './doelkiezer.js';
@@ -75,8 +77,11 @@ export function geenRouteHtml(analysis) {
       </div>`;
 }
 
-/** Kanttekeningen bij de route: doorgetrokken eindpunt, vervallen via-punt, tijdmarge aan de grens. */
-export function routeNotitiesHtml(analysis) {
+/**
+ * Kanttekeningen bij de route: doorgetrokken eindpunt, vervallen via-punt en
+ * (`metMarge`) de tijdmarge aan de grens, als de doelkaart die niet al noemt.
+ */
+export function routeNotitiesHtml(analysis, { metMarge = true } = {}) {
     const notities = [];
     if (analysis.richtingSchatting) {
         const { richting, goed } = analysis.richtingSchatting;
@@ -95,7 +100,7 @@ export function routeNotitiesHtml(analysis) {
     if ((analysis.opmerkingen || []).includes('via-punt-vervallen')) {
         notities.push('een via-station uit je bericht is weggelaten, omdat de route er anders twee keer langs komt');
     }
-    if (analysis.grensmarge) {
+    if (metMarge && analysis.grensmarge) {
         notities.push(escHtml(grensmargeTekst(analysis.grensmarge, stationNaam(analysis.grensmarge.code))));
     }
     if (!notities.length) return '';
@@ -108,14 +113,15 @@ export function werkzaamhedenHtml(lijst, { context = 'route' } = {}) {
     const items = lijst.map(w => {
         const tot = werkzaamhedenTot(w.tot);
         const gevolg = w.gevolg ? ` — ${escHtml(w.gevolg)}` : '';
-        return `<li><strong>${escHtml(w.titel)}</strong>${tot ? ` (${tot})` : ''}${gevolg}</li>`;
+        const treinen = w.treinen ? ` · onder meer op de route van ${escHtml(w.treinen.join(', '))}` : '';
+        return `<li><strong>${escHtml(w.titel)}</strong>${tot ? ` (${tot})` : ''}${gevolg}${treinen}</li>`;
     }).join('');
     const uitleg = context === 'route'
         ? 'Grote kans dat de trein wordt omgeleid of niet rijdt; de tijden hieronder gelden alleen zonder omleiding.'
-        : 'Systemen over dit gebied rijden vandaag waarschijnlijk om, of niet.';
+        : 'Deze treinen rijden vandaag mogelijk om, of niet.';
     return `
       <div class="segment werkzaamheden-block" role="alert">
-        <div class="werkzaamheden-kop">${icoon('letop')}Werkzaamheden op ${context === 'route' ? 'deze route' : 'de corridor'}</div>
+        <div class="werkzaamheden-kop">${icoon('letop')}Werkzaamheden op ${context === 'route' ? 'deze route' : 'de route van een vaste trein'}</div>
         <ul class="werkzaamheden-lijst">${items}</ul>
         <p class="werkzaamheden-uitleg">${uitleg} <span class="werkzaamheden-bron">Bron: NS-opendata.</span></p>
       </div>`;
@@ -141,57 +147,48 @@ export function renderSearchResults(results, hasQuery, totaal = results.length) 
         + (totaal > results.length ? `<p class="muted zoek-rest">De eerste ${results.length} van ${totaal}. Typ verder om te verfijnen.</p>` : '');
 }
 
-export function toggleParsedData() {
-    let block = document.getElementById("parsed-data-output");
-    let btn = document.getElementById("toggle-data-btn");
-    if (!block || !btn) return;
-    const isHidden = block.style.display === "none" || block.style.display === "";
-    block.style.display = isHidden ? "block" : "none";
-    btn.textContent = isHidden ? "(Verberg)" : "(Toon)";
-}
-
-const DAGNAMEN = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
+let bordGetoond = '';
 
 /** Verwachtingsbord: welke bekende systemen rijden vandaag doorgaans? */
-export function renderVerwachtingsbord() {
+export function renderVerwachtingsbord(nu = new Date()) {
     const container = document.getElementById("verwachtingsbord-output");
-    const trainPatterns = getState().trainPatterns;
+    const { trainPatterns, werkzaamheden } = getState();
     if (!container || !trainPatterns) return;
 
-    const vandaag = DAGNAMEN[(new Date().getDay() + 6) % 7];
-    const verwacht = Object.values(trainPatterns)
-        .filter(p => Array.isArray(p.frequentDays) && p.frequentDays.includes(vandaag))
-        .sort((a, b) => (b.frequency || 0) - (a.frequency || 0));
-
-    // Werkzaamheden die vandaag actief zijn: het bord is dan minder zeker
-    const nu = new Date();
-    const dagStart = new Date(nu); dagStart.setHours(0, 0, 0, 0);
-    const dagEind = new Date(nu); dagEind.setHours(23, 59, 59, 0);
-    const vandaagWerk = (getState().werkzaamheden || []).filter(w => {
-        const van = w.van ? new Date(w.van) : null;
-        const tot = w.tot ? new Date(w.tot) : null;
-        return (!van || van <= dagEind) && (!tot || tot >= dagStart);
-    });
-    const werkHtml = werkzaamhedenHtml(vandaagWerk, { context: 'dag' });
-
-    if (!verwacht.length) {
-        container.innerHTML = werkHtml + '<p class="muted">Geen vaste systemen bekend voor vandaag.</p>';
-        return;
-    }
-
+    const verwacht = verwachtVandaag(trainPatterns, nu);
     const rijen = verwacht.map(p => {
-        const vensters = (p.vensters || []).map(v =>
-            `${v.van}–${v.tot}${v.richting ? ` ${v.richting}waarts` : ''}`).join(' · ');
+        const vensters = p.vensters.map(v =>
+            `${v.van}–${v.tot}${v.richting ? ` ${v.richting}waarts` : ''}`).join('<br>');
         return `<li class="bord-rij">
             <span class="bord-venster">${vensters || 'tijden wisselen'}</span>
-            <span class="bord-naam"><strong>${p.name}</strong>${p.carrier ? ` · ${p.carrier}` : ''}</span>
+            <span class="bord-naam"><strong>${escHtml(p.name)}</strong>${p.carrier ? ` · ${escHtml(p.carrier)}` : ''}${p.nu ? ' <span class="badge badge-gespot">nu</span>' : ''}</span>
         </li>`;
     }).join('');
 
-    container.innerHTML = werkHtml + `
-        <ul class="bord-lijst">${rijen}</ul>
-        <p class="somda-bron">Op basis van 14 maanden groepsspots — kansen, geen dienstregeling.</p>`;
+    const html = `<p class="kernzin">${escHtml(bordKernzin(verwacht))}</p>`
+        + werkzaamhedenHtml(werkOpBord(werkzaamheden, verwacht, nu), { context: 'dag' })
+        + (rijen ? `<ul class="bord-lijst">${rijen}</ul>
+        <p class="somda-bron">Op basis van 14 maanden groepsspots — kansen, geen dienstregeling.</p>` : '');
+    if (html === bordGetoond) return;
+    bordGetoond = html;
+    container.innerHTML = html;
 }
+
+// 'Nu' op het bord loopt mee zolang het in beeld staat
+const werkBordBij = () => { if (!document.hidden && document.getElementById('verwachtingsbord-output')?.offsetParent) renderVerwachtingsbord(); };
+globalThis.document?.addEventListener('visibilitychange', werkBordBij);
+if (globalThis.document) setInterval(werkBordBij, 60000);
+
+// Een dichtgeklapte dienstregeling hoort wel op papier
+let openVoorAfdruk = null;
+globalThis.addEventListener?.('beforeprint', () => {
+    openVoorAfdruk = document.querySelector('details.staat-block:not([open])');
+    if (openVoorAfdruk) openVoorAfdruk.open = true;
+});
+globalThis.addEventListener?.('afterprint', () => {
+    if (openVoorAfdruk) openVoorAfdruk.open = false;
+    openVoorAfdruk = null;
+});
 
 export function renderPatronen() {
     const container = document.getElementById("patronen-output");
@@ -202,9 +199,9 @@ export function renderPatronen() {
         const dagen = Array.isArray(p.frequentDays) ? p.frequentDays.join(', ') : '';
         return `
         <div class="pattern-block">
-            <div class="pattern-name">${p.name}</div>
-            <div class="pattern-desc">${p.description}</div>
-            <div class="pattern-route">Route: ${p.commonRouteCodes.map(c => getStationByCode(c)?.name_long || c).join(" → ")}</div>
+            <div class="pattern-name">${escHtml(p.name)}</div>
+            <div class="pattern-desc">${escHtml(p.description || '')}</div>
+            <div class="pattern-route">Route: ${escHtml((p.commonRouteCodes || []).map(c => getStationByCode(c)?.name_long || c).join(" → "))}</div>
             ${dagen ? `<div class="pattern-route">Vooral op: ${dagen}</div>` : ''}
         </div>`;
     }).join("");
@@ -483,7 +480,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     const timelineSegment = `
       <div class="segment segment-wit timeline-block">
         <h2 class="segment-titel">Verwachte doorkomst</h2>
-        ${routeNotitiesHtml(analysis)}
+        ${routeNotitiesHtml(analysis, { metMarge: !margeInDoelkaart(analysis, doel.index) })}
         ${timelineHtml}
         ${legendaHtml(analysis.journey)}
       </div>
@@ -501,10 +498,11 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     const somdaHtml = buildSomdaBlock(doel.station);
 
     // Dienstregeling in doorkomststaat-stijl (Courier, kader, logo erboven)
+    const staatOpen = journeyOutput.querySelector('.staat-block')?.open;
     const staat = buildDienstregeling(analysis, new Date(), { targetCode });
     const staatHtml = staat ? `
-      <div class="segment segment-wit staat-block">
-        <h2 class="segment-titel">Dienstregeling</h2>
+      <details class="segment segment-wit staat-block uitklap"${staatOpen ? ' open' : ''}>
+        <summary><h2 class="segment-titel">Dienstregeling</h2></summary>
         <div class="staat-kader-wrap">
           <div class="staat-vel">
             <div class="staat-merk">
@@ -523,7 +521,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
         <div class="staat-acties">
           <button id="staat-pdf-btn" class="btn" type="button">Download als PDF</button>
         </div>
-      </div>
+      </details>
     ` : '';
 
     const werkzaamheden = werkzaamhedenOpRoute(analysis.journey);
@@ -547,7 +545,8 @@ export function displayResults(analysis, { doelCode = null } = {}) {
       <div class="resultaat-grid">
         <div class="res-smal">${headerHtml}${werkzaamhedenBlok}${stationInfoBlok}${somdaHtml}</div>
         <div class="res-breed">${timelineSegment}${onderscheppingHtml}${kaartBlok}${staatHtml}</div>
-      </div>`;
+      </div>
+      ${bronregelHtml(getState().werkzaamhedenOpgehaald, nu)}`;
     setupWhatsAppBlock(analysis, targetCode);
     setupDoelkeuze(analysis);
     startAftellen();

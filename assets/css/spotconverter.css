@@ -61,6 +61,14 @@
   --kaart-kust: #d3d8c8;
   --kaart-spoor: #b3c0a6;
   --kaart-trein: #c0392b;
+  --groep-bentheim: #c8201f;  /* de zes spotgroepen: alleen op de kaart, altijd met naam */
+  --groep-betuwe: #17753f;
+  --groep-brabant: #1f5fbf;
+  --groep-ijssel: #7a4312;
+  --groep-limburg: #7d239e;
+  --groep-zeeland: #b05a00;
+  --groep-overig: #66726a;
+  --op-groep: #ffffff;
 
   /* Vaste maten; tests/vormregels.test.mjs bewaakt dat er geen bij komen */
   --hoek: 10px;               /* labels en meldingen binnen een vlak */
@@ -115,6 +123,14 @@
   --kaart-kust: #3b4b41;
   --kaart-spoor: #4f6256;
   --kaart-trein: #ff7b68;
+  --groep-bentheim: #ff8a80;
+  --groep-betuwe: #5fd08c;
+  --groep-brabant: #86b6ff;
+  --groep-ijssel: #d3a67e;
+  --groep-limburg: #d9a2f2;
+  --groep-zeeland: #ffb454;
+  --groep-overig: #93a399;
+  --op-groep: #121815;
 }
 }
 
@@ -452,6 +468,23 @@ select.input { appearance: auto; }
 .geen-route .segment-titel { color: var(--danger); }
 .geen-route p { margin: 0; line-height: var(--regel); }
 
+/* Het antwoord in één zin, bovenaan Radar en Patronen */
+.kernzin { margin: 0 0 0.9rem; font-family: var(--display); font-size: var(--letter-kop); font-weight: 600; line-height: var(--regel-strak); color: var(--groen-donker); }
+.journey-output > .kernzin { padding: 0.25rem 0.5rem 0; }
+
+/* Dichtgeklapt blok: pijltje en titel zijn samen de knop */
+.uitklap > summary { min-height: 44px; display: flex; align-items: center; gap: 0.7rem; cursor: pointer; font-weight: 600; color: var(--groen); border-radius: var(--hoek); list-style: none; }
+.uitklap > summary::-webkit-details-marker { display: none; }
+.uitklap > summary::before { content: ''; flex-shrink: 0; width: 0.5rem; height: 0.5rem; margin-left: 0.2rem; border: solid var(--groen); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.uitklap[open] > summary::before { transform: rotate(45deg); }
+.uitklap > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.uitklap > summary :is(h2, h3) { margin: 0; }
+.uitklap[open] > summary { margin-bottom: 0.6rem; }
+.staat-block.uitklap { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.staat-block.uitklap[open] { padding-bottom: 1.25rem; }
+.staat-block > summary { margin-left: 0.6rem; }
+.bronregel { margin: 0.2rem 0 0; padding: 0 0.5rem; font-size: var(--letter-klein); color: var(--gedimd); }
+
 /* --------------------------------------------------------------------------
    Dienstregeling (doorkomststaat in Courier, met kader en logo erboven)
    -------------------------------------------------------------------------- */
@@ -488,7 +521,7 @@ select.input { appearance: auto; }
 /* De staat is breed (Courier); minder witruimte links en rechts zodat hij
    zonder scrollen in de brede kolom past */
 .staat-block { padding-left: 0.55rem; padding-right: 0.55rem; }
-.staat-block .segment-titel, .staat-block .staat-acties { padding-left: 0.6rem; }
+.staat-block .staat-acties { padding-left: 0.6rem; }
 .staat-acties { margin-top: 0.85rem; }
 
 /* --------------------------------------------------------------------------
@@ -593,8 +626,7 @@ select.input { appearance: auto; }
    Debug & footer
    -------------------------------------------------------------------------- */
 .debug-block { margin-top: 1.6rem; }
-.debug-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
-.debug-header h2 { font-size: var(--letter-basis); font-weight: 700; color: var(--gedimd); }
+.debug-block > summary { color: var(--gedimd); }
 .debug-output {
   padding: 1rem; background: var(--voet); color: var(--op-voet);
   font-size: var(--letter-klein); border-radius: var(--rond-klein); overflow-x: auto;
@@ -627,8 +659,8 @@ select.input { appearance: auto; }
 }
 
 /* Smalle tablet: kop met tabs en themaknop past alleen zonder tabiconen */
-@media (min-width: 640px) and (max-width: 759px) {
-  .tab-btn { padding: 0.5rem 0.75rem; }
+@media (min-width: 640px) and (max-width: 819px) {
+  .tab-btn { padding: 0.5rem 0.55rem; }
   .tab-btn .tab-icon { display: none; }
 }
 
@@ -666,11 +698,11 @@ select.input { appearance: auto; }
     padding: 0.45rem 0; border-bottom: 1px solid var(--waas);
 }
 .bord-venster {
-    min-width: 9.5rem; font-variant-numeric: tabular-nums;
+    width: 10.5rem; flex-shrink: 0; font-variant-numeric: tabular-nums;
     font-size: var(--letter-bij); color: var(--gedimd);
 }
 .bord-naam { font-size: var(--letter-bij); }
-.bord-subkop { margin-top: 1.6rem; }
+.patronen-alle { margin-top: 1.2rem; }
 
 /* Werkzaamheden-waarschuwingen (NS-opendata) */
 .werkzaamheden-block {
@@ -847,4 +879,83 @@ select.input { appearance: auto; }
     width: min(1100px, 96vw); max-height: 92vh; object-fit: contain;
     background: var(--tekening); border-radius: var(--rond-klein); padding: 0.6rem;
     box-shadow: 0 12px 40px rgba(var(--schaduw), 0.4);
+}
+
+/* --- Kaart van de spotgroepen ------------------------------------------------ */
+.gk-inleiding { margin: -0.3rem 0 0.8rem; color: var(--gedimd); }
+.gk-knoppen { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.6rem 0; }
+.gk-groep, .gk-punt {
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0.35rem 0.9rem;
+  font: inherit; font-size: var(--letter-bij); font-weight: 600; color: var(--groen-donker); cursor: pointer;
+  background: var(--wit); border: 1.5px solid var(--rand); border-radius: var(--pill);
+}
+.gk-groep:hover, .gk-punt:hover { background: var(--waas); }
+.gk-groep[aria-pressed="true"] { background: var(--waas-diep); border: 2.5px solid var(--groen-donker); padding: 0.28rem 0.83rem; }
+.gk-staal { width: 1.4rem; height: 0.5rem; border-radius: var(--pill); background: currentColor; flex-shrink: 0; }
+.gk-kaart {
+  position: relative; height: min(68vh, 30rem); overflow: hidden; border-radius: var(--rond-klein);
+  background: var(--kaart-zee); touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.gk-kaart.gk-ingezoomd { touch-action: none; }
+.gk-tekening, .gk-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: inherit; }
+.gk-svg { cursor: grab; }
+.gk-svg:active { cursor: grabbing; }
+.gk-wereld path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.gk-wereld .gk-land { fill: var(--kaart-land); stroke: var(--kaart-kust); stroke-width: 1; }
+.gk-net, .gk-net path { stroke: var(--kaart-spoor); stroke-width: 1; }
+.gk-net-fijn, .gk-dichtbij .gk-net-grof { display: none; }
+.gk-dichtbij .gk-net-fijn { display: inline; }
+.gk-overig { fill: none; stroke: var(--groep-overig); stroke-width: 2.2; }
+.gk-lijn { fill: none; }
+.gk-lijn.gk-hoofd { stroke-width: 5; }
+.gk-lijn.gk-zij { stroke-width: 2.4; }
+.gk-rand { stroke: var(--kaart-land); }
+.gk-rand.gk-hoofd { stroke-width: 7.5; }
+.gk-rand.gk-zij { stroke-width: 4; }
+.gk-wereld .gk-streep { stroke-linecap: butt; }
+.gk-dof { opacity: 0.22; }
+.gk-samen-a { stroke: var(--groep-bentheim); }
+.gk-samen-b { stroke: var(--groep-ijssel); stroke-dasharray: 9 9; stroke-dashoffset: -9; }
+.kaart-leg .gk-leg-samen { width: 2rem; }
+.gk-eindpunt { fill: var(--groen-donker); stroke: var(--kaart-land); stroke-width: 1.5; }
+.gk-plaats { fill: var(--kaart-land); stroke: var(--groen-donker); stroke-width: 1.6; }
+.gk-gekozen { stroke: var(--kaart-trein); stroke-width: 3; }
+.gk-boven { pointer-events: none; }
+.gk-naam {
+  font-size: var(--letter-klein); font-weight: 500; fill: var(--inkt);
+  paint-order: stroke; stroke: var(--kaart-land); stroke-width: 3px; stroke-linejoin: round;
+}
+.gk-naam-groot, .gk-naam-gekozen { font-weight: 700; }
+.gk-naam-gebied { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; fill: var(--gedimd); }
+.gk-naam-eindpunt { fill: var(--groen-donker); }
+.gk-bord rect { fill: currentColor; stroke: var(--kaart-land); stroke-width: 1.5; }
+.gk-bord text { font-size: var(--letter-klein); font-weight: 700; fill: var(--op-groep); }
+.gk-zoom { position: absolute; left: 0.6rem; top: 0.6rem; display: grid; gap: 0.4rem; }
+.gk-zoom button {
+  width: 44px; height: 44px; font: inherit; font-size: var(--letter-titel); font-weight: 600; line-height: var(--regel-cijfer);
+  color: var(--groen-donker); background: var(--wit); border: 1.5px solid var(--rand); border-radius: 50%; cursor: pointer;
+}
+.gk-zoom button:hover { background: var(--waas); }
+.gk-zoom button[aria-disabled="true"] { color: var(--rand); cursor: default; background: var(--wit); }
+.gk-info { padding: 0.9rem 1.1rem; border-radius: var(--rond-klein); background: var(--waas); overflow-wrap: anywhere; }
+.gk-info p { margin: 0.25rem 0 0.5rem; }
+.gk-titel { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: var(--letter-kop); color: var(--groen-donker); }
+.gk-titel:focus { outline: none; box-shadow: none; }
+.gk-code { font-size: var(--letter-bij); font-weight: 600; color: var(--gedimd); }
+.gk-gebied { margin: 0.8rem 0 0.35rem; font-size: var(--letter-basis); color: var(--groen-donker); }
+.gk-lijst { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+@media (min-width: 860px) {
+  .gk-indeling { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1rem; align-items: start; }
+  .gk-kaart { height: min(74vh, 44rem); }
+  .gk-info { max-height: min(74vh, 44rem); overflow-y: auto; }
+}
+@media (max-width: 639px) {
+  #gk-groepen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #gk-groepen .gk-groep { padding-inline: 0.6rem; gap: 0.35rem; }
+  #gk-gebieden { flex-wrap: nowrap; }
+  #gk-gebieden .gk-groep { flex: 1 1 auto; justify-content: center; padding: 0.35rem 0.5rem; }
+}
+@media (max-width: 355px) {
+  #gk-groepen { grid-template-columns: minmax(0, 1fr); }
+  #gk-gebieden { flex-wrap: wrap; }
 }

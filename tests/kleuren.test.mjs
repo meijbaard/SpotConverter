@@ -27,6 +27,8 @@ const contrast = (a, b) => {
     return (x + 0.05) / (y + 0.05);
 };
 
+const GROEPEN = ['bentheim', 'betuwe', 'brabant', 'ijssel', 'limburg', 'zeeland'].map(g => `groep-${g}`);
+
 // [voorgrond, achtergronden]
 const VLAKKEN = ['papier', 'vlak', 'wit', 'waas'];
 const TEKST = [
@@ -38,6 +40,8 @@ const TEKST = [
     ['op-vulling', ['vulling', 'vulling-hover', 'voet']],
     ['vulling-diep', ['op-vulling', 'vulling-licht']],
     ['op-voet', ['voet']],
+    ['inkt', ['kaart-land', 'kaart-zee']],
+    ...GROEPEN.map(g => ['op-groep', [g]]),
     ['op-voet-zacht', ['voet']],
     ['op-waarschuwing', ['waarschuwing']]
 ];
@@ -46,7 +50,9 @@ const VORM = [
     ['amber-lijn', ['amber-zacht']],
     ['focus', VLAKKEN],
     ['focus', ['focus-tegen']],
-    ['kaart-trein', ['kaart-land', 'kaart-zee']]
+    ['kaart-trein', ['kaart-land', 'kaart-zee']],
+    ['groep-overig', ['kaart-land']],
+    ...GROEPEN.map(g => [g, ['kaart-land', 'kaart-zee', 'wit', 'waas']])
 ];
 
 for (const [naam, kleur] of Object.entries(THEMAS)) {

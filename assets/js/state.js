@@ -16,6 +16,7 @@ const state = {
     speedProfile: null,
     richtingkennis: null, // model voor spots met één station (richting.js)
     werkzaamheden: [],
+    werkzaamhedenOpgehaald: null, // peildatum uit het bestand zelf
     spoorkaart: null,
     nlOmtrek: null,
     materieelDatabase: {

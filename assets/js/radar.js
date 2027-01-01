@@ -465,6 +465,28 @@ export function radarPadTekst(pad) {
 /** Is het pad onzeker (buiten het venster, verouderd of afgeleid)? Dan de zwakke stijl. */
 export const radarPadZwak = pad => !pad.opSlot || !!pad.verouderd || pad.bron === 'afgeleid';
 
+/** Het antwoord in één zin (platte tekst), uit de verdeling van verdeelTreinen. */
+export function radarKernzin({ langs, onderweg, rest = [] }, doelNaam = '') {
+    const treinen = n => `${n} ${n === 1 ? 'trein' : 'treinen'}`;
+    const vanaf = t => (t.grensmarge?.gespot ? 'op zijn vroegst om' : 'om');
+    if (langs.length) {
+        const { time, overMinuten, aanname } = langs[0].doorkomst;
+        const een = langs.length === 1;
+        const begin = `${treinen(langs.length)} ${een ? 'komt' : 'komen'} nog langs ${doelNaam}`;
+        if (overMinuten < 0) return `${begin}; ${een ? 'die' : 'de eerste'} werd om ${time} verwacht en kan elk moment komen${aanname ? ', als hij doorrijdt' : ''}.`;
+        return `${begin}, ${een ? '' : 'de eerste '}${vanaf(langs[0])} ${time}${aanname ? ', als hij doorrijdt' : ''}.`;
+    }
+    // Zonder richting is er geen route: dan weten we niet of hij nog komt
+    const onbekend = rest.filter(t => !t.journey).length;
+    const extra = onbekend ? ` Van ${treinen(onbekend)} is de richting onbekend.` : '';
+    const wie = onbekend ? 'Geen trein met een bekende route' : 'Geen van deze treinen';
+    if (!onderweg.length) return (doelNaam ? `${wie} komt nog langs ${doelNaam}.` : `${wie} is nog onderweg.`) + extra;
+    if (doelNaam) return `${wie} komt nog langs ${doelNaam}. Wel onderweg: ${treinen(onderweg.length)}.${extra}`;
+    const eerste = onderweg.reduce((a, b) => (b.komend[0].overMinuten < a.komend[0].overMinuten ? b : a));
+    const { time, name } = eerste.komend[0];
+    return `${treinen(onderweg.length)} onderweg, ${onderweg.length === 1 ? '' : 'de eerste '}${vanaf(eerste)} ${time} in ${name}.`;
+}
+
 /** De regel met de tijd op het doelstation, bovenaan de kaart. */
 function doorkomstHtml({ time, overMinuten, aanname }, naam) {
     const wanneer = overTekst(overMinuten) + (overMinuten < 0 ? ' verwacht, kan later zijn' : '');
@@ -478,6 +500,14 @@ globalThis.document?.addEventListener('visibilitychange', () => {
     if (!document.hidden) ververs();
 });
 
+/** Nieuwe inhoud, waarbij een opengeklapt blok open blijft. */
+function zetHtml(container, html) {
+    const open = container.querySelector('.radar-rest')?.open;
+    container.innerHTML = html;
+    const rest = container.querySelector('.radar-rest');
+    if (open && rest) rest.open = true;
+}
+
 /** Rekent de radar opnieuw uit voor het huidige moment, en past het scherm alleen aan als er iets verandert. */
 function ververs() {
     const container = document.getElementById('radar-output');
@@ -488,7 +518,7 @@ function ververs() {
     // Stil bijwerken: niet voorlezen en niet opnieuw laten infaden
     container.setAttribute('aria-live', 'off');
     container.classList.add('ververst');
-    container.innerHTML = html;
+    zetHtml(container, html);
 }
 
 export function renderRadar(raw, doelCode = null) {
@@ -509,7 +539,7 @@ export function renderRadar(raw, doelCode = null) {
     const geplakt = getoond?.raw === raw ? getoond.geplakt : nu;
     const html = radarHtml(raw, doelCode, nu, geplakt);
     getoond = { raw, doelCode, geplakt, html };
-    container.innerHTML = html;
+    zetHtml(container, html);
     ververser = setInterval(ververs, 30000);
 }
 
@@ -584,13 +614,14 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
           </div>`;
     };
 
-    const { langs, onderweg, rest } = verdeelTreinen(treinen, doelCode, nu);
+    const verdeling = verdeelTreinen(treinen, doelCode, nu);
+    const { langs, onderweg, rest } = verdeling;
     const groep = (titel, lijst) => (lijst.length
         ? `<h3 class="radar-groep">${esc(titel)}</h3>${lijst.map(kaart).join('')}` : '');
-    return (doelCode
-        ? groep(`Komt nog langs ${doelNaam}`, langs)
-            || `<p class="muted">Geen van deze treinen komt nog langs ${esc(doelNaam)}.</p>`
-        : '')
+    return `<p class="kernzin">${esc(radarKernzin(verdeling, doelNaam))}</p>`
+        + groep(`Komt nog langs ${doelNaam}`, langs)
         + groep(doelCode ? 'Andere treinen onderweg' : 'Onderweg', onderweg)
-        + groep('Al voorbij of zonder route', rest);
+        + (rest.length ? `<details class="radar-rest uitklap">
+            <summary><h3 class="radar-groep">Al voorbij of zonder route (${rest.length})</h3></summary>
+            ${rest.map(kaart).join('')}</details>` : '');
 }
