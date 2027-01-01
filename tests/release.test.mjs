@@ -104,7 +104,7 @@ test('elke tekening uit materieel.json gaat in de opslag', () => {
 test('hooguit twintig tekeningen van Arthur, allemaal genoemd en in de kleine versie', () => {
     const { tekeningen } = JSON.parse(lees('materieel.json')).arthur;
     assert.ok(tekeningen.length <= 20);
-    const png = readdirSync(join(ROOT, 'assets/images')).filter(f => f.endsWith('.png') && !/icon|manifest/.test(f));
+    const png = readdirSync(join(ROOT, 'assets/images')).filter(f => f.endsWith('.png') && !/icoon|manifest/.test(f));
     assert.deepEqual(png.sort(), [...tekeningen].sort()); // eigen tekeningen zijn svg
     for (const naam of tekeningen) {
         const hoogte = readFileSync(join(ROOT, 'assets/images', naam)).readUInt32BE(20);
