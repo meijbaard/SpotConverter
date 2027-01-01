@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { laadTestData } from './helpers/data.mjs';
 import { parseMessage } from '../assets/js/parser.js';
 import { analyzeTrajectory } from '../assets/js/routing.js';
-import { getState } from '../assets/js/state.js';
-import { maakProjectie, treinPositie, kaartNaam, kaartSvg } from '../assets/js/kaart.js';
+import { getState, updateState } from '../assets/js/state.js';
+import { maakProjectie, treinPositie, kaartNaam, kaartSvg, routeLijn } from '../assets/js/kaart.js';
 import { vatStationInfoSamen } from '../assets/js/stationinfo.js';
 
 before(() => laadTestData());
@@ -139,4 +139,39 @@ test('kaart: elke plaatsnaam staat het dichtst bij zijn eigen stip', () => {
             assert.ok(afstand(tweede) > afstand(dichtst), naam);
         }
     }
+});
+
+test('spoorlijnen.json past bij trajecten.json: elk paar buurstations staat erin', () => {
+    const lees = naam => JSON.parse(readFileSync(new URL(`../${naam}`, import.meta.url)));
+    const { lijnen, recht } = lees('spoorlijnen.json');
+    const mist = new Set();
+    for (const t of Object.values(lees('trajecten.json'))) {
+        t.slice(1).forEach((b, i) => {
+            const [x, y] = [t[i], b].sort();
+            if (!lijnen[`${x}|${y}`] && !recht.includes(`${x}-${y}`)) mist.add(`${x}-${y}`);
+        });
+    }
+    assert.deepEqual([...mist], [], 'draai python3 spotgroepen/maak_spoorlijnen.py');
+});
+
+test('kaart: de route volgt het spoor, in beide richtingen, en slaat een zijtak over', () => {
+    const punt = (code, lon, lat) => ({ code, lon, lat });
+    const oud = getState().spoorlijnen;
+    updateState('spoorlijnen', { lijnen: {
+        'A|B': [[5, 52], [5.1, 52.1], [5.2, 52]], 'B|C': [[5.2, 52], [5.3, 52]], 'A|C': [[5, 52], [5.1, 52.1], [5.3, 52]]
+    } });
+    try {
+        const [a, b, c, x] = [punt('A', 5.01, 52), punt('B', 5.2, 52), punt('C', 5.3, 52), punt('X', 5.5, 52)];
+        assert.deepEqual(routeLijn([a, b]).stukken[0].punten, [[5, 52], [5.1, 52.1], [5.2, 52]]);
+        assert.deepEqual(routeLijn([b, a]).stukken[0].punten, [[5.2, 52], [5.1, 52.1], [5, 52]]);
+        assert.equal(routeLijn([a, b]).route[0].lon, 5, 'het station schuift naar het spoor');
+        assert.deepEqual(routeLijn([a, b, c]).stukken.map(s => [s.van, s.tot]), [[0, 2]]);
+        assert.deepEqual(routeLijn([a, b, c], new Set(['B'])).stukken.map(s => [s.van, s.tot]), [[0, 1], [1, 2]], 'kopmaken blijft zichtbaar');
+        assert.deepEqual(routeLijn([c, x]).stukken[0].punten, [[5.3, 52], [5.5, 52]], 'zonder spoor een rechte lijn');
+
+        // Halverwege de tijd is hij halverwege het spoor; staat hij stil, dan op het station
+        const r = routeLijn([{ ...a, finalTime: new Date(0) }, { ...b, finalTime: new Date(20 * 60000), waitTime: 10 }]);
+        assert.ok(treinPositie(r.route, new Date(5 * 60000), r.stukken).lat > 52.09);
+        assert.equal(treinPositie(r.route, new Date(15 * 60000), r.stukken).lon, 5.2);
+    } finally { updateState('spoorlijnen', oud); }
 });

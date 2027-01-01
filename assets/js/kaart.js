@@ -2,7 +2,8 @@
 // Achtergrond: de echte spoorgeometrie uit spoorkaart.json (NS Spoorkaart-API);
 // zolang dat bestand ontbreekt worden rechte lijnen tussen de trajectstations
 // getekend. Daaroverheen: de berekende route, de spot-/doel-/eindpunten en —
-// bij een trein die nu onderweg is — de geschatte actuele positie.
+// bij een trein die nu onderweg is — de geschatte actuele positie. De route volgt
+// het echte spoor uit spoorlijnen.json; waar dat ontbreekt is het een rechte lijn.
 
 import { getState, getStationByCode } from './state.js';
 import { escHtml } from './weergave.js';
@@ -55,8 +56,55 @@ function routeCoords(journey) {
     return journey
         .map(s => ({ s, c: coords[s.code] }))
         .filter(x => x.c && x.c.lon !== undefined)
-        .map(x => ({ code: x.s.code, name: x.s.name, finalTime: x.s.finalTime,
+        .map(x => ({ code: x.s.code, name: x.s.name, finalTime: x.s.finalTime, waitTime: x.s.waitTime, staatNog: x.s.staatNog,
                      lon: Number(x.c.lon), lat: Number(x.c.lat) }));
+}
+
+/** Het spoor van a naar b als [[lon,lat],...], of null als het er niet in staat. */
+function spoorTussen(a, b) {
+    const lijnen = getState().spoorlijnen?.lijnen;
+    return lijnen?.[`${a}|${b}`] || lijnen?.[`${b}|${a}`]?.slice().reverse() || null;
+}
+
+/**
+ * De route als stukken spoor: [{ van, tot, punten }], met van en tot als index in
+ * `route`. Een punt op een zijtak slaat de lijn over: het stuk loopt dan van zijn
+ * ene buur naar zijn andere. De stations schuiven naar hun plek op het spoor.
+ */
+export function routeLijn(route, kopmaken = new Set()) {
+    const recht = (a, b) => [[a.lon, a.lat], [b.lon, b.lat]];
+    const stukken = [];
+    for (let i = 0; i < route.length - 1;) {
+        const door = route[i + 2] && !kopmaken.has(route[i + 1].code) && spoorTussen(route[i].code, route[i + 2].code);
+        const tot = door ? i + 2 : i + 1;
+        const punten = door || spoorTussen(route[i].code, route[tot].code);
+        stukken.push({ van: i, tot, punten: punten || recht(route[i], route[tot]), spoor: !!punten });
+        i = tot;
+    }
+    const plek = route.map(p => ({ ...p }));
+    for (const { van, tot, punten, spoor } of stukken) {
+        if (!spoor) continue;
+        [plek[van].lon, plek[van].lat] = punten[0];
+        [plek[tot].lon, plek[tot].lat] = punten.at(-1);
+    }
+    // Rechte stukken sluiten aan op de verschoven stations
+    for (const s of stukken) if (!s.spoor) s.punten = recht(plek[s.van], plek[s.tot]);
+    return { route: plek, stukken };
+}
+
+/** Het punt op deel f (0-1) van de lengte van een lijn [[lon,lat],...]. */
+function opLijn(punten, f) {
+    const k = Math.cos(punten[0][1] * Math.PI / 180);
+    const maten = punten.slice(1).map((p, i) => Math.hypot((p[0] - punten[i][0]) * k, p[1] - punten[i][1]));
+    let rest = f * maten.reduce((t, m) => t + m, 0);
+    for (let i = 0; i < maten.length; i++) {
+        if (rest <= maten[i] || i === maten.length - 1) {
+            const g = maten[i] ? Math.min(1, rest / maten[i]) : 0, [a, b] = [punten[i], punten[i + 1]];
+            return { lon: a[0] + (b[0] - a[0]) * g, lat: a[1] + (b[1] - a[1]) * g };
+        }
+        rest -= maten[i];
+    }
+    return { lon: punten[0][0], lat: punten[0][1] };
 }
 
 /**
@@ -86,10 +134,21 @@ export function maakProjectie(punten, marge = 0.18) {
 }
 
 /**
- * Geschatte actuele positie op de route: lineair tussen het laatst
- * gepasseerde en het eerstvolgende station. Null buiten het reisvenster.
+ * Geschatte actuele positie op de route: naar rato van de tijd tussen het laatst
+ * gepasseerde en het eerstvolgende station, langs het spoor als `stukken` (uit
+ * routeLijn) mee is. Staat hij daar stil, dan blijft de stip op het station.
+ * Null buiten het reisvenster.
  */
-export function treinPositie(punten, nu = new Date()) {
+export function treinPositie(punten, nu = new Date(), stukken = null) {
+    if (stukken) {
+        for (const { van, tot, punten: lijn } of stukken) {
+            const a = punten[van], b = punten[tot];
+            if (!a.finalTime || !b.finalTime || nu < a.finalTime || nu > b.finalTime) continue;
+            const weg = +a.finalTime + (a.staatNog || 0) * 60000, aan = b.finalTime - (b.waitTime || 0) * 60000;
+            return opLijn(lijn, aan > weg ? Math.max(0, Math.min(1, (nu - weg) / (aan - weg))) : 1);
+        }
+        return null;
+    }
     for (let i = 0; i < punten.length - 1; i++) {
         const a = punten[i], b = punten[i + 1];
         if (!a.finalTime || !b.finalTime) continue;
@@ -127,15 +186,15 @@ const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]
  * station weg (ook de stip); spot, doel en eindpunt krijgen de minst slechte plek.
  * Gerekend met de grootste lettermaat (telefoon).
  */
-export function plaatsNamen({ route, punten, verplicht, optioneel }) {
+export function plaatsNamen({ route, spoor = route, punten, verplicht, optioneel }) {
     const plekVan = new Map(route.map(p => [p.code, p]));
     const stippen = punten.map(p => ({ ...p }));
     const labels = [], haltes = [];
 
     // De routelijn als punten op gelijke afstand, om te meten hoeveel een naam ervan bedekt
     const lijn = [];
-    for (let i = 1; i < route.length; i++) {
-        const a = route[i - 1], b = route[i];
+    for (let i = 1; i < spoor.length; i++) {
+        const a = spoor[i - 1], b = spoor[i];
         const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5));
         for (let k = 0; k < n; k++) lijn.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
     }
@@ -193,10 +252,12 @@ export function plaatsNamen({ route, punten, verplicht, optioneel }) {
 /** Bouwt de SVG-kaart voor een analyse; lege string als er te weinig data is. */
 export function kaartSvg(journey, { targetCode = null, nu = new Date() } = {}) {
     if (!journey || journey.length < 2) return '';
-    const route = routeCoords(journey);
-    if (route.length < 2) return '';
+    const ruw = routeCoords(journey);
+    if (ruw.length < 2) return '';
+    const { route, stukken } = routeLijn(ruw, new Set(journey.filter(s => s.kopmaken).map(s => s.code)));
+    const spoor = stukken.flatMap((s, i) => (i ? s.punten.slice(1) : s.punten));
 
-    const prj = maakProjectie(route);
+    const prj = maakProjectie([...route, ...spoor.map(([lon, lat]) => ({ lon, lat }))]);
     const binnen = p => {
         const x = prj.x(p[0]), y = prj.y(p[1]);
         return x > -25 && x < VB_B + 25 && y > -25 && y < VB_H + 25;
@@ -216,7 +277,7 @@ export function kaartSvg(journey, { targetCode = null, nu = new Date() } = {}) {
         netPaden += `<path d="${pad(lijn, prj)}"/>`;
     }
 
-    const routePad = pad(route.map(p => [p.lon, p.lat]), prj);
+    const routePad = pad(spoor, prj);
 
     // Plaatsnamen: spot, doel en eindpunt altijd (die winnen van alles);
     // grotere stations op de route erbij zolang labels elkaar niet verdringen
@@ -232,13 +293,14 @@ export function kaartSvg(journey, { targetCode = null, nu = new Date() } = {}) {
     // Markeringen; valt het doel samen met het eindpunt, dan telt het doel
     const spot = route[0], eind = route[route.length - 1];
     const doel = targetCode && route.find((p, i) => i > 0 && p.code === targetCode);
-    const positie = treinPositie(route, nu);
+    const positie = treinPositie(route, nu, stukken);
     const punten = [['spot', spot], doel !== eind && ['eind', eind], doel && ['doel', doel],
                     positie && ['trein', positie]].filter(Boolean);
     const markers = punten.map(([soort, p]) => vorm(soort, prj.x(p.lon), prj.y(p.lat))).join('');
 
     const { labels, haltes } = plaatsNamen({
         route: route.map(p => ({ code: p.code, x: prj.x(p.lon), y: prj.y(p.lat) })),
+        spoor: spoor.map(p => ({ x: prj.x(p[0]), y: prj.y(p[1]) })),
         punten: punten.map(([, p]) => ({ code: p.code, x: prj.x(p.lon), y: prj.y(p.lat), r: 2.1 })),
         verplicht: verplicht.map(p => p.code),
         optioneel: optioneel.map(p => p.code)
@@ -265,7 +327,7 @@ export function kaartSegmentHtml(journey, targetCode, { rijdt = true, verwacht =
     const legenda = Object.entries(LEGENDA).filter(([soort]) => svg.includes(`class="kaart-${soort}"`))
         .map(([soort, tekst]) => `<span class="kaart-leg"><svg viewBox="-3 -3 6 6" aria-hidden="true">${vorm(soort, 0, 0)}</svg>${soort === 'spot' && verwacht ? 'verwacht' : tekst}</span>`).join('');
     const bron = getState().spoorkaart?.lijnen?.length
-        ? 'spoorgeometrie: NS Spoorkaart-API'
+        ? `spoorgeometrie: ${getState().spoorlijnen ? 'ProRail en ' : ''}NS Spoorkaart-API`
         : 'schematische lijnen tussen stations';
     return `
       <div class="segment segment-wit kaart-block">

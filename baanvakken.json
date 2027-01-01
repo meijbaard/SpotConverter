@@ -3,6 +3,6 @@
   "dubbelspoor": [
     ["VL", "BR", "GKGF", "HRT", "DN", "HMBH", "HM", "HMH", "HMBV", "TGRA", "EHV"],
     ["ODZ", "DEURNINGEN", "HGLO", "HGL", "BN", "ZDR", "AMRI", "AML", "WDN", "RSN", "HON", "DIJKERHOEK", "BTH", "DVC", "SPA", "DVGE"],
-    ["DV", "TWL", "TUG", "APDO", "APDA", "APD", "ASL", "STO", "BNVA", "BNV", "HVL", "AMA"]
+    ["DV", "TWL", "TUG", "APDO", "APDA", "APD", "ASL", "STO", "BNV", "BNVA", "HVL", "AMA"]
   ]
 }

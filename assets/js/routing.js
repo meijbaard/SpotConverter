@@ -1,6 +1,6 @@
 // routing.js
 import { getState, getStationByCode } from './state.js';
-import { padSegmenten, dichtstbijzijndPad, wachtTotVolgendPad, isVerouderd } from './paden.js';
+import { padSegmenten, dichtstbijzijndPad, wachtOpRegelpunt, isVerouderd, geldendeVariant, staatNog, VERTROKKEN } from './paden.js';
 
 // --- Spoorweggraaf -----------------------------------------------------------
 // De trajecten in trajecten.json worden bij het eerste gebruik omgezet naar een
@@ -12,6 +12,7 @@ const graphCaches = { met: null, zonder: null };
 let graphSource = null;
 let graphAvoidSource = null;
 
+const KEREN_EXTRA_KM = 0.5;
 const FALLBACK_EDGE_KM = 4; // aanname als de afstand van een baanvak ontbreekt
 
 // Terugvalsnelheid en kopmaaktijd; de werkelijke rekensnelheid komt per
@@ -73,6 +74,23 @@ function buildGraph(mijdenActief = true) {
                 edgeTraject.set(`${a}|${b}`, name);
                 edgeTraject.set(`${b}|${a}`, name);
             }
+        }
+    }
+
+    // Keren op een station naast een aansluiting (Venlo - Eindhoven - Weert): de
+    // trein komt dan twee keer langs de aansluiting, wat een route niet mag.
+    // Een extra baanvak station - buur slaat de tweede keer over. Het is net
+    // iets langer dan het gewone pad, dus alleen kerende treinen gebruiken het.
+    for (const [station, aansluiting, buur] of getState().kerenBijKnoop || []) {
+        for (const name in trajectories) {
+            const route = trajectories[name];
+            if (![station, aansluiting, buur].every(code => route.includes(code))) continue;
+            const gewicht = padKm(sliceBinnen(route, station, buur)) * routeFactor(name, mijden) + KEREN_EXTRA_KM;
+            if (gewicht >= (adj.get(station).get(buur) ?? Infinity)) continue;
+            adj.get(station).set(buur, gewicht);
+            adj.get(buur).set(station, gewicht);
+            edgeTraject.set(`${station}|${buur}`, name);
+            edgeTraject.set(`${buur}|${station}`, name);
         }
     }
 
@@ -576,7 +594,7 @@ export function netwerkAfstand(van, naar) {
  * buiten-netwerk of geen-verbinding.
  */
 export function analyzeTrajectory(parsedData, opties = {}) {
-    const { nu = new Date(), spotDatum = null } =
+    const { nu = new Date(), spotDatum = null, varianten = null } =
         (opties && typeof opties === 'object') ? opties : {};
     const geenRoute = reden => ({ journey: null, parsedMessage: parsedData, reden });
 
@@ -584,6 +602,8 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     if (parsedData.routeCodes.length < 2) return geenRoute('een-station');
 
     const { distanceMatrix, pathData, pathProfiles } = getState();
+    // Museum- en reizigersmaterieel rijdt niet op een goederenpad en wacht er ook niet op
+    const profielen = parsedData.stock ? [] : varianten || (pathProfiles || []).filter(p => !p.variantVan);
 
     // Museumritten (herkend materieel) mogen de kortste route nemen;
     // de mijden-lijst geldt alleen voor doorgaand goederenverkeer
@@ -636,16 +656,17 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     if ((parsedData.extrapolate || parsedData.cargo !== null) && !heeftDubbel(trajectoryInfo.stations)) {
         for (const extra of extrapolatieKandidaten(parsedData, trajectoryInfo, adj)) {
             const verlengd = findFullTrajectory([...routeCodes, ...extra], routeOpties);
-            if (verlengd && !heeftDubbel(verlengd.stations)) {
-                trajectoryInfo = verlengd;
+            if (!verlengd) continue;
+            // "ri Asd" is vanuit het Gooi vaak alleen de kant waar hij op gaat. Dit
+            // gaat vóór de controle op dubbele stations: over Asd zelf zou de trein
+            // tweemaal langs Muiderpoort komen
+            const via = richtingVia(routeCodes.at(-1), verlengd.stations);
+            const langs = via && findFullTrajectory([...routeCodes.slice(0, -1), via, ...extra], routeOpties);
+            const omgeleid = langs && !heeftDubbel(langs.stations) && !langs.stations.includes(routeCodes.at(-1));
+            if (omgeleid || !heeftDubbel(verlengd.stations)) {
+                trajectoryInfo = omgeleid ? langs : verlengd;
                 doorgetrokkenNaar = extra[extra.length - 1];
-                // "ri Asd" is vanuit het Gooi vaak alleen de kant waar hij op gaat
-                const via = richtingVia(routeCodes.at(-1), verlengd.stations);
-                const langs = via && findFullTrajectory([...routeCodes.slice(0, -1), via, ...extra], routeOpties);
-                if (langs && !heeftDubbel(langs.stations) && !langs.stations.includes(routeCodes.at(-1))) {
-                    trajectoryInfo = langs;
-                    gemeldVia = via;
-                }
+                if (omgeleid) gemeldVia = via;
                 break;
             }
         }
@@ -667,9 +688,12 @@ export function analyzeTrajectory(parsedData, opties = {}) {
 
     // Stukken van de reis die een padprofiel volgen (paden.json): daar komt
     // de rijtijd uit het profiel in plaats van uit afstand en snelheid
-    const segmenten = padSegmenten(journeyStations, pathProfiles || [], kmTussen);
+    const segmenten = padSegmenten(journeyStations, profielen, kmTussen);
     const segmentVanBaanvak = i => segmenten.find(seg => seg.van < i && i <= seg.tot);
     const segmentVanStation = i => segmenten.find(seg => seg.van <= i && i <= seg.tot);
+
+    // Regelpunt onderweg op het pad, dus niet het begin ervan
+    const wachtplek = (s, i) => s.minuten.get(i).vertrek > 0 && s.profiel.regelpunten.has(journeyStations[i]);
 
     // Tijden worden exact doorgerekend en pas bij het tonen op hele minuten
     // afgerond; afronden per baanvak telt over een lange reis op tot minuten
@@ -679,12 +703,13 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     let journey = [];
     const exactMs = [];   // getoonde tijd per station, nog niet afgerond
     let vertrekMs = startDate.getTime();
+    let vertraagd = 0;    // minuten die hij op de spotplek nog staat
     let totaalKm = 0;
 
     for (let i = 0; i < journeyStations.length; i++) {
         const stationCode = journeyStations[i];
         let aankomstMs = vertrekMs;
-        let wachtMinuten = 0;
+        let wachtMinuten = 0, geplandeStop = false;
         const segment = i > 0 ? segmentVanBaanvak(i) : null;
 
         if (i > 0) {
@@ -701,11 +726,14 @@ export function analyzeTrajectory(parsedData, opties = {}) {
 
             // Geplande stop in het profiel ([code, aankomst, vertrek]), ook op
             // het eerste profielpunt als de trein van buiten het profiel komt.
-            // Op het spotstation en het eindpunt van de reis telt hij niet.
-            const inProfiel = segment || segmentVanStation(i);
-            if (inProfiel && i < journeyStations.length - 1) {
+            // Op het spotstation en het eindpunt van de reis telt hij niet. Op een
+            // regelpunt hangt hij af van de aankomst: dat volgt hieronder.
+            const inProfiel = segmenten.find(seg => seg.van <= i && i < seg.tot) || segment;
+            if (inProfiel && i < journeyStations.length - 1
+                && !(i < inProfiel.tot && inProfiel.profiel.regelpunten.has(stationCode))) {
                 const hier = inProfiel.minuten.get(i);
                 wachtMinuten += hier.vertrek - hier.aankomst;
+                geplandeStop = wachtMinuten > 0;
             }
         }
 
@@ -729,6 +757,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
             finalTime: tijd,
             waitTime: wachtMinuten,
             grens: grensMinuten > 0,
+            stop: geplandeStop, // hij staat hier volgens het pad: tussen aankomst en vertrek is hij op tijd
             kopmaken: maaktKop,
             kopMinuten,
             viaPad: false, // true als de tijd op een goederenpad valt
@@ -736,6 +765,19 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         });
 
         vertrekMs = aankomstMs + wachtMinuten * MINUUT + kopMinuten * MINUUT;
+
+        // Gespot waar hij volgens het pad stilstaat: op een vaste stop, of onderweg op een
+        // regelpunt buiten een pad. Aan het begin van het pad kan hij net binnenkomen
+        // of al vertrokken zijn: daar telt de spottijd
+        const hier = i === 0 && !VERTROKKEN.test(parsedData.originalMessage || '') ? segmentVanStation(0) : null;
+        const punt = hier?.minuten.get(0), minuut = new Date(vertrekMs).getMinutes();
+        const staat = !hier ? 0 : wachtplek(hier, 0) ? wachtOpRegelpunt(hier.profiel, punt, minuut) : staatNog(hier.profiel, punt, minuut);
+        if (staat) {
+            vertrekMs += staat * MINUUT;
+            journey[0].staatNog = staat;
+            journey[0].staatTot = new Date(vertrekMs).toTimeString().slice(0, 5);
+            vertraagd = staat;
+        }
     }
 
     const schuifOp = (vanaf, minuten) => {
@@ -751,7 +793,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     // het eindpunt van de reis (aankomst). Afgerond op duizendsten, zodat
     // rekenruis tussen stations van één stuk geen ander pad oplevert.
     const startMinuut = (segment, i) => {
-        const t = new Date(exactMs[i]);
+        const t = new Date(exactMs[i] + (i ? 0 : vertraagd * MINUUT));
         const p = segment.minuten.get(i);
         const profielTijd = i === journey.length - 1 ? p.aankomst : p.vertrek;
         const minuut = t.getHours() * 60 + t.getMinutes() + t.getSeconds() / 60 + t.getMilliseconds() / MINUUT;
@@ -760,7 +802,8 @@ export function analyzeTrajectory(parsedData, opties = {}) {
 
     // --- Wachten op regelpunten, in rijvolgorde ---
     // Padprofielen: op een regelpunt wacht een trein die buiten het venster
-    // rijdt op het volgende pad; elders rijdt hij met dezelfde afwijking door.
+    // rijdt op het volgende pad, waar hij ook vandaan komt; elders rijdt hij
+    // met dezelfde afwijking door.
     // Padminuten uit goederenpaden.csv (Bentheimroute en Gooilijn), voor
     // stations buiten een profiel: het pad wordt gepakt op de regelstations —
     // Amersfoort westwaarts als de trein daarna de Gooilijn op gaat, Stroe
@@ -777,9 +820,12 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         if (segment) {
             const { profiel } = segment;
             if (!profiel.regelpunten.has(code)) continue;
-            if (dichtstbijzijndPad(profiel, startMinuut(segment, idx)).opSlot) continue;
-            const wacht = wachtTotVolgendPad(profiel, startMinuut(segment, idx));
-            if (wacht > 0) schuifOp(idx, wacht);
+            const punt = segment.minuten.get(idx);
+            const wacht = wachtOpRegelpunt(profiel, punt, startMinuut(segment, idx) + punt.vertrek);
+            if (wacht > 0) {
+                schuifOp(idx, wacht);
+                journey[idx].stop = true;
+            }
             continue;
         }
 
@@ -794,6 +840,19 @@ export function analyzeTrajectory(parsedData, opties = {}) {
         const naarAchteren = Math.min(...pathInfo.map(m => (minuut - m + 60) % 60));
         if (naarAchteren <= PAD_MARGE || naarVoren === 0) continue;
         schuifOp(idx, naarVoren);
+    }
+
+    // Rijdt hier op dit moment een ander pad (doordeweeks overdag)? Dan opnieuw met dat pad
+    if (!varianten) {
+        const anders = new Map(segmenten.map(s => {
+            // Op het laatste regelpunt van het stuk blijkt op welk pad hij verder gaat
+            let i = s.tot - 1;
+            while (i > s.van && !s.profiel.regelpunten.has(journeyStations[i])) i--;
+            const aankomst = exactMs[i] - (i ? journey[i].waitTime * MINUUT : 0);
+            return [s.profiel, geldendeVariant(s.profiel, pathProfiles, journeyStations[i], new Date(aankomst), i > 0 || wachtplek(s, 0),
+                s.profielPunt.has(s.van) ? journeyStations[s.van] : undefined)];
+        }).filter(([, v]) => v));
+        if (anders.size) return analyzeTrajectory(parsedData, { nu, spotDatum, varianten: profielen.map(p => anders.get(p) || p) });
     }
 
     // --- Padprofielen: op welk pad rijdt de trein, en hoeveel wijkt hij af ---

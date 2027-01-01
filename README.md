@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.28.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.29.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -190,6 +190,7 @@ Alle kennis zit in data, niet in code:
 | `reizigerspatroon.json` | Geplande reizigerstreinen van de komende twee weken (NDOV Loket, CC0) — twee keer per week ververst door de workflow `reizigerspatroon.yml`; ontbreekt hij, dan blijft de lijst weg |
 | `baanvakken.json` | Baanvakken met gewoon dubbelspoor: alleen daar geeft de app een oordeel of een goederentrein tussen de reizigerstreinen past |
 | `spoorkaart.json` | Spoorgeometrie (NS Spoorkaart-API) — maandelijks ververst door de spoorkaart-workflow; ontbreekt hij, dan tekent de kaart lijnen tussen de trajectstations |
+| `spoorlijnen.json` | Het echte spoor tussen elk paar buurstations, voor de route op de kaart bij een spot — gemaakt door `spotgroepen/maak_spoorlijnen.py`, niet met de hand wijzigen |
 | `spotgroepen.json` | Routes en eindpunten van de zes spotgroepen, voor het tabblad Kaart — gemaakt door `spotgroepen/maak_groepskaart.py`, niet met de hand wijzigen |
 | `gaten.json` | In welke gaten tussen de reizigerstreinen goederentreinen op de Bentheimroute rijden en hoe ver de berekening er meestal naast zit — gemaakt door `chatmining/gaten.mjs --schrijf`; ontbreekt hij, dan blijft de berekende tijd staan |
 | `richtingkennis.json` | Aantallen waaruit de app de rijrichting schat bij een spot met één station — gemaakt door `chatmining/eenstation.mjs --schrijf` |
@@ -287,7 +288,7 @@ Stations die Nominatim niet kent (aansluitingen, emplacementen) staan met handma
 2. Kopieer de *primary key* en zet hem in de repo als secret: *Settings → Secrets and variables → Actions → New repository secret*, naam `NS_API_KEY`
 3. Start de workflow één keer handmatig (*Actions → Werkzaamheden verversen → Run workflow*) om de eerste echte vulling op te halen
 
-De kaart van de spotgroepen komt uit `spotgroepen/maak_groepskaart.py`: dat legt de trajecten uit `trajecten.json` langs het spoor in de bewaarde ProRail-kopie. Draai het opnieuw als een groepstraject wijzigt of om een groep of eindpunt toe te voegen (ongeveer een halve minuut; `--controleer` kijkt alleen of het bestand nog klopt). Groepen delen een lijn als hun spoor op dezelfde plek ligt, ook als ze er andere stations noemen. Het script meldt haarspeldbochten: daar ligt een punt op een zijtak, en dat hoort in `OVERSLAAN`.
+Na een wijziging in `trajecten.json` maak je ook `spoorlijnen.json` opnieuw met `python3 spotgroepen/maak_spoorlijnen.py`. De kaart van de spotgroepen komt uit `spotgroepen/maak_groepskaart.py`: dat legt de trajecten uit `trajecten.json` langs het spoor in de bewaarde ProRail-kopie. Draai het opnieuw als een groepstraject wijzigt of om een groep of eindpunt toe te voegen (ongeveer een halve minuut; `--controleer` kijkt alleen of het bestand nog klopt). Groepen delen een lijn als hun spoor op dezelfde plek ligt, ook als ze er andere stations noemen. Het script meldt haarspeldbochten: daar ligt een punt op een zijtak, en dat hoort in `OVERSLAAN`.
 
 De reizigerstreinen komen twee keer per week uit de treindienst van het NDOV Loket (`.github/workflows/reizigerspatroon.yml` met `reizigers/haal_reizigerspatroon.py`). Daar is geen sleutel voor nodig.
 
@@ -342,7 +343,8 @@ Die rooktest draait ook in de workflow, vóór het publiceren: hij start de cont
 - **Spoedfouten** gaan direct naar `main`, met een eigen versienummer, en daarna meteen naar `beta`.
 - **Bijwerken**: `main` gaat in `beta` vóór nieuw werk begint en na elke release, `beta` in `alpha` zolang daar gewerkt wordt. Zo komen ook de ververste gegevens mee; die worden alleen op `main` opgehaald.
 - **Samenvoegen tussen deze drie** gaat met een gewone merge (*Create a merge commit*), niet met squash. Anders raken ze hun gedeelde geschiedenis kwijt en botst elke volgende maand.
-- De tests draaien op alle drie. Publiceren kan alleen vanaf `main`, ook als je de workflow met de hand start.
+- De tests draaien op alle drie. Live zetten kan alleen vanaf `main`, ook als je de workflow met de hand start.
+- **Testversie**: elke wijziging op `beta` wordt na de tests een eigen image, `ghcr.io/meijbaard/spotconverter:beta` (`.github/workflows/beta.yml`). Dat is bedoeld voor `test.tijmenopstoom.nl`. Bezoek daar telt niet mee in de cijfers. De voettekst noemt het volgnummer, bijvoorbeeld "5.29.0 · test 9": de negende wijziging sinds de live versie.
 
 ### Een nieuwe versie uitbrengen
 
@@ -396,6 +398,23 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.29.0 — Januari 2027
+
+- **Willemsdorp** (Wld) is een spotplek tussen Dordrecht Zuid en Lage Zwaluwe, ook als doelstation te kiezen en te zien op de kaart. Ligging en afstanden komen uit de gegevens van ProRail
+- **Amsterdam Muiderpoort** ligt nu ook op de lijn Amsterdam - Utrecht. Een trein van Muiderpoort richting Breukelen gaat direct door naar Amstel, en niet meer eerst terug naar Centraal
+- Hetzelfde is hersteld bij de aansluitingen **Harmelen, Breukelen, Utrecht Zuid, Moordrecht, Vught, Tongelre, Apeldoorn, Radarweg, Houtrakpolder, Coevorden en Roodeschool**, en bij Utrecht Vaartsche Rijn, Heerlen Woonboulevard en Uithuizermeeden
+- **Flevolijn**: Almere Poort en Almere Parkwijk stonden verwisseld. Amsterdam - Zwolle loopt nu via Almere, Lelystad en de Hanzelijn
+- **Volgorde langs het spoor** hersteld: uit Amersfoort eerst Barneveld aansluiting en dan Barneveld-Voorthuizen, en uit Sittard eerst Maastricht Noord en dan de aansluiting Beatrixhaven
+- **Beatrixhaven** is alleen vanuit Maastricht te bereiken en **Delden Servo** alleen vanuit Delden. Treinen van de andere kant maken daar eerst kop
+- **Zaanstraat** (Zst) en de lijnwerkplaats (Asdwpl) zijn dezelfde plek en staan nog maar één keer in de tijdlijn
+- **`e.v.`** wordt ook herkend als er een komma of ander leesteken achter staat
+- **Het echte goederenpad van Amersfoort naar Rotterdam**, met de minuten per station zoals een spotter ze doorgaf. Er zijn er twee: doordeweeks overdag staat de trein bij de Amsterdam ArenA (Asdar, 24 minuten) en bij Harmelen (Hmlba, 5 minuten) stil en duurt het anderhalf uur tot Woerden, in de avond en het weekend een uur en twee minuten. De app kiest zelf welk pad geldt. In Rotterdam Centraal kan het tot 8 minuten later worden
+- **Het pad geldt voor elke trein die er komt**, ook uit Amsterdam richting Breukelen, Utrecht of Rotterdam: die wacht bij Asdar op het volgende pad. Museum- en reizigersmaterieel valt erbuiten
+- **Asdar, de Hoge Gouwebrug (Hgwbr), de IVO-wissels bij Nieuwerkerk (Nwki) en de Westelijke splitsing in Rotterdam (Wspl)** zijn nu ook spotplek en doelstation
+- Gespot terwijl hij bij de ArenA of in Harmelen stilstaat? De tijdlijn zegt dan tot hoe laat hij daar meestal staat, en de tijden erna houden daar rekening mee
+- **De route op de kaart volgt het echte spoor** van ProRail, met alle bochten, in plaats van rechte lijnen van station naar station. Ook de stip van de trein rijdt daarover mee
+- **Contact** in de voettekst gaat rechtstreeks naar het contactformulier van Tijmen op Stoom
 
 ### v5.28.0 — Doorkomst in het waarschijnlijkste gat
 

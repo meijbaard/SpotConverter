@@ -58,6 +58,7 @@ test("Mat '64 wordt niet als loc-serie 6400 gelezen", () => {
 test('kopmaken en extrapolatie-markers', () => {
     assert.equal(parseMessage('11:21 Dvge maakt kop en vertrekt ri Zp').kopmaken, true);
     assert.equal(parseMessage('10:00 Amf ri Asd e.v. 193 726').extrapolate, true);
+    assert.equal(parseMessage('10:00 Asdm ri Bkl e.v., tractie gemist.').extrapolate, true, 'leesteken erachter');
 });
 
 test('shuttlenaam voor het groepsbericht', () => {
@@ -192,6 +193,8 @@ test('veldplaatsen langs de Bentheimroute: De Lutte, Gildehaus, Deurningen, Zend
     assert.deepEqual(codes('10:00 Assel ri Amf'), ['ASL', 'AMF']);
     assert.deepEqual(codes('10:00 Bathmen ri Dv'), ['BTH', 'DV']);
     assert.deepEqual(codes('10:00 Dijkerhoek ri Bh'), ['DIJKERHOEK', 'BH']);
+    assert.deepEqual(codes('10:00 Willemsdorp ri Kfh DBC 189 024'), ['WLD', 'KFH']);
+    assert.deepEqual(codes('10:00 Wld ri Bd'), ['WLD', 'BD']);
     assert.deepEqual(codes('10:00 Bh ri Amf, 11:00 door Dijkerhoek'), ['BH', 'AMF'], 'onderweg is een toelichting');
     assert.deepEqual(codes('10:00 Bh ri Barneveld RFO 193 150'), ['BH', 'BNC']);
     assert.deepEqual(codes('10:00 Harselaar ri Amf'), ['BNVA', 'AMF']);

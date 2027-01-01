@@ -10,6 +10,7 @@ const state = {
     stationCoords: {},
     bannedTurns: [],
     reversalTurns: [],
+    kerenBijKnoop: [],  // [station, aansluiting, buur]: keren op het station, zie overgangen.json
     avoidTrajecten: [],
     lokaleTrajecten: [],
     corridors: null,    // trajectparen met voorrang op het kortste pad (overgangen.json)
@@ -19,6 +20,7 @@ const state = {
     werkzaamheden: [],
     werkzaamhedenOpgehaald: null, // peildatum uit het bestand zelf
     spoorkaart: null,
+    spoorlijnen: null, // het spoor tussen buurstations (spoorlijnen.json), voor de route op de kaart
     nlOmtrek: null,
     reizigers: null,    // geplande reizigerstreinen (reizigers.js)
     gaten: null,        // in welke gaten goederentreinen rijden (gat.js)

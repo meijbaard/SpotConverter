@@ -326,7 +326,7 @@ export function parseMessage(bericht) {
     if (uc) parsed.cargoRaw = uc[1];
 
     if (/(?:^|\s)(ri|ric|richting|-?>)(?:\s|$|\.)/i.test(message)) parsed.hasDirectionMarker = true;
-    if (/(?:^|\s)(e\.v\.|ev|en verder)(?:\s|$)/i.test(message)) parsed.extrapolate = true;
+    if (/(?:^|\s)(e\.v\.|ev|en verder)(?=[\s.,;:!?)]|$)/i.test(message)) parsed.extrapolate = true;
     if (/(kopmaken|maakt kop|draait)/i.test(message)) parsed.kopmaken = true;
 
     let foundMatches = [];

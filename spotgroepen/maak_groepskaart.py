@@ -44,8 +44,6 @@ ANDERS = {"RWHV": "WHZ"}
 # langs zo'n punt zou de lijn heen en terug lopen
 OVERSLAAN = {
     "Bentheimroute": {"BNV"},
-    "Gooilijn-Beverwijk": {"ZST"},
-    "Gooilijn-Amsterdam": {"ZST"},
     "Betuweroute-havenspoorlijn (Kijfhoek - Maasvlakte)": {"BRD", "BRDA", "BRDVA"},
     "Brabantroute (Kijfhoek - Kaldenkirchen)": {"BDPB"},
     "Limburgroute (Eindhoven - Vise)": {"BHA"},
@@ -92,7 +90,7 @@ GROEPEN = [
     {"id": "limburg", "naam": "Limburgroute Spots",
      "label": "HZE RM EC BK SBK", "route": "Eindhoven – Sittard – Visé / Heerlen – Aachen",
      "hoofd": [("Limburgroute (Eindhoven - Vise)",), ("Limburgroute (Eindhoven - Aachen)",)],
-     "zij": [("Haven Born",), ("Haven Chemelot",), ("Haven Maastricht Beatrixhaven",)], "havens": []},
+     "zij": [("Haven Born",), ("Haven Chemelot",), ("Haven Maastricht Beatrixhaven", "BHA", "MTTRIX")], "havens": []},
     {"id": "zeeland", "naam": "Zeeuwselijn Spots",
      "label": "RB KRG BZL ODB", "route": "Lage Zwaluwe – Roosendaal – Sloehaven",
      "hoofd": [("Zeeuwselijn (Lage Zwaluwe - Sloehaven)",)],
@@ -138,7 +136,7 @@ EINDPUNTEN = [
 # Namen die als eerste een plek op de kaart krijgen; de andere stations volgen bij inzoomen
 PLAATSEN = [
     "BH HGL DV APD AMF ASD HLM UT RTD KFH HT TB BD EHV VL ZL AH NM RSD STD EM GN MT HRL ESN FVS AHBF KN",
-    "BV WP GD DDR ZP ZVO RM GS O ASS ASB AML HVS BRN WT MP HGV ASN ZLW BGN HM HZ GDM STO OST VP BRMET",
+    "BV WP GD DDR ZP ZVO RM GS O ASS ASB AML HVS BRN WT MP HGV ASN ZLW BGN HM HZ GDM STO WLD OST VP BRMET",
 ]
 
 
@@ -180,7 +178,7 @@ def naar_wgs(x, y):
     return round(lon, 4), round(lat, 4)
 
 
-def vereenvoudig(punten):
+def vereenvoudig(punten, afwijking=AFWIJKING):
     """Douglas-Peucker in meters."""
     houd, stapel = {0, len(punten) - 1}, [(0, len(punten) - 1)]
     while stapel:
@@ -195,7 +193,7 @@ def vereenvoudig(punten):
             d = math.hypot(px - f * dx, py - f * dy)
             if d > verst:
                 verst, waar = d, k
-        if verst > AFWIJKING:
+        if verst > afwijking:
             houd.add(waar)
             stapel += [(i, waar), (waar, j)]
     return [punten[k] for k in sorted(houd)]
@@ -327,8 +325,10 @@ def stuk(trajecten, traject, van=None, tot=None, alles=False):
     return [c for c in codes if alles or c not in OVERSLAAN.get(traject, ())]
 
 
-def maak():
-    trajecten = json.loads((ROOT / "trajecten.json").read_text(encoding="utf-8"))
+def bouw_spoor():
+    """De ligging van alle punten en weg(a, b): de punten langs het spoor ertussen.
+
+    Ook gebruikt door maak_spoorlijnen.py. Geeft (plek, weg, recht, spoor, netten)."""
     coords = json.loads((ROOT / "afstanden_check/out_osm/osm_stations_coords.json").read_text(encoding="utf-8"))
     plek = {c: naar_rd(float(p["lat"]), float(p["lon"])) for c, p in coords.items()}
     for f in lees("dienstregelpunten")["features"]:
@@ -369,6 +369,13 @@ def maak():
             return beste
         recht.append(f"{a}-{b}")
         return [plek[a], plek[b]]
+
+    return plek, weg, recht, spoor, netten
+
+
+def maak():
+    trajecten = json.loads((ROOT / "trajecten.json").read_text(encoding="utf-8"))
+    plek, weg, recht, spoor, netten = bouw_spoor()
 
     # Eerst alle paden los, punt voor punt langs het spoor
     def route(keuze):

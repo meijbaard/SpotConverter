@@ -2,7 +2,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { laadTestData } from './helpers/data.mjs';
 import { parseMessage } from '../assets/js/parser.js';
-import { analyzeTrajectory } from '../assets/js/routing.js';
+import { analyzeTrajectory, findFullTrajectory } from '../assets/js/routing.js';
 
 before(() => laadTestData());
 
@@ -91,7 +91,7 @@ test('Hilversum naar Utrecht blijft via Hollandsche Rading werken', () => {
 
 test('landelijk: Amsterdam naar Utrecht op eigen baanvak', () => {
     const codes = route('09:00 Asd ri Ut');
-    assert.deepEqual(codes, ['ASD', 'ASA', 'DVD', 'ASB', 'ASHD', 'AC', 'BKL', 'MAS', 'UTZL', 'UT']);
+    assert.deepEqual(codes, ['ASD', 'ODS', 'DGRW', 'ASDM', 'ASA', 'DVD', 'ASDAR', 'ASB', 'ASHD', 'AC', 'ACO', 'BKL', 'BKLA', 'MAS', 'UTZL', 'UT']);
 });
 
 test('landelijk: Zwolle naar Groningen', () => {
@@ -286,4 +286,58 @@ test('ri Asd uit het Gooi en door naar het zuiden gaat via Diemen Zuid, niet via
         assert.ok(codes(a).includes('ASD'), m);
         assert.equal(a.gemeldVia, null);
     }
+});
+
+test('Muiderpoort ligt aan twee lijnen: naar Utrecht direct over Amstel', () => {
+    assert.deepEqual(route('20:35 Asdm ri Bkl e.v., tractie gemist.').slice(0, 5), ['ASDM', 'ASA', 'DVD', 'ASDAR', 'ASB']);
+    assert.deepEqual(route('20:35 Ut ri Asd').slice(-5), ['ASA', 'ASDM', 'DGRW', 'ODS', 'ASD']);
+    assert.ok(route('20:35 Asdm ri Amf').includes('WGMW'), 'naar het Gooi via Watergraafsmeer');
+    assert.ok(!route('20:35 Dmnz ri Asa').join(' ').includes('VSPA ASDAR DVD'), 'bij Asdar niet keren naar Duivendrecht');
+    for (const r of ['12:16 Alm ri Rtd', '12:16 Rtd ri Alm']) assert.ok(route(r).includes('DMNZ') && !route(r).includes('DVD'), `${r} via Diemen Zuid`);
+    assert.ok(!route('20:35 Amf ri Asa').includes('ASDM'), 'uit het Gooi niet doorsteken bij Muiderpoort');
+});
+
+const via = (van, naar) => findFullTrajectory([van, naar]).stations;
+
+test('aansluitingen liggen op beide lijnen: geen omweg langs het station', () => {
+    for (const [van, naar, buur] of [
+        ['HMLA', 'UT', 'VTN'], ['UTVR', 'AH', 'UTZA'], ['UTZA', 'AH', 'BNK'], ['BKLA', 'UT', 'MAS'],
+        ['MDA', 'GVC', 'ZTMO'], ['VGA', 'EHV', 'VG'], ['TGRA', 'WT', 'GP'], ['APDA', 'ZP', 'KBK'],
+        ['RDWA', 'ZD', 'HRPA'], ['HRPA', 'ZD', 'ZD'], ['HRLW', 'MT', 'KMR'], ['COA', 'ZL', 'COETA'],
+        ['UHM', 'RD', 'RDA'], ['RDA', 'RD', 'RD'],
+    ]) {
+        assert.equal(via(van, naar)[1], buur, `${van} ri ${naar}`);
+        assert.equal(via(naar, van).at(-2), buur, `${naar} ri ${van}`);
+    }
+});
+
+test('van zijlijn naar zijlijn keert de trein op het station naast de aansluiting', () => {
+    assert.ok(via('HMBV', 'WT').includes('EHV'), 'Venlo - Weert via Eindhoven');
+    assert.ok(via('LAR', 'ZL').includes('CO'), 'Laarwald - Zwolle via Coevorden');
+    assert.ok(via('HMLBA', 'UT').includes('BKL'), 'Harmelen - Utrecht via Breukelen');
+});
+
+test('Amsterdam - Zwolle over de Flevolijn en de Hanzelijn', () => {
+    const codes = via('ASD', 'ZL');
+    assert.deepEqual(codes.slice(codes.indexOf('WP')),
+        ['WP', 'AMPO', 'ALMM', 'ALM', 'ALMP', 'ALMB', 'ALMO', 'LLS', 'DRON', 'ZLSH', 'ZL']);
+});
+
+test('Barneveld, Maastricht Noord en Zaanstraat in de volgorde langs het spoor', () => {
+    const uitAmf = via('AMF', 'BH');
+    assert.equal(uitAmf.indexOf('BNV'), uitAmf.indexOf('BNVA') + 1);
+    assert.deepEqual(via('BDE', 'MT'), ['BDE', 'MTN', 'BHA', 'MT']);
+    assert.deepEqual(via('ASD', 'ASS'), ['ASD', 'ASDWPL', 'ASS']);
+    assert.deepEqual(route('10:00 Zst ri Asd'), ['ASDWPL', 'ASD'], 'Zst is de lijnwerkplaats');
+});
+
+test('Beatrixhaven alleen vanuit Maastricht, Delden Servo alleen vanuit Delden', () => {
+    const kop = msg => analyzeTrajectory(parseMessage(msg), null).journey.filter(s => s.kopmaken).map(s => s.code);
+    assert.deepEqual(via('MT', 'MTTRIX'), ['MT', 'BHA', 'MTTRIX']);
+    assert.deepEqual(via('BDE', 'MTTRIX'), ['BDE', 'MTN', 'BHA', 'MT', 'MTTRIX']);
+    assert.deepEqual(kop('10:00 Std ri Beatrixhaven'), ['MT']);
+    assert.deepEqual(via('GO', 'DDNSER'), ['GO', 'DDN', 'DDNSER']);
+    assert.deepEqual(kop('10:00 Go ri Ddnser'), ['DDN']);
+    assert.deepEqual(kop('10:00 Hgl ri Ddnser'), []);
+    assert.deepEqual(via('HGL', 'GO'), ['HGL', 'DDN', 'GO']);
 });

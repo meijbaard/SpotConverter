@@ -10,7 +10,7 @@ import { analyzeTrajectory, netwerkAfstand, spotMoment, werkzaamhedenOpRoute } f
 import { getState, getStationByCode } from './state.js';
 import { shortCode, grensmargeTekst, vindDoel } from './message.js';
 import { naarGat, werkPadenBij } from './gat.js';
-import { padLabel } from './paden.js';
+import { padLabel, VERTROKKEN } from './paden.js';
 import { analyseerSpot } from './richting.js';
 import { duurTekst, escHtml as esc, meld, overTekst, stationNaam } from './weergave.js';
 
@@ -102,7 +102,7 @@ export function leesSpot(raw, nu = new Date()) {
 export function leesStatus(tekst) {
     const t = tekst.toLowerCase();
     if (/\b(nog niet|niet|klaar voor|wacht op) (vertrek|ver?trokken)\b/.test(t)) return 'staat';
-    if (/\b(ver?trokken|vertrok|vertrekt|rijdt weer|weer (rijdend|onderweg|gaan rijden))\b/.test(t)) return 'vertrokken';
+    if (VERTROKKEN.test(t)) return 'vertrokken';
     // "later dan verwacht" is wel een waarneming
     if (/(?<!\b(?:dan|als) )\b(verwacht|verwachting)\b/.test(t)) return 'verwacht';
     if (/\b(staat|stond|stil|stilstaand|wacht|geparkeerd)\b(?! (gepland|op de planning|in de planning))/.test(t)) return 'staat';
@@ -265,8 +265,14 @@ function ritLangs(trein, station) {
 /** Hoe ver de melding (in minuten) van de verwachte rit ligt, of null als hij er niet op past. */
 function verschilMetRit(trein, obs) {
     const punt = ritLangs(trein, obs.station)?.find(s => s.code === obs.station);
-    return punt ? minutenTussen(punt.finalTime, obs.moment) : null;
+    if (!punt) return null;
+    const verschil = minutenTussen(punt.finalTime, obs.moment);
+    // Gezien tussen aankomst en vertrek op een vaste stop: precies op tijd
+    return punt.stop && verschil < 0 ? Math.min(0, verschil + punt.waitTime) : verschil;
 }
+
+/** Rijtijd na vertrek; de rest van een vaste stop op de spotplek telt niet mee. */
+const rijtijdNaVertrek = (journey, s) => minutenTussen(journey[0].finalTime, s.finalTime) - (journey[0].staatNog || 0);
 
 /** Past een melding zonder gemeenschappelijk locnummer bij deze trein? Geeft de afwijking, of null. */
 function mogelijkeVervolg(trein, obs, locs) {
@@ -462,7 +468,7 @@ export function projectTrain(trein, nu = new Date()) {
             overMinuten: Math.round((s.finalTime - nu) / 60000),
             viaPad: s.viaPad,
             pad: s.pad || null,
-            naVertrek: stil ? minutenTussen(journey[0].finalTime, s.finalTime) : null
+            naVertrek: stil ? rijtijdNaVertrek(journey, s) : null
         }));
 
     const pad = journey?.[0]?.pad || null;
@@ -490,7 +496,7 @@ export function doorkomstOpDoel(trein, doelCode, nu = new Date()) {
     const { journey, grensmarge } = trein;
     const i = doelCode && journey ? journey.findIndex((s, n) => n > 0 && s.code === doelCode) : -1;
     if (i < 1) return null;
-    const naVertrek = staatStil(trein, nu) ? minutenTussen(journey[0].finalTime, journey[i].finalTime) : null;
+    const naVertrek = staatStil(trein, nu) ? rijtijdNaVertrek(journey, journey[i]) : null;
     const overMinuten = Math.max(naVertrek ?? -Infinity, Math.round((journey[i].finalTime - nu) / 60000));
     if (overMinuten < -Math.max(RESPIJT_MIN, grensmarge?.kwart || grensmarge?.later || 0)) return null;
     const gemeld = journey.findIndex((s, n) => n > 0 && s.code === (trein.gemeldVia || trein.laatste.parsed.routeCodes.at(-1)));
@@ -560,8 +566,8 @@ export function radarAnalyse(trein, nu = new Date()) {
 
     const stil = trein.status === 'staat';
     const journey = !stil ? rit.journey : rit.journey.map((s, i) => (i ? {
-        ...s, naVertrek: minutenTussen(rit.journey[0].finalTime, s.finalTime),
-        time: naVertrekKort(minutenTussen(rit.journey[0].finalTime, s.finalTime)), pad: null, viaPad: false
+        ...s, naVertrek: rijtijdNaVertrek(rit.journey, s),
+        time: naVertrekKort(rijtijdNaVertrek(rit.journey, s)), pad: null, viaPad: false
     } : s));
     return {
         ...rit, journey, parsedMessage, gemeld, naVertrek: stil,

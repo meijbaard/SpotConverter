@@ -241,3 +241,40 @@ test('tijden bij de keuzestations lopen nooit terug', () => {
     const s = (m, u = 8) => ({ time: `0${u}:${m}`, finalTime: op(u, m) });
     assert.deepEqual(keuzeTijden([s(25), s(19), s(26)]), ['08:25', '', '08:26']);
 });
+
+test('verschuiven voor het pad Amersfoort - Rotterdam: in Amersfoort past hij op een pad of wacht hij', () => {
+    for (const vertrek of ['13:00', '13:02', '13:03', '13:04', '13:10', '13:25', '13:40']) {
+        const a = spot(`${vertrek} Hgl ri Rtd RFO 193 150`), i = bij(a, 'DV'), dv = a.journey[i].finalTime;
+        for (let naast = -6; naast <= 6; naast++) {
+            zet(patroon(...[-30, 0, 30].map(m => rond(dv, naast + m))), echt);
+            const b = naarGat(a, i);
+            if (!b.gat) continue;
+            const amf = b.journey[bij(b, 'AMF')];
+            assert.ok(amf.pad.opSlot, `${vertrek} ${naast}: ${klok(amf.finalTime)} ${JSON.stringify(amf.pad)}`);
+            // Bij Asdar vertrekt hij op een padminuut: dat vangt een klein verschil op
+            const asdar = b.journey[bij(b, 'ASDAR')];
+            assert.ok([16, 46].includes(asdar.finalTime.getMinutes()), klok(asdar.finalTime));
+            assert.equal(b.journey.at(-1).finalTime - a.journey.at(-1).finalTime, asdar.finalTime - a.journey[bij(a, 'ASDAR')].finalTime);
+        }
+    }
+});
+
+test('verschoven rond 20 uur: vanaf Amersfoort hetzelfde pad als een trein die daar dan gespot is', () => {
+    let gewisseld = 0;
+    for (let m = 0; m < 40; m++) {
+        const a = spot(`${klok(op(17, 50 + m))} Hgl ri Rtd RFO 193 150`, 20), i = bij(a, 'DV'), dv = a.journey[i].finalTime;
+        for (const naast of [-6, -4, -2, 2, 4, 6]) {
+            zet(patroon(...[-30, 0, 30].map(x => rond(dv, naast + x))), echt);
+            const b = naarGat(a, i);
+            if (!b.gat) continue;
+            const amf = b.journey[bij(b, 'AMF')], los = spot(`${amf.time} Amf ri Rtd RFO 193 150`, 22);
+            if (amf.pad.id !== a.journey[bij(a, 'AMF')].pad.id) gewisseld++;
+            for (const code of ['HVS', 'WP', 'ASDAR', 'BKL', 'HMLBA', 'WD', 'RTD']) {
+                const x = b.journey[bij(b, code)], y = los.journey[bij(los, code)];
+                assert.ok(Math.abs(x.finalTime - y.finalTime) <= 60000 && x.pad.id === y.pad.id && x.waitTime === y.waitTime,
+                    `${a.journey[0].time} ${naast}: ${code} ${x.time} (${x.pad.id}, w${x.waitTime}) tegen ${y.time} (${y.pad.id}, w${y.waitTime}), Amf ${amf.time}`);
+            }
+        }
+    }
+    assert.ok(gewisseld > 0);
+});

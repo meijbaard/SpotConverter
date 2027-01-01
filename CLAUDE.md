@@ -12,6 +12,7 @@ Schrijf in het Nederlands: code-uitleg, commits, pull requests en antwoorden.
 
 - Begin een eigen branch vanaf `beta`, niet vanaf `main`. Haal eerst `main` in `beta` binnen als die achterloopt.
 - Een pull request gaat naar `beta`. Let op: GitHub stelt zelf `main` voor.
+- Een wijziging op `beta` wordt na de tests het image `:beta`, voor `test.tijmenopstoom.nl`.
 - Alles op `main` staat binnen een kwartier live. Alleen de maandelijkse versie en spoedfouten gaan daarheen, en alleen als Mark erom vraagt.
 - Voeg `beta` → `main`, `main` → `beta` en `beta` → `alpha` samen met een gewone merge, nooit met squash.
 - Een spoedfout gaat naar `main` met een eigen versienummer, en daarna meteen door naar `beta`.

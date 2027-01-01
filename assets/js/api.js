@@ -40,7 +40,7 @@ let kaartdata = null;
  * het, dan blijft de kaart schematisch en probeert een volgende aanroep het opnieuw.
  */
 export function laadKaartdata() {
-    kaartdata ??= Promise.all([loadSpoorkaart(), loadNlOmtrek()]).then(gelukt => {
+    kaartdata ??= Promise.all([loadSpoorkaart(), loadNlOmtrek(), loadSpoorlijnen()]).then(gelukt => {
         if (gelukt.includes(false)) kaartdata = null;
     });
     return kaartdata;
@@ -201,6 +201,16 @@ async function loadNlOmtrek() {
     }
 }
 
+async function loadSpoorlijnen() {
+    try {
+        const data = await fetchJSON(`${BASE_URL}/spoorlijnen.json`);
+        if (data.lijnen) updateState('spoorlijnen', data);
+        return true;
+    } catch (error) {
+        return false; // de route is dan een rechte lijn van station naar station
+    }
+}
+
 async function loadSpoorkaart() {
     try {
         const data = await fetchJSON(`${BASE_URL}/spoorkaart.json`);
@@ -246,6 +256,7 @@ async function loadOvergangen() {
         const data = await fetchJSON(`${BASE_URL}/overgangen.json`);
         if (Array.isArray(data.verboden)) updateState('bannedTurns', data.verboden);
         if (Array.isArray(data.kopmaken)) updateState('reversalTurns', data.kopmaken);
+        if (Array.isArray(data.kerenBijKnoop)) updateState('kerenBijKnoop', data.kerenBijKnoop);
         if (Array.isArray(data.mijden)) updateState('avoidTrajecten', data.mijden);
         if (Array.isArray(data.alleenLokaal)) updateState('lokaleTrajecten', data.alleenLokaal);
         if (Array.isArray(data.corridors)) updateState('corridors', data.corridors);

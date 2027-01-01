@@ -61,6 +61,7 @@ export function laadTestData() {
     const overgangen = JSON.parse(readFileSync(join(root, 'overgangen.json'), 'utf8'));
     updateState('bannedTurns', overgangen.verboden || []);
     updateState('reversalTurns', overgangen.kopmaken || []);
+    updateState('kerenBijKnoop', overgangen.kerenBijKnoop || []);
     updateState('avoidTrajecten', overgangen.mijden || []);
     updateState('lokaleTrajecten', overgangen.alleenLokaal || []);
     updateState('corridors', Array.isArray(overgangen.corridors) ? overgangen.corridors : null);
