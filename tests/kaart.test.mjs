@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { laadTestData } from './helpers/data.mjs';
 import { parseMessage } from '../assets/js/parser.js';
 import { analyzeTrajectory } from '../assets/js/routing.js';
-import { maakProjectie, treinPositie, kaartSvg } from '../assets/js/kaart.js';
+import { getState } from '../assets/js/state.js';
+import { maakProjectie, treinPositie, kaartNaam, kaartSvg } from '../assets/js/kaart.js';
 import { vatStationInfoSamen } from '../assets/js/stationinfo.js';
 
 before(() => laadTestData());
@@ -96,9 +97,9 @@ test('kaart: plaatsnamen blijven in beeld en overlappen niet, elke soort punt he
     for (const [bericht, doel] of [['13:07 Bh ri Asd RFO', 'AMF'], ['13:08 Vl ri Kfh', 'EHV'], ['13:07 Odz ri Hgl', null]]) {
         const journey = analyzeTrajectory(parseMessage(bericht), null).journey;
         const svg = kaartSvg(journey, { targetCode: doel, nu: new Date(+journey[0].finalTime + 60000) });
-        const vakken = [...svg.matchAll(/<text class="kaart-label" x="([-\d.]+)" y="([-\d.]+)"( text-anchor="end")?>([^<]+)/g)]
+        const vakken = [...svg.matchAll(/<text class="kaart-label" x="([-\d.]+)" y="([-\d.]+)"(?: text-anchor="(\w+)")?>([^<]+)/g)]
             .map(([, x, y, eind, naam]) => {
-                const b = naam.length * 3.4 * 0.58, l = eind ? x - b : +x;
+                const b = naam.length * 3.4 * 0.58, l = eind === 'end' ? x - b : eind === 'middle' ? x - b / 2 : +x;
                 return { naam, l, r: l + b, t: y - 2.7, o: +y + 0.6 };
             });
         assert.ok(vakken.length >= 2, bericht);
@@ -112,5 +113,30 @@ test('kaart: plaatsnamen blijven in beeld en overlappen niet, elke soort punt he
         assert.match(svg, /<rect class="kaart-eind"/);
         assert.match(svg, /<path class="kaart-trein"/);
         if (doel) assert.match(svg, /<circle class="kaart-doel"/);
+    }
+});
+
+test('kaart: elke plaatsnaam staat het dichtst bij zijn eigen stip', () => {
+    const { stationCoords } = getState();
+    for (const [bericht, doel] of [['13:07 bh ri asd met volle katy shuttle', 'BRN'], ['13:07 Bh ri Asd RFO', 'AMF'], ['13:08 Vl ri Kfh', 'EHV'], ['13:07 bh ri dvge pcc shuttle', 'HGL']]) {
+        const { journey } = analyzeTrajectory(parseMessage(bericht), null);
+        const route = journey.filter(s => stationCoords[s.code]?.lon !== undefined)
+            .map(s => ({ naam: kaartNaam(s.code), lon: Number(stationCoords[s.code].lon), lat: Number(stationCoords[s.code].lat) }));
+        const prj = maakProjectie(route);
+        const svg = kaartSvg(journey, { targetCode: doel, nu: new Date(0) });
+        const stippen = [...svg.matchAll(/<circle class="kaart-\w+" cx="([\d.]+)" cy="([\d.]+)"/g)].map(m => [+m[1], +m[2]]);
+        const eind = svg.match(/<rect class="kaart-eind" x="([\d.]+)" y="([\d.]+)"/);
+        if (eind) stippen.push([+eind[1] + 1.5, +eind[2] + 1.5]);
+        const labels = [...svg.matchAll(/<text class="kaart-label" x="([\d.]+)" y="([\d.]+)"(?: text-anchor="(\w+)")?>([^<]+)/g)];
+        assert.ok(labels.length >= 6 && labels.length === stippen.length, bericht);
+        for (const [, x, y, anker, naam] of labels) {
+            const b = naam.length * 3.4 * 0.56, l = anker === 'end' ? x - b : anker === 'middle' ? x - b / 2 : +x;
+            const afstand = ([px, py]) => Math.hypot(Math.max(l - px, 0, px - l - b), Math.max(y - 2.72 - py, 0, py - y - 0.68));
+            const [dichtst, tweede] = [...stippen].sort((p, q) => afstand(p) - afstand(q));
+            assert.equal(labels.filter(l => l[4] === naam).length, 1, `${naam} staat er twee keer`);
+            assert.ok(route.some(s => s.naam === naam
+                && Math.hypot(prj.x(s.lon) - dichtst[0], prj.y(s.lat) - dichtst[1]) < 0.1), `${naam} staat bij een andere stip (${bericht})`);
+            assert.ok(afstand(tweede) > afstand(dichtst), naam);
+        }
     }
 });
