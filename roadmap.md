@@ -8,21 +8,21 @@ Legenda: ✅ gereed · 🔧 in uitvoering · 📋 gepland · 🧊 bewust geparke
 
 ---
 
-## Huidige stand (v5.0.0)
+## Huidige stand (v5.28.0)
 
-De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels zijn configuratie, geen code. Sinds v5.0.0 vormen de trajecten samen een **landelijke spoorweggraaf**.
+De basis is data-gedreven: trajecten, afstanden, goederenpaden en extrapolatieregels zijn configuratie, geen code. De trajecten samen vormen een **landelijke spoorweggraaf**. Nieuw werk loopt via `beta`, een eventuele nieuwe opzet via `alpha` (zie [README](README.md#branches)).
 
 - ✅ Parser voor de "Gouden Formule", als tokenizer + opzoektabel (schaalbaar tot alle NL-stations)
 - ✅ Netwerkroutering: corridors leidend, kortste pad als vangnet, via-punten uit het bericht
 - ✅ Landelijke dekking: 70 trajecten, ± 380 stations (Roodeschool ↔ Vlissingen, Den Helder ↔ Kerkrade)
-- ✅ Doorkomsttijden op basis van afstanden + vaste goederenpaden (Gooilijn), met betrouwbaarheidsbadges
+- ✅ Doorkomsttijden op basis van afstanden + vaste goederenpaden (Gooilijn, Venlo → Eindhoven), met betrouwbaarheidsbadges
 - ✅ Groepsbericht-generator; museummaterieel met tekeningen en Arthur-links
 - ✅ PWA: offline, installeerbaar, iOS Shortcut-integratie (`?q=`), automatische update na release
 - ✅ Datapipeline: coördinaten ophalen, afstanden genereren, samenhang valideren — plus testsuite en CI
 
 **Bekende beperkingen:**
-- Goederenpaden dekken alleen de Gooilijn; alle andere corridors tonen "± schatting" (🧊 geparkeerd)
-- Spottersaliassen (RH → Rheine, Oss → O) staan nog in code in plaats van in data
+- Vaste goederenpaden dekken de Gooilijn en Venlo → Eindhoven; andere corridors tonen "± schatting". Tussen Oldenzaal en Amersfoort schuift de tijd naar het waarschijnlijkste gat tussen de reizigerstreinen
+- Dat gat is geleerd uit dienstregeling 2026 en moet voor 2027 opnieuw gemeten worden
 
 ---
 
@@ -33,10 +33,10 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 ### UX
 - ✅ **Groepsbericht prominenter** (v5.10.0): Kopieer en Deel staan in de doelkaart bovenaan het resultaat
 - ✅ **Doelstation als zoekveld** (v5.11.0): zoeken op naam of afkorting, met de route van de spot en de laatste keuzes als suggestie
-- 📋 **Herkenning zichtbaar maken**: toon als chips wat de parser herkende (tijd · station · richting · loc · lading). Vergroot vertrouwen én stuurt spotters richting de Gouden Formule
-- 📋 **Betere foutmelding**: bij "geen geldig traject" tonen wélke stations herkend zijn en een suggestie doen ("UTM herkend — bedoelde je ri Ut of ri Amf?")
-- 📋 **Tijdlijn-filter**: technische punten (aansluitingen, overloopwissels) standaard inklappen achter "toon alle punten"
-- 📋 **Donkere modus** (spotters staan er vaak in de schemering)
+- ✅ **Herkenning zichtbaar maken** (v5.13.0): toon als chips wat de parser herkende (tijd · station · richting · loc · lading). Vergroot vertrouwen én stuurt spotters richting de Gouden Formule
+- ✅ **Betere foutmelding** (v5.13.0): bij "geen geldig traject" tonen wélke stations herkend zijn en een suggestie doen ("UTM herkend — bedoelde je ri Ut of ri Amf?")
+- ✅ **Tijdlijn-filter** (v5.1.0): technische punten (aansluitingen, overloopwissels) standaard inklappen achter "toon alle punten"
+- ✅ **Donkere modus** (v5.15.0; spotters staan er vaak in de schemering)
 
 ### Fundament
 - ✅ **Testsuite** voor parser en routering (`npm test`, echte spotberichten als fixtures) — gebouwd vóór de router-verbouwing van v5.0.0
@@ -60,7 +60,7 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 ### Landelijke dekking
 - ✅ **Landelijk netwerk**: 60 baanvakken van het complete reizigersnet toegevoegd, codes gevalideerd tegen stations.csv, coördinaten (Nominatim) en afstanden automatisch aangevuld. Gekozen voor gevalideerde baanvak-lijsten in `trajecten.json` in plaats van generatie uit ProRail/OSM-brondata: zelfde resultaat, veel beter controleerbaar
 - ✅ **Parser schaalbaar**: tokenizer + opzoektabel; woord-codes (EN, OP, NA, G, O, …) matchen alleen exact geschreven
-- 📋 **Stationsdata consolideren**: één bron voor code → naam → coördinaten → type, inclusief spottersaliassen (RH → Rheine, Oss → O) als dataveld in plaats van code
+- 📋 **Stationsdata consolideren**: één bron voor code → naam → coördinaten → type. De spottersaliassen staan sinds v5.20.0 als data in `aliassen.json`
 - 🧊 **Goederenpaden per corridor uitbreiden** zodra er waarnemingen zijn (geparkeerd; formaat krijgt dan een `wachtstation`-kolom zodat de hard-gecodeerde AMF/STO-logica verdwijnt)
 
 ---
@@ -68,10 +68,11 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 ## Tussenstap — v5.1 & v5.2
 
 - ✅ **v5.1 — Huisstijl "Perron"**: flessengroen met crème, afgeronde segmenten, pill-knoppen, zwevende tabbar; tijdlijn-filter (tussenstations inklapbaar) meegenomen
-- ✅ **v5.25 — Reizigerstreinen rond de doorkomst**: lijst uit de treindienst van het NDOV Loket en een oordeel of de goederentrein ertussen past. 📋 Vervolg: vrije sloten op de Bentheimroute en Gooilijn
+- ✅ **v5.25 — Reizigerstreinen rond de doorkomst**: lijst uit de treindienst van het NDOV Loket en een oordeel of de goederentrein ertussen past. Vervolg: zie v5.28
 - ✅ **v5.26 — Actuele treintijden**: vertraging en uitval van NS in die lijst en in het oordeel, via een doorgeefluik op de eigen server
 - ✅ **v5.2 (eerste stap) — Somda-doorkomststaat**: de officiële embedbare afbeeldingsfeed van somda.nl toont de dienstregeling rond de verwachte doorkomst op het doelstation. Vervolg: zie v5.25.
-- 📋 **Resterende fase-1-UX-punten**: parser-chips, betere foutmelding met suggestie, donkere modus
+- ✅ **v5.28 — Doorkomst in het waarschijnlijkste gat** tussen de reizigerstreinen, Oldenzaal–Amersfoort. 📋 Vervolg: opnieuw meten voor dienstregeling 2027
+- ✅ **Resterende fase-1-UX-punten**: parser-chips, betere foutmelding met suggestie, donkere modus (v5.13 en v5.15)
 
 ---
 
@@ -80,9 +81,8 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 *Doel: van persoonlijk gereedschap naar gereedschap van de groep.*
 
 - 📋 Meerdere spottersgroepen/regio's met eigen voorkeuren (doelstations, corridors)
-- 📋 Vervolgspots koppelen: een tweede melding over dezelfde trein bevestigt/corrigeert de voorspelling
+- ✅ Vervolgspots koppelen in de radar (v5.17.1): een tweede melding over dezelfde trein bevestigt/corrigeert de voorspelling
 - 📋 Optionele live-verrijking via treinposities.nl (link is er al; denk aan actuele positie naast de voorspelling)
-- 📋 Spot-geschiedenis op het apparaat (localStorage): "mijn spots van vandaag"
 - ✅ Android-deelmenu: tekst uit een andere app direct naar de PWA (v5.22.0)
 
 ---
@@ -90,6 +90,7 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 ## 🧊 Bewust geparkeerd
 
 - **Goederenpaden.csv uitbreiden** — wacht op verzamelde waarnemingen per corridor; geen aanpassingen aan het bestand tot die er zijn (besluit aug 2026)
+- **Spot-geschiedenis op het apparaat**: er wordt bewust niets van je spots bewaard (besluit december 2026)
 - **Accounts en opslag op een server** — het rekenwerk blijft in de browser. De server geeft alleen actuele treintijden door; er komt geen database met bezoekers of spots
 
 ---

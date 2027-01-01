@@ -60,8 +60,10 @@ permissions:
 jobs:
   # --- poortwachter: tests en datavalidatie ----------------------------------
   tests:
+    # Alleen op main: met de hand gestart vanaf beta of alpha zou die versie anders live
+    # gaan. Alle andere jobs hangen hieraan en slaan dan dus ook over.
     # Na een datarun alleen als die geslaagd is; bij push en handmatig altijd.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read

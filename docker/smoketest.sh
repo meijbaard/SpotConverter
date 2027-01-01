@@ -184,7 +184,7 @@ header / referrer-policy        strict-origin
 header / permissions-policy     "geolocation=(self)"
 
 echo; echo "Webroot"
-for pad in .git .github .dockerignore Dockerfile README.md roadmap.md \
+for pad in .git .github .dockerignore Dockerfile README.md CLAUDE.md roadmap.md \
            HOMESERVER-MIGRATIE.md CNAME tests package.json \
            chatmining werkzaamheden spoorkaart tekeningen reizigers \
            afstanden_check/valideer_data.py afstanden_check/__pycache__ \
