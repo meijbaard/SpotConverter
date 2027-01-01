@@ -39,7 +39,7 @@ function initApp() {
     setupEventListeners();
     if (tabUitAdres() !== 'spot') openTabUitAdres();
     document.querySelector('#laad-melding button')?.addEventListener('click', laadGegevens);
-    window.addEventListener('online', () => { if (!klaar) laadGegevens(); });
+    window.addEventListener('online', () => klaar ? laadReizigers().then(UI.werkDoorkomstBij) : laadGegevens());
 
     // Een bericht in het adres: #q= (deelmenu op Android, iOS-opdracht) of het oudere ?q=.
     // Let op: URLSearchParams decodeert al, dus NIET nogmaals decoderen.
@@ -220,6 +220,8 @@ function setupEventListeners() {
                 panel.classList.toggle('hidden', !panel.id.endsWith(tabId));
             });
             if (tabId === 'patronen') UI.renderVerwachtingsbord(); // 'nu' klopt dan weer
+            // Mislukten de reizigerstreinen eerder, dan nu opnieuw; anders kost dit niets
+            if (klaar) laadReizigers().then(UI.werkDoorkomstBij);
             // De kaart is breder dan de rest van de app
             document.getElementById('inhoud')?.classList.toggle('inhoud-breed', tabId === 'kaart');
             if (tabId === 'kaart') gegevensKlaar.then(() => {

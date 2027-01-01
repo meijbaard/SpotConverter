@@ -209,6 +209,11 @@ def main():
     with zipfile.ZipFile(io.BytesIO(inhoud)) as zf:
         data, per_dag = bouw(zf, date.today(), stationcodes())
     print("treinen per dag:", per_dag)
+    # Bij de dienstregelingswissel kan de nieuwe levering er al staan voordat hij begint
+    vandaag = date.today().isoformat()
+    if data["dagen"][0] > vandaag and UIT.exists() and vandaag in json.loads(UIT.read_text(encoding="utf-8"))["dagen"]:
+        print("de nieuwe dienstregeling begint later; reizigerspatroon.json blijft zoals hij was")
+        return
     if max(per_dag) < MINSTENS_TREINEN:
         sys.exit("te weinig treinen; reizigerspatroon.json blijft zoals hij was")
     UIT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

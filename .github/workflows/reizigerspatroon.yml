@@ -32,4 +32,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add reizigerspatroon.json
           git commit -m "reizigerspatroon.json ververst (NDOV Loket)"
-          git push
+          # Een andere commit op main kan er net tussen gekomen zijn
+          for poging in 1 2 3; do
+            git pull --rebase origin main && git push && exit 0
+            sleep 10
+          done
+          exit 1

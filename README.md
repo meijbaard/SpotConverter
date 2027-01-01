@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.24.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.25.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -338,11 +338,20 @@ MIT © 2025–2026 Mark Eijbaard
 
 ## Changelog
 
-### v5.24.0 — Reizigerstreinen rond jouw doorkomst
+### v5.25.0 — Reizigerstreinen rond jouw doorkomst
 
 - **Welke treinen rijden er vlak voor en na jouw goederentrein?** Bij elke analyse staat een lijst met de geplande reizigerstreinen rond je doorkomst, van alle vervoerders, ook de treinen die doorrijden. Werkt ook offline
-- **Past hij ertussen?** Op een bekend pad en in de eerste tien minuten na de spot staat erbij of de goederentrein ruim, krap of te krap tussen de reizigerstreinen rijdt
+- **Past hij ertussen?** Op een bekend pad en in de eerste tien minuten na de spot zie je of de goederentrein ruim, krap of te krap tussen de reizigerstreinen rijdt. Alleen op gewoon dubbelspoor: Venlo–Eindhoven en Oldenzaal–Deventer–Amersfoort
 - De doorkomststaat van Somda staat eronder, uitklapbaar
+
+### v5.24.1 — Militair vervoer en 64xx
+
+- **64xx, 16xx, 17xx, 18xx en 193 3xx** worden herkend als loc met een deels onbekend nummer, en krijgen dezelfde tekening als het volledige nummer
+- **MVV** wordt herkend als militair vervoer
+
+### v5.24.0 — Wat SpotConverter niet zeker weet
+
+- Nieuwe pagina **beperkingen.html**: waar tijd, route, herkenning, radar en verwachtingsbord naast de werkelijkheid kunnen zitten, met gemeten cijfers. Te vinden onderaan elke pagina en bij elke analyse ("Hoe zeker is dit?")
 
 ### v5.23.1 — Nieuwe foto en het juiste icoon
 

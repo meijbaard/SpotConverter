@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beperkingen – SpotConverter</title>
+    <meta name="description" content="Waar de tijden en routes van SpotConverter naast de werkelijkheid kunnen zitten, en wat je eraan kunt doen." />
+    <link rel="canonical" href="https://spotconverter.tijmenopstoom.nl/beperkingen.html" />
+    <link rel="icon" href="assets/images/icoon-96.png" type="image/png" />
+    <meta name="theme-color" content="#b94a17" />
+    <script src="assets/js/thema.js"></script>
+    <link rel="stylesheet" href="assets/css/spotconverter.css" />
+  </head>
+  <body>
+    <a class="skiplink" href="#inhoud">Naar de inhoud</a>
+    <header class="top-bar">
+      <div class="container top-bar-inner">
+        <a class="brand" href="/" aria-label="SpotConverter by tijmenopstoom.nl – home">
+          <img class="brand-logo" src="assets/images/logo.webp" width="111" height="140" alt="" />
+          <span class="brand-tekst">
+            <span class="brand-name">SpotConverter</span>
+            <span class="brand-door">by tijmenopstoom.nl</span>
+          </span>
+        </a>
+        <div class="kop-acties">
+        <a class="btn btn-ghost" href="/">←&nbsp;<span class="kop-lang">Naar de&nbsp;</span>app</a>
+        <button type="button" class="thema-knop" data-thema-knop aria-label="Donkere weergave" title="Lichte of donkere weergave" aria-pressed="false" hidden>
+          <svg class="thema-maan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
+          <svg class="thema-zon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
+        </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="inhoud" tabindex="-1" class="container main-content infopagina">
+      <div class="segment segment-wit">
+        <h1 class="panel-title">Wat SpotConverter niet zeker weet</h1>
+        <p>SpotConverter rekent met wat er in een spotbericht staat, met afstanden en met patronen uit eerdere spots. Hij ziet niet waar een trein echt rijdt. Op deze pagina staat waar het antwoord naast de werkelijkheid kan zitten, en wat je eraan kunt doen.</p>
+        <p><strong>Hoe ver zit hij ernaast?</strong> We hebben 637 keer vergeleken met een latere melding van dezelfde loc. De helft van de tijden zat er hooguit 8 minuten naast, en 57% hooguit 10 minuten. De rest week meer af, bijvoorbeeld als een trein onderweg lang stilstaat.</p>
+        <p><strong>Zo houd je er rekening mee:</strong> sta er ruim op tijd en wacht ook na de berekende tijd nog even. Treinen komen vaker later dan eerder.</p>
+      </div>
+
+      <div class="segment segment-wit">
+        <h2 class="panel-title">De tijd</h2>
+        <dl class="bronnen-lijst">
+          <dt>Goederentreinen hebben geen vaste tijd</dt>
+          <dd>De app kent geen dienstregeling van goederentreinen en ontvangt geen gegevens van seinen of sporen. Vertraging, inhalen en wachten onderweg ziet hij niet.</dd>
+          <dt>Oponthoud bij Bad Bentheim</dt>
+          <dd>Aan de grens staat een trein soms niet en soms lang stil. Van de treinen die daar gespot zijn richting Nederland komt ongeveer de helft minstens 15 minuten later dan berekend, en een kwart minstens 45 minuten. De app zegt dat erbij, maar weet niet welke trein blijft staan.</dd>
+          <dt>Een trein die stilstaat</dt>
+          <dd>Meldt iemand dat een trein staat, dan is niet bekend wanneer hij vertrekt. In de helft van de gevallen kwam zo’n trein ruim een half uur later dan berekend, of nog later.</dd>
+          <dt>Gemiddelde snelheid</dt>
+          <dd>Meestal rekent de app met een gemiddelde snelheid per lijn, rond 70 km/u. Een zware trein of een losse loc kan anders rijden. Let op het label: <strong>✓ pad</strong> past op een bekende vaste tijd, <strong>±</strong> is alleen berekend uit afstand en snelheid.</dd>
+          <dt>Vaste tijden zijn maar op een paar lijnen bekend</dt>
+          <dd>Alleen op de Bentheimroute, de Gooilijn en van Venlo naar Eindhoven. Ook daar betekent ✓ pad niet dat de trein dat pad echt heeft gekregen.</dd>
+          <dt>Kopmaken</dt>
+          <dd>In Deventer Goederen rekent de app 35 minuten, omdat de loc daar moet omrijden. Op andere plekken rekent hij 5 minuten. Die 35 minuten komen van één gemelde trein. In het echt kan het korter of veel langer duren.</dd>
+          <dt>De tijd in het bericht</dt>
+          <dd>Is de tijd in het bericht afgerond of pas later getypt, dan schuiven alle berekende tijden mee. Zonder datum gaat de app uit van vandaag, of van gisteren als dat beter past.</dd>
+        </dl>
+      </div>
+
+      <div class="segment segment-wit">
+        <h2 class="panel-title">De route</h2>
+        <dl class="bronnen-lijst">
+          <dt>De route is de meest logische, niet de echte</dt>
+          <dd>De app kiest de gebruikelijke of de kortste route. Een trein kan anders rijden door werk, drukte of een omleiding.</dd>
+          <dt>Voorbij de gemelde richting</dt>
+          <dd>Bij bekende treinen, zoals de Katy shuttle, trekt de app de route door naar de gebruikelijke bestemming. Dan staat er “aanname” bij. Rijdt de trein die dag ergens anders heen, dan klopt dat stuk niet.</dd>
+          <dt>Maar één station gemeld</dt>
+          <dd>Op de Bentheimroute en de Gooilijn schat de app dan de richting. Dat doet hij alleen als de kans op een goede schatting minstens 80% is; hij kan dus nog steeds de verkeerde kant kiezen. Elders vraagt hij om de richting.</dd>
+          <dt>Werkzaamheden</dt>
+          <dd>De lijst komt van NS, wordt een paar keer per dag ververst en is gericht op reizigers. Werk dat alleen goederentreinen raakt en plotselinge storingen kunnen ontbreken. De app waarschuwt, maar berekent geen omleiding.</dd>
+          <dt>Duitsland en België</dt>
+          <dd>Buiten Nederland kent de app alleen een klein aantal stations vlak bij de grens en op bekende routes.</dd>
+          <dt>Afstanden</dt>
+          <dd>De afstanden zijn gemeten of geschat per lijn, niet per spoor. Op een groot emplacement kan dat iets schelen.</dd>
+        </dl>
+      </div>
+
+      <div class="segment segment-wit">
+        <h2 class="panel-title">Het bericht en de trein</h2>
+        <dl class="bronnen-lijst">
+          <dt>Afkortingen en plaatsnamen</dt>
+          <dd>Niet elke afkorting, bijnaam of spotplek is bekend, en sommige afkortingen betekenen twee dingen. Kijk bij de vakjes boven het antwoord of tijd, station en richting goed herkend zijn.</dd>
+          <dt>Vervoerder en lading</dt>
+          <dd>Die leest de app uit het bericht. Hij controleert niet of ze bij het locnummer horen.</dd>
+          <dt>De tekening</dt>
+          <dd>De tekening is een voorbeeld, geen foto. Zonder vervoerder krijgt een Vectron een algemene kleur, en het aantal en soort wagons klopt meestal niet precies.</dd>
+        </dl>
+      </div>
+
+      <div class="segment segment-wit">
+        <h2 class="panel-title">De radar en het verwachtingsbord</h2>
+        <dl class="bronnen-lijst">
+          <dt>Is het dezelfde trein?</dt>
+          <dd>Zonder locnummer koppelt de radar meldingen op tijd en route. In onze meting was 95% van die koppelingen goed, dus ongeveer 1 op de 20 niet. Daarom staat er “mogelijk dezelfde trein”.</dd>
+          <dt>Alleen wat gemeld is</dt>
+          <dd>De radar toont alleen treinen uit de chat die je plakt. Een trein die niemand meldt, staat er niet in.</dd>
+          <dt>Het verwachtingsbord is geen belofte</dt>
+          <dd>Het bord telt hoe vaak een trein op een weekdag gespot is, van juli tot en met december 2026. Niet elke trein wordt gespot, dus in het echt kan hij vaker rijden. Nieuwe of gewijzigde treinen staan er nog niet op.</dd>
+          <dt>Positie op de kaart</dt>
+          <dd>De stip is uitgerekend met de verwachte tijden. Het is geen gps-positie.</dd>
+        </dl>
+      </div>
+
+      <div class="segment segment-wit">
+        <h2 class="panel-title">Rond het station</h2>
+        <dl class="bronnen-lijst">
+          <dt>Haal ik hem nog?</dt>
+          <dd>Dit is een grove schatting met een gemiddelde snelheid voor fiets en auto, zonder files, bruggen of parkeren. Neem er geen risico’s voor in het verkeer.</dd>
+          <dt>Reizigerstreinen rond je doorkomst</dt>
+          <dd>De lijst volgt de geplande dienstregeling en weet niets van vertraging of uitval. Waar een trein doorrijdt is de tijd berekend. Of jouw goederentrein ertussen past, zegt de app alleen als de tijd zeker genoeg is, en alleen op gewoon dubbelspoor: Venlo–Eindhoven en Oldenzaal–Deventer–Amersfoort.</dd>
+          <dt>Gegevens van anderen</dt>
+          <dd>De doorkomststaat van Somda en de gegevens over OV-fietsen komen van andere diensten. Ligt zo’n dienst eruit of is hij niet bijgewerkt, dan zie je dat hier ook. Zonder internet werken ze niet, en zijn de werkzaamheden zo oud als de laatste keer dat je online was.</dd>
+        </dl>
+      </div>
+
+      <div class="segment segment-wit">
+        <h2 class="panel-title">Help het beter te maken</h2>
+        <ul>
+          <li>Zet in je bericht de tijd, het station, de richting, de vervoerder en het locnummer: <strong>13:07 Bh ri Asd RFO 193 150 keteltrein</strong>.</li>
+          <li>Meld ook dat een trein staat, kopmaakt of weer vertrekt.</li>
+          <li>Klopt een tijd of route niet? <a href="https://github.com/meijbaard/SpotConverter/issues" target="_blank" rel="noopener">Meld het</a>, met het spotbericht en wat er echt gebeurde. Zet er geen namen of telefoonnummers bij, want meldingen zijn openbaar.</li>
+        </ul>
+        <p>Waar de gegevens vandaan komen staat bij <a href="bronnen.html">Bronnen &amp; spelregels</a>.</p>
+      </div>
+    </main>
+
+    <footer class="site-footer-groot">
+      <div class="container footer-kolommen">
+        <div class="footer-merk">
+          <p class="footer-merknaam">SpotConverter</p>
+          <p class="footer-tagline">Van WhatsApp-spot naar route, doorkomsttijden en een deelbaar groepsbericht.</p>
+        </div>
+        <nav class="footer-kolom" aria-label="Onderdelen">
+          <h2>Onderdelen</h2>
+          <a href="/">Naar de app</a>
+          <a href="/#uitleg">Wat kan SpotConverter?</a>
+        </nav>
+        <nav class="footer-kolom" aria-label="Informatie">
+          <h2>Informatie</h2>
+          <a href="beperkingen.html">Beperkingen</a>
+          <a href="bronnen.html">Bronnen &amp; spelregels</a>
+          <a href="disclaimer.html">Disclaimer &amp; privacy</a>
+          <a href="https://github.com/meijbaard/SpotConverter" target="_blank" rel="noopener">Broncode op GitHub</a>
+        </nav>
+        <nav class="footer-kolom" aria-label="Contact">
+          <h2>Contact</h2>
+          <a href="https://markeijbaard.nl" target="_blank" rel="noopener">markeijbaard.nl</a>
+          <a href="https://github.com/meijbaard/SpotConverter/issues" target="_blank" rel="noopener">Via GitHub Issues</a>
+        </nav>
+      </div>
+      <div class="container footer-onder">
+        <p>&copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a> · Geen officiële dienst van NS of ProRail.</p>
+      </div>
+    </footer>
+  </body>
+</html>

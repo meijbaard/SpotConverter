@@ -65,8 +65,8 @@
   ],
   "locseries": {
     "patronen": [
-      "10100", "990[234]", "6193", "7193", "618[69]", "4402", "2454", "1[678]\\d\\d", "64\\d\\d", "38[36]",
-      "18[25679]", "19[234]", "248", "159", "V\\s?100"
+      "10100", "990[234]", "6193", "7193", "618[69]", "4402", "2454", "1[678](?:\\d\\d|\\s?xx)",
+      "64(?:\\d\\d|\\s?xx)", "38[36]", "18[25679]", "19[234]", "248", "159", "V\\s?100"
     ],
     "nvr": {
       "6186": "186", "6189": "189", "6193": "193", "7193": "193"
@@ -100,7 +100,7 @@
     "brinow": "container", "praag": "container", "praha": "container", "melnik": "container",
     "volvo": "container", "pon": "auto", "lotos": "ketel", "autotrein": "auto", "autotreinen": "auto",
     "autowagens": "auto", "klv": "trailer", "zout": "bulk", "mais": "graan", "walsdraad": "bulk",
-    "shimmns": "bulk", "blg": "auto", "lkw": "trailer"
+    "shimmns": "bulk", "blg": "auto", "lkw": "trailer", "mvv": "militair"
   },
   "ladingstammen": {
     "ketel": "ketel", "container": "container", "trailer": "trailer", "huckepack": "trailer",

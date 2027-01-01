@@ -34,3 +34,13 @@ test('tekening: treinstellen, en een ICE alleen als hij zelf de trein is', () =>
     assert.notDeepEqual(beelden('193 515 met de 20 wagens'), ['kameel.png']);
     assert.deepEqual(beelden('193 515 wacht op de ICE'), ['vectron_wit.svg']);
 });
+
+test('tekening: een onbekend nummer (64xx, 18xx, 193 3xx) geeft dezelfde loc als het hele nummer', () => {
+    for (const [onbekend, bekend] of [['64xx', '6400'], ['DBC 64XX', 'DBC 6412'], ['64 xx', '6400'], ['RXP 16xx', 'RXP 1604'], ['17xx', '1700'], ['RFO 18xx', 'RFO 1829'], ['193 3xx', '193 340'], ['193 34x', '193 340'], ['189xxx', '189 064'], ['64xx + 64xx ketels', '6400 ketels']]) {
+        assert.deepEqual(beelden(onbekend), beelden(bekend), onbekend);
+        assert.notEqual(beelden(onbekend)[0], db.default, onbekend);
+    }
+    assert.equal(parseMessage('13:07 Hgl ri Amf DBC 64XX').locomotive, '64xx');
+    assert.equal(parseMessage('13:07 Hgl ri Amf DBC 193 2x ketels').locomotive, '193');
+    assert.equal(parseMessage('13:07 Hgl ri Amf DBC 193 3xx').locomotive, '193 3xx');
+});

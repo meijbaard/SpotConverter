@@ -170,7 +170,7 @@ export function bronregelHtml(opgehaald, nu = new Date()) {
         const oud = nu - d > OUD_NA_DAGEN * 86400000 ? ' (mogelijk verouderd)' : '';
         werk = `Werkzaamheden: NS-opendata, bijgewerkt op ${dag}${oud}.`;
     }
-    return `<p class="bronregel">Tijden zijn berekend, geen dienstregeling van de vervoerder. ${werk} <a href="bronnen.html">Alle bronnen</a></p>`;
+    return `<p class="bronregel">Tijden zijn berekend, geen dienstregeling van de vervoerder. ${werk} <a href="beperkingen.html">Hoe zeker is dit?</a> · <a href="bronnen.html">Alle bronnen</a></p>`;
 }
 
 /**
@@ -258,7 +258,9 @@ export function doorkomstLijstHtml({ treinen, meer, oordeel }, station) {
     const rijen = treinen.map(t => {
         if (t.goederen) return `<li class="doorkomst-rij doorkomst-goederen"><span class="doorkomst-tijd">±${klok(t.tijd)}</span><span><strong>Jouw goederentrein</strong></span></li>`;
         const eindigt = t.eindpunten.includes(station.code);
-        const extra = [!t.stopt && 'rijdt door', t.zelfdeKant && 'zelfde kant op'].filter(Boolean).join(' · ');
+        // Het oordeel rekent met de aankomst; zonder die tijd lijkt het niet te kloppen
+        const binnen = t.zelfdeKant && t.stopt && t.vorige && klok(t.aankomst) !== klok(t.tijd);
+        const extra = [!t.stopt && 'rijdt door', t.zelfdeKant && 'zelfde kant op', binnen && `komt aan om ${klok(t.aankomst)}`].filter(Boolean).join(' · ');
         return `<li class="doorkomst-rij"><span class="doorkomst-tijd">${t.stopt ? '' : '±'}${klok(t.tijd)}</span><span>${escHtml(eindigt ? `${t.soort}, eindigt hier` : treinNaam(t))}${extra ? ` <span class="doorkomst-extra">${extra}</span>` : ''}</span></li>`;
     });
     const [kop, zin] = oordeel ? oordeelTekst(oordeel) : [];
