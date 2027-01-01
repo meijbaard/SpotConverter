@@ -1,7 +1,7 @@
 {
  "_comment": "Automatisch gegenereerd door werkzaamheden/haal_werkzaamheden.py (GitHub Action, NS-opendata). Niet met de hand bewerken.",
  "bron": "NS Reisinformatie API (disruptions, type MAINTENANCE)",
- "opgehaald": "2026-12-31T21:25:35+00:00",
+ "opgehaald": "2027-01-01T11:15:14+00:00",
  "werkzaamheden": [
   {
    "id": "7006842",
@@ -325,6 +325,27 @@
     "ZBM"
    ],
    "gevolg": "geen Sprinters"
+  },
+  {
+   "id": "7008844",
+   "type": "MAINTENANCE",
+   "titel": "Deventer - Enschede.",
+   "van": "2027-01-17T06:30:00+01:00",
+   "tot": "2027-01-17T07:00:00+01:00",
+   "stations": [
+    "AML",
+    "AMRI",
+    "BN",
+    "DV",
+    "DVC",
+    "ES",
+    "ESK",
+    "HGL",
+    "HON",
+    "RSN",
+    "WDN"
+   ],
+   "gevolg": "dienstregeling aangepast"
   },
   {
    "id": "7008849",
