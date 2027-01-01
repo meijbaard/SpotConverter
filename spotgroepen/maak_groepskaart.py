@@ -44,8 +44,6 @@ ANDERS = {"RWHV": "WHZ"}
 # langs zo'n punt zou de lijn heen en terug lopen
 OVERSLAAN = {
     "Bentheimroute": {"BNV"},
-    "Gooilijn-Beverwijk": {"ZST"},
-    "Gooilijn-Amsterdam": {"ZST"},
     "Betuweroute-havenspoorlijn (Kijfhoek - Maasvlakte)": {"BRD", "BRDA", "BRDVA"},
     "Brabantroute (Kijfhoek - Kaldenkirchen)": {"BDPB"},
     "Limburgroute (Eindhoven - Vise)": {"BHA"},
@@ -92,7 +90,7 @@ GROEPEN = [
     {"id": "limburg", "naam": "Limburgroute Spots",
      "label": "HZE RM EC BK SBK", "route": "Eindhoven – Sittard – Visé / Heerlen – Aachen",
      "hoofd": [("Limburgroute (Eindhoven - Vise)",), ("Limburgroute (Eindhoven - Aachen)",)],
-     "zij": [("Haven Born",), ("Haven Chemelot",), ("Haven Maastricht Beatrixhaven",)], "havens": []},
+     "zij": [("Haven Born",), ("Haven Chemelot",), ("Haven Maastricht Beatrixhaven", "BHA", "MTTRIX")], "havens": []},
     {"id": "zeeland", "naam": "Zeeuwselijn Spots",
      "label": "RB KRG BZL ODB", "route": "Lage Zwaluwe – Roosendaal – Sloehaven",
      "hoofd": [("Zeeuwselijn (Lage Zwaluwe - Sloehaven)",)],

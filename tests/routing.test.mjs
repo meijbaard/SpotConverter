@@ -320,3 +320,22 @@ test('Amsterdam - Zwolle over de Flevolijn en de Hanzelijn', () => {
     assert.deepEqual(codes.slice(codes.indexOf('WP')),
         ['WP', 'AMPO', 'ALMM', 'ALM', 'ALMP', 'ALMB', 'ALMO', 'LLS', 'DRON', 'ZLSH', 'ZL']);
 });
+
+test('Barneveld, Maastricht Noord en Zaanstraat in de volgorde langs het spoor', () => {
+    const uitAmf = via('AMF', 'BH');
+    assert.equal(uitAmf.indexOf('BNV'), uitAmf.indexOf('BNVA') + 1);
+    assert.deepEqual(via('BDE', 'MT'), ['BDE', 'MTN', 'BHA', 'MT']);
+    assert.deepEqual(via('ASD', 'ASS'), ['ASD', 'ASDWPL', 'ASS']);
+    assert.deepEqual(route('10:00 Zst ri Asd'), ['ASDWPL', 'ASD'], 'Zst is de lijnwerkplaats');
+});
+
+test('Beatrixhaven alleen vanuit Maastricht, Delden Servo alleen vanuit Delden', () => {
+    const kop = msg => analyzeTrajectory(parseMessage(msg), null).journey.filter(s => s.kopmaken).map(s => s.code);
+    assert.deepEqual(via('MT', 'MTTRIX'), ['MT', 'BHA', 'MTTRIX']);
+    assert.deepEqual(via('BDE', 'MTTRIX'), ['BDE', 'MTN', 'BHA', 'MT', 'MTTRIX']);
+    assert.deepEqual(kop('10:00 Std ri Beatrixhaven'), ['MT']);
+    assert.deepEqual(via('GO', 'DDNSER'), ['GO', 'DDN', 'DDNSER']);
+    assert.deepEqual(kop('10:00 Go ri Ddnser'), ['DDN']);
+    assert.deepEqual(kop('10:00 Hgl ri Ddnser'), []);
+    assert.deepEqual(via('HGL', 'GO'), ['HGL', 'DDN', 'GO']);
+});
