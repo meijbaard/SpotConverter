@@ -311,3 +311,11 @@ test('ladingen op woordstam, extra locseries en vervoerders', () => {
     assert.equal(p('CD Cargo').carrier, 'CDC');
     assert.deepEqual(parseMessage('13:07 constructor Hgl ri Amf').routeCodes, ['HGL', 'AMF']);
 });
+
+test('de Osnabrück-shuttle is de Nosta, Osnabrück als richting niet', () => {
+    for (const naam of ['Osnabrück shuttle', 'osnabruck-shuttle', 'Nosta shuttle']) {
+        const p = parseMessage(`13:07 Bh ri Amf RTB 193 515 ${naam}`);
+        assert.deepEqual([p.cargo, p.cargoRaw], ['container', 'Nosta shuttle'], naam);
+    }
+    assert.notEqual(parseMessage('13:07 Amf ri Osnabrück RTB 193 515 containers').cargoRaw, 'Nosta shuttle');
+});

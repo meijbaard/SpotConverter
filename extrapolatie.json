@@ -26,7 +26,7 @@
     { "label": "KLK Kolb naar Delden",             "anyOf": ["klk", "servo"],                                           "dest": "DDN" },
     { "label": "Malmö shuttle naar Coevorden",     "anyOf": ["malmö", "malmo"],                                         "dest": "COETA" },
     { "label": "Tilburg shuttles",                 "anyOf": ["rzepin", "chengdu", "nanjing", "tilburg"],                "dest": "TBI" },
-    { "label": "Sloehaven (kolen/erts/Nosta)",     "anyOf": ["kolen", "erts", "ijzererts", "nosta", "nostra", "sloe"],  "dest": "SLOE", "via": ["TB"] },
+    { "label": "Sloehaven (kolen/erts/Nosta)",     "anyOf": ["kolen", "erts", "ijzererts", "nosta", "nostra", "osnabrück shuttle", "osnabrück-shuttle", "osnabruck shuttle", "osnabruck-shuttle", "sloe"],  "dest": "SLOE", "via": ["TB"] },
     { "label": "Europoort shuttles",               "anyOf": ["lovosice", "poznań", "poznan"],                           "dest": "ERP" },
     { "label": "PCC shuttle naar Pernis",          "anyOf": ["pcc"],                                                    "dest": "PS", "vervolg": { "DVGE": ["ZP", "AH"] } },
     { "label": "Brwinów shuttle naar Botlek",      "anyOf": ["brwinów", "brwinow", "brinow"],                           "dest": "BOT" },
