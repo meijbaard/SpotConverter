@@ -344,7 +344,7 @@ Die rooktest draait ook in de workflow, vóór het publiceren: hij start de cont
 - **Bijwerken**: `main` gaat in `beta` vóór nieuw werk begint en na elke release, `beta` in `alpha` zolang daar gewerkt wordt. Zo komen ook de ververste gegevens mee; die worden alleen op `main` opgehaald.
 - **Samenvoegen tussen deze drie** gaat met een gewone merge (*Create a merge commit*), niet met squash. Anders raken ze hun gedeelde geschiedenis kwijt en botst elke volgende maand.
 - De tests draaien op alle drie. Live zetten kan alleen vanaf `main`, ook als je de workflow met de hand start.
-- **Testversie**: elke wijziging op `beta` wordt na de tests een eigen image, `ghcr.io/meijbaard/spotconverter:beta` (`.github/workflows/beta.yml`). Dat is bedoeld voor `test.tijmenopstoom.nl`. Bezoek daar telt niet mee in de cijfers.
+- **Testversie**: elke wijziging op `beta` wordt na de tests een eigen image, `ghcr.io/meijbaard/spotconverter:beta` (`.github/workflows/beta.yml`). Dat is bedoeld voor `test.tijmenopstoom.nl`. Bezoek daar telt niet mee in de cijfers. De voettekst noemt het volgnummer, bijvoorbeeld "5.29.0 · test 9": de negende wijziging sinds de live versie.
 
 ### Een nieuwe versie uitbrengen
 
@@ -410,6 +410,7 @@ MIT © 2025–2026 Mark Eijbaard
 - **Zaanstraat** (Zst) en de lijnwerkplaats (Asdwpl) zijn dezelfde plek en staan nog maar één keer in de tijdlijn
 - **`e.v.`** wordt ook herkend als er een komma of ander leesteken achter staat
 - **Het echte goederenpad van Amersfoort naar Rotterdam**, met de minuten per station zoals een spotter ze doorgaf. Er zijn er twee: doordeweeks overdag staat de trein bij de Amsterdam ArenA (Asdar, 24 minuten) en bij Harmelen (Hmlba, 5 minuten) stil en duurt het anderhalf uur tot Woerden, in de avond en het weekend een uur en twee minuten. De app kiest zelf welk pad geldt. In Rotterdam Centraal kan het tot 8 minuten later worden
+- **Het pad geldt voor elke trein die er komt**, ook uit Amsterdam richting Breukelen, Utrecht of Rotterdam: die wacht bij Asdar op het volgende pad. Museum- en reizigersmaterieel valt erbuiten
 - **Asdar, de Hoge Gouwebrug (Hgwbr), de IVO-wissels bij Nieuwerkerk (Nwki) en de Westelijke splitsing in Rotterdam (Wspl)** zijn nu ook spotplek en doelstation
 - Gespot terwijl hij bij de ArenA of in Harmelen stilstaat? De tijdlijn zegt dan tot hoe laat hij daar meestal staat, en de tijden erna houden daar rekening mee
 - **De route op de kaart volgt het echte spoor** van ProRail, met alle bochten, in plaats van rechte lijnen van station naar station. Ook de stip van de trein rijdt daarover mee

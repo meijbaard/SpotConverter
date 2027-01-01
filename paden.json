@@ -1,5 +1,5 @@
 {
-  "_comment": "Goederenpaden als profiel: een geordende rij punten met het aantal minuten na het eerste punt, plus de minuten waarop het pad daar elk uur begint. De rijrichting volgt uit de volgorde van de punten; de tegenrichting is een eigen profiel. Binnen een profiel rekent de app met deze rijtijden in plaats van met afstand en snelheid. 'standaardVenster': hoeveel minuten vóór (vroeg) of ná (laat) de padtijd een trein nog op het pad rijdt. 'regelpunten': stations waar een trein die buiten het venster rijdt op het volgende pad wacht. 'bron': opgegeven (aangeleverd pad) of afgeleid (uit waarnemingen). 'geldig': periode als JJJJ-MM-DD of null, beide grenzen inclusief (dienstregeling 2027 = 2026-12-13 t/m 2027-12-11); daarbuiten blijft het profiel werken met het label 'mogelijk verouderd'. 'voorbij': het profiel telt alleen als de trein er tot dit punt of verder op rijdt (Amersfoort-Weesp is ook de weg naar Amsterdam). 'variantVan': vervangt dat profiel op de genoemde 'dagen' (0 = zondag) als de trein er tussen 'vanaf' en 'tot' op komt. 'nietVia': niet voor treinen die over een van deze stations komen. Een punt is [code, minuten] of [code, aankomst, vertrek] bij een geplande stop.",
+  "_comment": "Goederenpaden als profiel: een geordende rij punten met het aantal minuten na het eerste punt, plus de minuten waarop het pad daar elk uur begint. De rijrichting volgt uit de volgorde van de punten; de tegenrichting is een eigen profiel. Binnen een profiel rekent de app met deze rijtijden in plaats van met afstand en snelheid. 'standaardVenster': hoeveel minuten vóór (vroeg) of ná (laat) de padtijd een trein nog op het pad rijdt. 'regelpunten': stations waar een trein die buiten het venster rijdt op het volgende pad wacht, waar hij ook vandaan komt; heeft het pad daar een geplande stop, dan vertrekt hij op de eerstvolgende padminuut. 'bron': opgegeven (aangeleverd pad) of afgeleid (uit waarnemingen). 'geldig': periode als JJJJ-MM-DD of null, beide grenzen inclusief (dienstregeling 2027 = 2026-12-13 t/m 2027-12-11); daarbuiten blijft het profiel werken met het label 'mogelijk verouderd'. 'voorbij': het profiel telt alleen als de trein er tot dit punt of verder op rijdt (Amersfoort-Weesp is ook de weg naar Amsterdam). 'variantVan': vervangt dat profiel op de genoemde 'dagen' (0 = zondag) als de trein er tussen 'vanaf' en 'tot' op komt. 'nietVia': niet voor treinen die over een van deze stations komen. Een punt is [code, minuten] of [code, aankomst, vertrek] bij een geplande stop.",
   "versie": 1,
   "standaardVenster": { "vroeg": 2, "laat": 5 },
   "profielen": [
@@ -25,7 +25,7 @@
       "startminuten": [14],
       "venster": { "vroeg": 2, "laat": 7 },
       "voorbij": "ASDAR",
-      "nietVia": ["DVD", "VTN", "BDG", "WAD"],
+      "nietVia": ["VTN", "BDG", "WAD"],
       "punten": [
         ["AMF", 0], ["AMFGE", 0.5], ["AMFGA", 1.5], ["EEMPOLDER", 4], ["BRNA", 6], ["BRN", 7], ["HVS", 15], ["HVSM", 16], ["CRAO", 17], ["CRAW", 19], ["BSMZ", 20], ["NDB", 22],
         ["KV", 26], ["VTBR", 28], ["WP", 29], ["GPDA", 32], ["DDM", 34], ["MDSA", 35], ["DMNZ", 37], ["VSPA", 39], ["ASDAR", 41],
@@ -33,7 +33,7 @@
         ["WD", 62], ["GDG", 72], ["GD", 74], ["HGWBR", 76], ["MDA", 77], ["MDO", 78], ["NWKI", 80], ["NWK", 81],
         ["CPS", 83], ["RTA", 86], ["RTNGO", 88], ["RTNG", 89], ["RTNGW", 90], ["RTN", 91], ["WSPL", 95], ["RTD", 97, 101]
       ],
-      "regelpunten": ["AMF"]
+      "regelpunten": ["AMF", "ASDAR"]
     },
     {
       "id": "amf-rtd-dag",
@@ -48,7 +48,7 @@
       "startminuten": [14],
       "venster": { "vroeg": 2, "laat": 7 },
       "voorbij": "ASDAR",
-      "nietVia": ["DVD", "VTN", "BDG", "WAD"],
+      "nietVia": ["VTN", "BDG", "WAD"],
       "punten": [
         ["AMF", 0], ["AMFGE", 0.5], ["AMFGA", 1.5], ["EEMPOLDER", 4], ["BRNA", 6], ["BRN", 7], ["HVS", 15], ["HVSM", 15.5], ["CRAO", 16], ["CRAW", 18], ["BSMZ", 19], ["NDB", 20],
         ["KV", 24], ["VTBR", 26], ["WP", 27], ["GPDA", 30], ["DDM", 32], ["MDSA", 33], ["DMNZ", 35], ["VSPA", 37], ["ASDAR", 38, 62],
@@ -56,7 +56,7 @@
         ["WD", 92], ["GDG", 102], ["GD", 104], ["HGWBR", 106], ["MDA", 107], ["MDO", 108], ["NWKI", 110], ["NWK", 111],
         ["CPS", 113], ["RTA", 116], ["RTNGO", 118], ["RTNG", 119], ["RTNGW", 120], ["RTN", 121], ["WSPL", 125], ["RTD", 127, 131]
       ],
-      "regelpunten": ["AMF"]
+      "regelpunten": ["AMF", "ASDAR"]
     }
   ]
 }

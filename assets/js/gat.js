@@ -4,7 +4,7 @@
 // Zonder DOM.
 import { getState } from './state.js';
 import { heeftDag, isDubbelspoor, reizigersRond } from './reizigers.js';
-import { dichtstbijzijndPad, wachtTotVolgendPad } from './paden.js';
+import { dichtstbijzijndPad, wachtOpRegelpunt } from './paden.js';
 import { PAD_MARGE, padMinuten, regelPaden } from './routing.js';
 
 const MINUUT = 60000;
@@ -105,19 +105,19 @@ export function naarGat(analysis, index, { gezien = true, live = null, vast = nu
     const profielVan = s => s.pad && getState().pathProfiles.find(p => p.id === s.pad.id);
     const nieuw = journey.map((s, n) => {
         if (!n) return s;
+        const profiel = n > index && rest !== 0 ? profielVan(s) : null;
+        if (profiel?.regelpunten.has(s.code) && n < journey.length - 1) {
+            // Een andere aankomst op een regelpunt van het pad: opnieuw kijken op welk pad hij verder gaat
+            const punt = profiel.punten[profiel.index.get(s.code)];
+            const waitTime = wachtOpRegelpunt(profiel, punt, s.pad.start + s.pad.afwijking + punt.vertrek - s.waitTime + rest);
+            rest += waitTime - s.waitTime;
+            const finalTime = new Date(+s.finalTime + rest * MINUUT);
+            return { ...s, finalTime, time: klok(finalTime), waitTime };
+        }
         if (n > index && s.waitTime > 0 && !s.grens && !s.stop) {
             // Hij wacht hier op een vast pad: eerder of later aankomen verandert alleen het wachten
             const waitTime = Math.max(0, s.waitTime - rest);
             rest = Math.max(0, rest - s.waitTime);
-            const finalTime = new Date(+s.finalTime + rest * MINUUT);
-            return { ...s, finalTime, time: klok(finalTime), waitTime };
-        }
-        const profiel = n > index && rest !== 0 ? profielVan(s) : null;
-        if (profiel?.regelpunten.has(s.code)) {
-            // Past hij door de verschuiving niet meer op het pad, dan wacht hij op het volgende
-            const start = s.pad.start + s.pad.afwijking + rest;
-            const waitTime = dichtstbijzijndPad(profiel, start).opSlot ? 0 : wachtTotVolgendPad(profiel, start);
-            rest += waitTime;
             const finalTime = new Date(+s.finalTime + rest * MINUUT);
             return { ...s, finalTime, time: klok(finalTime), waitTime };
         }

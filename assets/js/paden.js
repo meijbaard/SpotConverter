@@ -77,16 +77,30 @@ export function staatNog(profiel, stop, minuut) {
 }
 
 /**
+ * Hoe lang wacht een trein die op `minuut` op dit regelpunt aankomt? Rijdt hij op een
+ * pad of er net achteraan, dan gaat hij door; anders vertrekt hij op de volgende
+ * padminuut. Waar het pad zelf stilstaat (Asdar overdag) vertrekt hij altijd op een
+ * padminuut: hoe later hij aankomt, hoe korter hij staat.
+ */
+export function wachtOpRegelpunt(profiel, punt, minuut) {
+    const start = minuut - punt.vertrek;
+    return staatNog(profiel, punt, minuut) || (dichtstbijzijndPad(profiel, start).opSlot ? 0 : wachtTotVolgendPad(profiel, start));
+}
+
+/**
  * De variant die geldt voor een trein die op `moment` bij punt `code` is, of undefined.
  * De dag en tijd waarop hij aan het pad begon tellen, teruggerekend vanaf dit punt.
  * Kan hij op beide paden zitten (rond de grens van het venster), dan wint het pad
- * waar hij het dichtst bij ligt.
+ * waar hij het dichtst bij ligt. Met `ingevoegd` is `moment` de aankomst van een trein
+ * die hier van elders op het pad komt: dan telt het pad waarop hij verder gaat.
  */
-export function geldendeVariant(profiel, profielen, code, moment) {
+export function geldendeVariant(profiel, profielen, code, moment, ingevoegd = false) {
     const begin = p => {
         const punt = p.punten[p.index.get(code)];
         const minuut = moment.getMinutes() + moment.getSeconds() / 60;
-        const na = punt.vertrek - staatNog(p, punt, minuut);
+        const wacht = !ingevoegd ? staatNog(p, punt, minuut)
+            : p.regelpunten.has(code) ? wachtOpRegelpunt(p, punt, minuut) : 0;
+        const na = punt.vertrek - wacht;
         return { start: new Date(moment - na * 60000), naast: Math.abs(dichtstbijzijndPad(p, minuut - na).afwijking) };
     };
     return profielen.find(p => {

@@ -251,7 +251,10 @@ test('verschuiven voor het pad Amersfoort - Rotterdam: in Amersfoort past hij op
             if (!b.gat) continue;
             const amf = b.journey[bij(b, 'AMF')];
             assert.ok(amf.pad.opSlot, `${vertrek} ${naast}: ${klok(amf.finalTime)} ${JSON.stringify(amf.pad)}`);
-            assert.equal(b.journey.at(-1).finalTime - a.journey.at(-1).finalTime, amf.finalTime - a.journey[bij(a, 'AMF')].finalTime);
+            // Bij Asdar vertrekt hij op een padminuut: dat vangt een klein verschil op
+            const asdar = b.journey[bij(b, 'ASDAR')];
+            assert.ok([16, 46].includes(asdar.finalTime.getMinutes()), klok(asdar.finalTime));
+            assert.equal(b.journey.at(-1).finalTime - a.journey.at(-1).finalTime, asdar.finalTime - a.journey[bij(a, 'ASDAR')].finalTime);
         }
     }
 });
