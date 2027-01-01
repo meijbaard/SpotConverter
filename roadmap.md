@@ -41,7 +41,6 @@ De basis is data-gedreven: trajecten, afstanden, goederenpaden en extrapolatiere
 ### Fundament
 - ✅ **Testsuite** voor parser en routering (`npm test`, echte spotberichten als fixtures) — gebouwd vóór de router-verbouwing van v5.0.0
 - ✅ **CI-datavalidatie** in GitHub Actions (`valideer_data.py` + testsuite bij elke push)
-- 📋 **Onzekerheid in tijd** herkennen ("vertrek niet afgewacht") en tonen in de betrouwbaarheidsindicatie
 
 ---
 
@@ -54,14 +53,10 @@ De basis is data-gedreven: trajecten, afstanden, goederenpaden en extrapolatiere
 - ✅ **Kortste-padroutering** (Dijkstra), met corridorvoorkeur: één benoemd traject wint, dan twee trajecten met gedeeld overstapstation (km-gescoord), dan kortste pad. `knooppunten.json` is vervallen — elk gedeeld station is automatisch een knooppunt
 - ✅ **Tussenstations benutten**: alle herkende codes tellen als via-punt
 - ✅ **Kopmaken**: volgt automatisch uit de graaf — een route Dvge → Zp keert vanzelf; de aparte richtingslogica is niet meer nodig
-- 📋 **Terugrekenen**: vanaf een spot ook eerdere stations op de route tonen ("waar kwam hij vandaan / waar was hij om 12:40?")
-- 📋 **Betrouwbaarheidsscore**: bij meerdere plausibele routes de alternatieven tonen in plaats van er stilzwijgend één te kiezen
 
 ### Landelijke dekking
 - ✅ **Landelijk netwerk**: 60 baanvakken van het complete reizigersnet toegevoegd, codes gevalideerd tegen stations.csv, coördinaten (Nominatim) en afstanden automatisch aangevuld. Gekozen voor gevalideerde baanvak-lijsten in `trajecten.json` in plaats van generatie uit ProRail/OSM-brondata: zelfde resultaat, veel beter controleerbaar
 - ✅ **Parser schaalbaar**: tokenizer + opzoektabel; woord-codes (EN, OP, NA, G, O, …) matchen alleen exact geschreven
-- 📋 **Stationsdata consolideren**: één bron voor code → naam → coördinaten → type. De spottersaliassen staan sinds v5.20.0 als data in `aliassen.json`
-- 🧊 **Goederenpaden per corridor uitbreiden** zodra er waarnemingen zijn (geparkeerd; formaat krijgt dan een `wachtstation`-kolom zodat de hard-gecodeerde AMF/STO-logica verdwijnt)
 
 ---
 
@@ -80,15 +75,27 @@ De basis is data-gedreven: trajecten, afstanden, goederenpaden en extrapolatiere
 
 *Doel: van persoonlijk gereedschap naar gereedschap van de groep.*
 
-- 📋 Meerdere spottersgroepen/regio's met eigen voorkeuren (doelstations, corridors)
 - ✅ Vervolgspots koppelen in de radar (v5.17.1): een tweede melding over dezelfde trein bevestigt/corrigeert de voorspelling
-- 📋 Optionele live-verrijking via treinposities.nl (link is er al; denk aan actuele positie naast de voorspelling)
 - ✅ Android-deelmenu: tekst uit een andere app direct naar de PWA (v5.22.0)
+
+---
+
+## 💡 Ideeën voor alpha
+
+De huidige versie is af voor wat hij moet doen. Deze wensen passen beter bij een eventuele nieuwe opzet en staan niet ingepland.
+
+- **Onzekerheid in tijd** herkennen ("vertrek niet afgewacht") en tonen in de betrouwbaarheidsindicatie
+- **Terugrekenen**: vanaf een spot ook eerdere stations op de route tonen ("waar kwam hij vandaan / waar was hij om 12:40?")
+- **Betrouwbaarheidsscore**: bij meerdere plausibele routes de alternatieven tonen in plaats van er stilzwijgend één te kiezen
+- Meerdere spottersgroepen/regio's met eigen voorkeuren (doelstations, corridors)
+- Optionele live-verrijking via treinposities.nl (link is er al; denk aan actuele positie naast de voorspelling)
+- **Stationsdata consolideren**: één bron voor code → naam → coördinaten → type. De spottersaliassen staan sinds v5.20.0 als data in `aliassen.json`
 
 ---
 
 ## 🧊 Bewust geparkeerd
 
+- **Vaste padprofielen voor de Bentheimroute en Gooilijn**: vervallen (januari 2027). De proef gaf geen winst; sinds v5.28 schuift de tijd naar het gat tussen de reizigerstreinen
 - **Goederenpaden.csv uitbreiden** — wacht op verzamelde waarnemingen per corridor; geen aanpassingen aan het bestand tot die er zijn (besluit aug 2026)
 - **Spot-geschiedenis op het apparaat**: er wordt bewust niets van je spots bewaard (besluit december 2026)
 - **Accounts en opslag op een server** — het rekenwerk blijft in de browser. De server geeft alleen actuele treintijden door; er komt geen database met bezoekers of spots

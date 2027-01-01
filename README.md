@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.28.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.29.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -342,7 +342,8 @@ Die rooktest draait ook in de workflow, vóór het publiceren: hij start de cont
 - **Spoedfouten** gaan direct naar `main`, met een eigen versienummer, en daarna meteen naar `beta`.
 - **Bijwerken**: `main` gaat in `beta` vóór nieuw werk begint en na elke release, `beta` in `alpha` zolang daar gewerkt wordt. Zo komen ook de ververste gegevens mee; die worden alleen op `main` opgehaald.
 - **Samenvoegen tussen deze drie** gaat met een gewone merge (*Create a merge commit*), niet met squash. Anders raken ze hun gedeelde geschiedenis kwijt en botst elke volgende maand.
-- De tests draaien op alle drie. Publiceren kan alleen vanaf `main`, ook als je de workflow met de hand start.
+- De tests draaien op alle drie. Live zetten kan alleen vanaf `main`, ook als je de workflow met de hand start.
+- **Testversie**: elke wijziging op `beta` wordt na de tests een eigen image, `ghcr.io/meijbaard/spotconverter:beta` (`.github/workflows/beta.yml`). Dat is bedoeld voor `test.tijmenopstoom.nl`. Bezoek daar telt niet mee in de cijfers.
 
 ### Een nieuwe versie uitbrengen
 
@@ -396,6 +397,10 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.29.0 — Januari 2027
+
+- **Contact** in de voettekst gaat rechtstreeks naar het contactformulier van Tijmen op Stoom
 
 ### v5.28.0 — Doorkomst in het waarschijnlijkste gat
 
