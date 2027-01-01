@@ -20,6 +20,7 @@ const PRECACHE_URLS = [
   'assets/css/spotconverter.css',
   'assets/fonts/bricolage-latin.woff2',
   'assets/fonts/figtree-latin.woff2',
+  'assets/fonts/caveat-merk.woff2',
   'assets/js/thema.js',
   'assets/js/iconen.js',
   'assets/js/beelden.js',

@@ -17,6 +17,12 @@
   font-weight: 300 900;
   font-display: swap;
 }
+@font-face { /* alleen letters, voor de regel onder het merk */
+  font-family: 'Caveat';
+  src: url('../fonts/caveat-merk.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 
 :root {
   color-scheme: light;
@@ -194,6 +200,12 @@ h1, h2, h3 { margin: 0; line-height: var(--regel-strak); }
   font-family: var(--display);
   font-weight: 700; font-size: var(--letter-kop);
   color: var(--accent-donker); letter-spacing: -0.01em;
+}
+.brand-tekst { display: flex; flex-direction: column; line-height: var(--regel-cijfer); }
+.brand-door {
+  font-family: 'Caveat', cursive;
+  font-weight: 700; font-size: var(--letter-kop);
+  color: var(--gedimd); white-space: nowrap;
 }
 
 #tab-container { display: flex; align-items: center; gap: 0.3rem; margin-left: auto; }
