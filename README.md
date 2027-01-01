@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.16.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.17.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -137,6 +137,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── herkenning.js   # wat er in een bericht herkend is of ontbreekt (zonder DOM)
 │       ├── doelkiezer.js   # zoekveld voor het doelstation
 │       ├── bord.js        # verwachtingsbord: wat rijdt vandaag en nu (zonder DOM)
+│       ├── groepenkaart.js # interactieve kaart van de zes spotgroepen
 │       ├── iconen.js      # lijniconen (inline SVG)
 │       ├── thema.js       # lichte of donkere weergave, vóór de stylesheet geladen
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
@@ -179,6 +180,7 @@ Alle kennis zit in data, niet in code:
 | `treinpatronen.json` | Bekende systemen met dagen, tijdvensters en frequentie (basis voor het verwachtingsbord) |
 | `werkzaamheden.json` | Geplande werkzaamheden (NS-opendata) — automatisch ververst door de werkzaamheden-workflow |
 | `spoorkaart.json` | Spoorgeometrie (NS Spoorkaart-API) — maandelijks ververst door de spoorkaart-workflow; ontbreekt hij, dan tekent de kaart lijnen tussen de trajectstations |
+| `spotgroepen.json` | Routes en eindpunten van de zes spotgroepen, voor het tabblad Kaart — gemaakt door `spotgroepen/maak_groepskaart.py`, niet met de hand wijzigen |
 | `richtingkennis.json` | Aantallen waaruit de app de rijrichting schat bij een spot met één station — gemaakt door `chatmining/eenstation.mjs --schrijf` |
 | `materieel.json` | Koppeling vervoerder/loctype → afbeelding |
 
@@ -258,6 +260,8 @@ Stations die Nominatim niet kent (aansluitingen, emplacementen) staan met handma
 2. Kopieer de *primary key* en zet hem in de repo als secret: *Settings → Secrets and variables → Actions → New repository secret*, naam `NS_API_KEY`
 3. Start de workflow één keer handmatig (*Actions → Werkzaamheden verversen → Run workflow*) om de eerste echte vulling op te halen
 
+De kaart van de spotgroepen komt uit `spotgroepen/maak_groepskaart.py`: dat legt de trajecten uit `trajecten.json` langs het spoor in de bewaarde ProRail-kopie. Draai het opnieuw als een groepstraject wijzigt of om een groep of eindpunt toe te voegen (ongeveer een halve minuut; `--controleer` kijkt alleen of het bestand nog klopt). Groepen delen een lijn als hun spoor op dezelfde plek ligt, ook als ze er andere stations noemen. Het script meldt haarspeldbochten: daar ligt een punt op een zijtak, en dat hoort in `OVERSLAAN`.
+
 Voor de routekaart geldt hetzelfde patroon: `.github/workflows/spoorkaart.yml` haalt maandelijks de spoorgeometrie op (`spoorkaart/haal_spoorkaart.py`) — daarvoor moet het product **Spoorkaart-API** aan dezelfde sleutel gekoppeld zijn. Zonder abonnement meldt de workflow dat en houdt de app de schematische fallback.
 
 Zonder secret slaat de workflow zichzelf netjes over. Parser testen zonder API kan met `python3 werkzaamheden/haal_werkzaamheden.py --zelftest`.
@@ -320,6 +324,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.17.0 — Kaart van de spotgroepen
+
+- Nieuw tabblad **Kaart** met de routes van de zes spotgroepen en de eindpunten van de treinen, tot en met de losse terminals in de havens van Rotterdam en Amsterdam
+- **Interactief**: schuif en zoom (ook met twee vingers of het toetsenbord), licht één groep uit, en tik op een route, station of eindpunt voor uitleg. Een station op de kaart kun je meteen als doelstation kiezen
+- Trajecten die groepen delen hebben wisselende kleuren. Alle lijnen volgen het echte spoor, en de kaart werkt ook offline
 
 ### v5.16.0 — Het antwoord eerst
 

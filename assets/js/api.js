@@ -146,6 +146,9 @@ async function loadExtrapolationRules() {
     }
 }
 
+/** Routes en eindpunten van de spotgroepen; pas opgehaald als iemand de kaart opent. */
+export const laadSpotgroepen = () => fetchJSON(`${BASE_URL}/spotgroepen.json`);
+
 async function loadNlOmtrek() {
     try {
         const data = await fetchJSON(`${BASE_URL}/nl_omtrek.json`);

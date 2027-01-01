@@ -2,7 +2,8 @@
 import { initializeData, gegevensUitOpslag } from './api.js';
 import { analyseerSpot } from './richting.js';
 import { leesSpot, renderRadar } from './radar.js';
-import { huidigDoel, initDoelkiezer } from './doelkiezer.js';
+import { huidigDoel, initDoelkiezer, kiesDoel } from './doelkiezer.js';
+import { toonGroepenkaart } from './groepenkaart.js';
 import { zoekStations } from './zoeker.js';
 import * as UI from './ui.js';
 
@@ -82,6 +83,7 @@ function setupEventListeners() {
                 panel.classList.toggle('hidden', !panel.id.endsWith(tabId));
             });
             if (tabId === 'patronen') UI.renderVerwachtingsbord(); // 'nu' klopt dan weer
+            if (tabId === 'kaart') toonGroepenkaart({ kiesDoelstation: kiesDoelEnToonSpot });
         });
     }
 
@@ -177,6 +179,15 @@ function setupEventListeners() {
             }
         });
     }
+}
+
+/** Vanaf de kaart: het doelstation instellen en laten zien waar dat staat. */
+function kiesDoelEnToonSpot(code) {
+    kiesDoel(code);
+    document.querySelector('.tab-btn[data-tab="spot"]')?.click();
+    window.scrollTo({ top: 0 });
+    // Niet het zoekveld zelf: dat klapt zijn lijst open en roept op een telefoon het toetsenbord op
+    document.querySelector('.tab-btn[data-tab="spot"]')?.focus({ preventScroll: true });
 }
 
 function toonRadar() {

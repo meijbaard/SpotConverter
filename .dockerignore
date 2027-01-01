@@ -41,6 +41,7 @@ chatmining/
 # Beheerscripts voor de homeserver (bezoekerstelling uit de proxylogs)
 beheer/
 spoorkaart/
+spotgroepen/
 werkzaamheden/
 afstanden_check/*.py
 afstanden_check/out_osm/*.csv
