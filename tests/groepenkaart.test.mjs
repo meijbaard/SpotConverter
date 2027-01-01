@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { laadTestData } from './helpers/data.mjs';
 import { getState } from '../assets/js/state.js';
 import {
-    afstandTotLijn, begrens, bereid, groepNaam, infoHtml, kaartNaam, lijnenSvg, naarWereld, omhullende, passend, puntenSvg, raak, vlucht,
+    afstandTotLijn, begrens, bereid, ernaast, groepNaam, infoHtml, kaartNaam, lijnenSvg, naarWereld, omhullende, passend, puntenSvg, raak, vlucht,
     zichtbareEindpunten, zoomRond
 } from '../assets/js/groepenkaart.js';
 
@@ -19,8 +19,8 @@ const scherm = (beeld, [x, y]) => [x * beeld.k + beeld.x, y * beeld.k + beeld.y]
 const punt = naam => data.eindpunten.find(p => p.naam === naam);
 const rond = (p, k) => ({ k, x: MAAT.b / 2 - p.w[0] * k, y: MAAT.h / 2 - p.w[1] * k });
 
-test('spotgroepen.json: zes groepen, elk met een doorlopende route langs echt spoor', () => {
-    assert.deepEqual(ruw.groepen.map(g => g.id), ['bentheim', 'betuwe', 'brabant', 'ijssel', 'limburg', 'zeeland']);
+test('spotgroepen.json: zes groepen en de Rotterdamse havens, elk met een doorlopende route langs echt spoor', () => {
+    assert.deepEqual(ruw.groepen.map(g => g.id), ['bentheim', 'betuwe', 'haven', 'brabant', 'ijssel', 'limburg', 'zeeland']);
     const ids = new Set(ruw.groepen.map(g => g.id));
     for (const l of ruw.lijnen) {
         assert.ok(l.groepen.every(g => ids.has(g)));
@@ -118,12 +118,46 @@ test('hoofdroutes keren nergens om en lopen niet dubbel', () => {
     }
 });
 
-test('gedeeld traject: wisselende kleuren, of één kleur als een groep gekozen is', () => {
-    const los = { lijnen: [{ groepen: ['bentheim', 'ijssel'], soort: 'hoofd', punten: [[0, 0], [1, 1]] }] };
-    assert.equal(lijnenSvg(los).match(/gk-lijn/g).length, 2);
-    assert.match(lijnenSvg(los), /groep-ijssel\); stroke-dasharray/);
-    assert.ok(!/bentheim|dasharray/.test(lijnenSvg(los, 'ijssel')));
+const losse = (...lijnen) => bereid({ groepen: ruw.groepen, eindpunten: [], plaatsen: [], lijnen: lijnen.map(([groepen, ...punten]) => ({ groepen, soort: 'hoofd', punten })) });
+
+test('gedeeld traject: kleuren naast elkaar, of één kleur als een groep gekozen is', () => {
+    const los = losse([['bentheim', 'ijssel'], [5, 52], [6, 52]]), svg = lijnenSvg(los);
+    assert.equal(svg.match(/gk-naast/g).length, 2);
+    assert.ok(!svg.includes('dasharray'));
+    assert.ok(!/bentheim|gk-naast/.test(lijnenSvg(los, 'ijssel')));
     assert.match(lijnenSvg(los, 'betuwe'), /gk-dof/);
+});
+
+test('naast elkaar: vaste afstand in pixels bij elke zoom, en aan de uiteinden terug naar het midden', () => {
+    const recht = [[0, 0], [50, 0], [100, 0]];
+    for (const k of [0.5, 4, 20]) {
+        const p = ernaast(recht, [0, 3, 0], k);
+        assert.ok(p.every(q => q.every(Number.isFinite)));
+        assert.deepEqual([p[0][1], p.at(-1)[1]].map(Math.abs), [0, 0]);
+        assert.ok(Math.abs(Math.max(...p.map(q => q[1])) * k - 3) < 1e-9);
+    }
+    // In een haakse bocht wordt de hoek niet eindeloos uitgerekt
+    for (const [x, y] of ernaast([[0, 0], [50, 0], [50, 50]], [3, 3, 3], 1)) assert.ok(x >= -5 && x <= 55 && y >= -5 && y <= 55);
+    assert.equal(ernaast([[1, 1], [1, 1]], [0, 2, 0], 1).length, 2);
+    // Sluiten twee gedeelde stukken op elkaar aan, dan lopen de kleuren door; ook als de tweede andersom getekend is
+    const los = losse([['bentheim', 'ijssel'], [5, 52], [6, 52]], [['ijssel', 'bentheim'], [7, 52], [6, 52]]);
+    const [a, b] = los.lijnen.map(l => l.sporen);
+    assert.ok(a[0][2] < 0 && a[1][2] > 0 && a[0][2] === -b[1][2] && a[1][2] === -b[0][2]);
+    assert.ok(a[0][0] === 0 && b[0][0] === 0);
+});
+
+test('Rotterdamse havens: eigen kleur vanaf Barendrecht, bereikbaar vanaf twee routes', () => {
+    const haven = data.lijnen.filter(l => l.groepen.includes('haven'));
+    assert.ok(haven.length > 20 && haven.every(l => l.groepen.length === 1 && l.bij.includes('bentheim') && l.bij.includes('betuwe')));
+    // De boog van Rotterdam sluit aan op het havenspoor, zonder omweg over Kijfhoek
+    const begin = haven.find(l => l.soort === 'hoofd').punten[0];
+    for (const id of ['bentheim', 'betuwe']) assert.ok(data.lijnen.some(l => l.groepen.includes(id) && [l.punten[0], l.punten.at(-1)].some(p => Math.hypot(p[0] - begin[0], p[1] - begin[1]) < 0.3)), id);
+    assert.ok(!data.lijnen.some(l => l.groepen.includes('betuwe') && l.punten.some(p => p[0] < begin[0] - 1)));
+    // Kies je een van de twee routes, dan doen de havens mee in hun eigen kleur
+    for (const id of ['bentheim', 'betuwe']) assert.match(lijnenSvg(data, id), /class="gk-lijn gk-hoofd" style="stroke: var\(--groep-haven\)"/);
+    assert.ok(!/class="gk-lijn gk-hoofd" style="stroke: var\(--groep-haven\)"/.test(lijnenSvg(data, 'brabant')));
+    assert.match(infoHtml(data, { groep: 'haven' }), /Bentheimroute en de Betuweroute[\s\S]*Europoort/);
+    assert.match(infoHtml(data, { groep: 'bentheim' }), /Hoogovens[\s\S]*ECT Delta/);
 });
 
 test('namen botsen niet en vallen niet buiten beeld', () => {
@@ -166,7 +200,7 @@ test('uitleg: groep met eindpunten per gebied, punt met doelstationknop alleen i
 
 test('leesbare namen op de kaart', () => {
     assert.deepEqual(['ASD', 'HT', 'AHBF', 'BRMET', 'HGLO'].map(kaartNaam), ['Amsterdam', 'Den Bosch', 'Aachen', 'Meteren', 'Hengelo Oost']);
-    assert.deepEqual(ruw.groepen.map(groepNaam), ['Bentheimroute', 'Betuweroute', 'Brabantroute', 'IJssellijn', 'Limburgroute', 'Zeeuwselijn']);
+    assert.deepEqual(ruw.groepen.map(groepNaam), ['Bentheimroute', 'Betuweroute', 'Rotterdamse havens', 'Brabantroute', 'IJssellijn', 'Limburgroute', 'Zeeuwselijn']);
 });
 
 test('vlucht: begint en eindigt precies goed, schokt niet en zoomt onderweg iets uit', () => {

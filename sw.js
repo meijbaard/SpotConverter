@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.26.0';
+const VERSION = 'v5.27.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -46,6 +46,7 @@ const PRECACHE_URLS = [
   'assets/js/herkenning.js',
   'assets/js/doelkiezer.js',
   'assets/js/groepenkaart.js',
+  'assets/js/kaartposter.js',
   'assets/js/ui.js',
   'manifest.json',
   'assets/images/logo.webp',

@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.26.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.27.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -140,6 +140,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── doelkiezer.js   # zoekveld voor het doelstation
 │       ├── bord.js        # verwachtingsbord: wat rijdt vandaag en nu (zonder DOM)
 │       ├── groepenkaart.js # interactieve kaart van de zes spotgroepen
+│       ├── kaartposter.js  # de kaart als poster: PNG en PDF
 │       ├── iconen.js      # lijniconen (inline SVG)
 │       ├── thema.js       # lichte of donkere weergave, vóór de stylesheet geladen
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
@@ -353,6 +354,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.27.0 — Kaart: havens en gedeeld spoor
+
+- De **Rotterdamse havens** hebben op de kaart een eigen kleur vanaf Barendrecht. Daar komen twee routes samen: de Bentheimroute over Rotterdam, met een eigen boog, en de Betuweroute over Kijfhoek
+- Waar groepen hetzelfde spoor gebruiken lopen hun kleuren **naast elkaar** in plaats van om en om, bij elke zoom even breed
+- De kaart is **op te slaan als poster**, als PNG of als PDF: heel Nederland met een inzet van Amsterdam, de Rotterdamse havens met genummerde terminals en een legenda. Je browser maakt hem zelf, ook zonder internet
 
 ### v5.26.0 — Actuele treintijden
 

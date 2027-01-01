@@ -73,6 +73,7 @@
   --groep-ijssel: #7a4312;
   --groep-limburg: #7d239e;
   --groep-zeeland: #b05a00;
+  --groep-haven: #006d8a;
   --groep-overig: #66726a;
   --op-groep: #ffffff;
 
@@ -135,6 +136,7 @@
   --groep-ijssel: #d3a67e;
   --groep-limburg: #d9a2f2;
   --groep-zeeland: #ffb454;
+  --groep-haven: #4fd6dd;
   --groep-overig: #93a399;
   --op-groep: #171412;
 }
@@ -905,6 +907,7 @@ select.input { appearance: auto; }
 }
 .gk-groep:hover, .gk-punt:hover { background: var(--waas); }
 .gk-groep[aria-pressed="true"] { background: var(--waas-diep); border: 2.5px solid var(--accent-donker); padding: 0.28rem 0.83rem; }
+.gk-bewaar { align-items: center; }
 .gk-staal { width: 1.4rem; height: 0.5rem; border-radius: var(--pill); background: currentColor; flex-shrink: 0; }
 .gk-kaart {
   position: relative; height: clamp(min(24rem, 100vh - 8.5rem), 70vh, 52rem); overflow: hidden; border-radius: var(--rond-klein);
@@ -927,10 +930,10 @@ select.input { appearance: auto; }
 .gk-rand { stroke: var(--kaart-land); }
 .gk-rand.gk-hoofd { stroke-width: 7.5; }
 .gk-rand.gk-zij { stroke-width: 4; }
-.gk-wereld .gk-streep { stroke-linecap: butt; }
+.gk-wereld .gk-naast { stroke-width: 3.8; }
 .gk-dof { opacity: 0.22; }
-.gk-samen-a { stroke: var(--groep-bentheim); }
-.gk-samen-b { stroke: var(--groep-ijssel); stroke-dasharray: 9 9; stroke-dashoffset: -9; }
+.gk-samen-a, .gk-samen-b { stroke: var(--groep-bentheim); stroke-width: 3.8; }
+.gk-samen-b { stroke: var(--groep-ijssel); }
 .kaart-leg .gk-leg-samen { width: 2rem; }
 .gk-eindpunt { fill: var(--accent-donker); stroke: var(--kaart-land); stroke-width: 1.5; }
 .gk-plaats { fill: var(--kaart-land); stroke: var(--accent-donker); stroke-width: 1.6; }

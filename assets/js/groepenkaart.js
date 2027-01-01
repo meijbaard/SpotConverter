@@ -20,6 +20,7 @@ const ZOOM_HAVENS = 1.5;                              // vanaf hier de losse pun
 const ZOOM_FIJN = 1.2;                                // vanaf hier het spoornet in alle details
 const ZOOM_TECHNISCH = 3.5;                            // vanaf hier ook aansluitingen en grenspunten
 const TIK = 24;                                       // pixels; zo ver mag je naast een punt tikken
+export const NAAST = 4.6;                                    // pixels tussen twee kleuren naast elkaar
 const LETTER = 13, TEKEN = 7;                         // maat van een naam, voor het botsen
 
 const f1 = n => n.toFixed(1);
@@ -100,44 +101,126 @@ export function vlucht(van, naar, { b, h }) {
     };
 }
 
-/** Zet spotgroepen.json om naar wereldeenheden. */
+/**
+ * Zet spotgroepen.json om naar wereldeenheden. `bij` zijn de groepen waar iets onder valt:
+ * de Rotterdamse havens horen ook bij de twee routes die er heen gaan.
+ */
 export function bereid(ruw) {
-    return {
+    const bij = groepen => [...new Set([...groepen, ...groepen.flatMap(id => ruw.groepen.find(g => g.id === id)?.van || [])])];
+    const data = {
         ...ruw,
-        lijnen: ruw.lijnen.map(l => ({ ...l, punten: l.punten.map(p => naarWereld(...p)) })),
-        eindpunten: ruw.eindpunten.map((p, i) => ({ ...p, i, soort: 'eindpunt', w: naarWereld(p.lon, p.lat) })),
+        lijnen: ruw.lijnen.map(l => ({ ...l, bij: bij(l.groepen), punten: l.punten.map(p => naarWereld(...p)) })),
+        eindpunten: ruw.eindpunten.map((p, i) => ({ ...p, i, bij: bij(p.groepen), soort: 'eindpunt', w: naarWereld(p.lon, p.lat) })),
         plaatsen: ruw.plaatsen.filter(([code]) => !ruw.eindpunten.some(p => p.code === code)).map(([code, lon, lat, rang, groepen]) => ({
             code, rang: rang === 3 && TECHNISCH.test(stationNaam(code)) ? 4 : rang,
-            groepen, soort: 'plaats', naam: stationNaam(code), w: naarWereld(lon, lat)
+            groepen, bij: bij(groepen), soort: 'plaats', naam: stationNaam(code), w: naarWereld(lon, lat)
         }))
     };
+    const gedeeld = data.lijnen.filter(l => l.groepen.length > 1);
+    for (const l of gedeeld) l.sporen = sporen(l, gedeeld);
+    return data;
+}
+
+const plekIn = (groepen, g) => (groepen.indexOf(g) - (groepen.length - 1) / 2) * NAAST;
+
+/**
+ * Hoeveel pixels elke kleur naast het midden ligt: [aan het begin, onderweg, aan het eind].
+ * Waar een groep alleen verder gaat loopt haar lijn terug naar het midden; gaat ze over in
+ * een ander gedeeld stuk, dan sluiten de kleuren op elkaar aan.
+ */
+function sporen(lijn, gedeeld) {
+    const n = lijn.punten.length, { punten } = lijn;
+    const richting = (a, b) => [b[0] - a[0], b[1] - a[1]];
+    const aan = (eind, groep, eigen) => {
+        const p = eind ? punten[n - 1] : punten[0], uit = eind ? richting(punten[n - 2], p) : richting(punten[1], p);
+        for (const l of gedeeld) {
+            if (l === lijn || !l.groepen.includes(groep)) continue;
+            const m = l.punten.length, [a, z] = [l.punten[0], l.punten[m - 1]];
+            const aanBegin = Math.hypot(a[0] - p[0], a[1] - p[1]) < 1, aanEind = Math.hypot(z[0] - p[0], z[1] - p[1]) < 1;
+            if (!aanBegin && !aanEind) continue;
+            const verder = aanBegin ? richting(a, l.punten[1]) : richting(z, l.punten[m - 2]);
+            if (verder[0] * uit[0] + verder[1] * uit[1] < 0) continue;
+            // Loopt de buurlijn de andere kant op, dan is links daar rechts
+            return (eigen + plekIn(l.groepen, groep) * (aanBegin === !!eind ? 1 : -1)) / 2;
+        }
+        return 0;
+    };
+    return lijn.groepen.map(g => {
+        const eigen = plekIn(lijn.groepen, g);
+        return [aan(0, g, eigen), eigen, aan(1, g, eigen)];
+    });
+}
+
+/**
+ * Een lijn die `px` schermpixels rechts van het midden loopt (negatief: links), bij zoom k.
+ * `begin` en `eind` zijn de afstanden aan de uiteinden; het verloop duurt hooguit 16 pixels.
+ */
+export function ernaast(punten, [begin, px, eind], k) {
+    // Punten die op het scherm op elkaar liggen geven alleen kartels
+    const rij = [punten[0]];
+    for (const p of punten.slice(1, -1)) {
+        if (Math.hypot(p[0] - rij.at(-1)[0], p[1] - rij.at(-1)[1]) * k >= 3) rij.push(p);
+    }
+    rij.push(punten.at(-1));
+    const af = [0];
+    for (let i = 1; i < rij.length; i++) af.push(af[i - 1] + Math.hypot(rij[i][0] - rij[i - 1][0], rij[i][1] - rij[i - 1][1]));
+    const lang = af.at(-1), bocht = Math.min(16 / k, lang / 2);
+    if (!lang) return rij;
+    const extra = [0.25, 0.5, 0.75, 1].flatMap(t => [t * bocht, lang - t * bocht]);
+    const plekken = [...new Set([...af, ...extra])].sort((a, b) => a - b).filter((s, i, a) => !i || s - a[i - 1] > 1e-6 * lang);
+    const zacht = t => t * t * (3 - 2 * t);
+    let j = 1;
+    return plekken.map(s => {
+        while (j < rij.length - 1 && af[j] < s) j++;
+        const a = rij[j - 1], b = rij[j], t = Math.min(1, (s - af[j - 1]) / (af[j] - af[j - 1] || 1));
+        const nu = [(b[0] - a[0]) / (af[j] - af[j - 1] || 1), (b[1] - a[1]) / (af[j] - af[j - 1] || 1)];
+        let [dx, dy] = nu, rek = 1;
+        if (t > 1 - 1e-9 && j < rij.length - 1) {
+            const c = rij[j + 1], l = af[j + 1] - af[j] || 1, na = [(c[0] - b[0]) / l, (c[1] - b[1]) / l];
+            const som = [nu[0] + na[0], nu[1] + na[1]], m = Math.hypot(...som) || 1;
+            [dx, dy] = [som[0] / m, som[1] / m];
+            rek = Math.min(1.5, 2 / m);
+        }
+        const o = (s < bocht ? begin + (px - begin) * zacht(s / bocht) : lang - s < bocht ? eind + (px - eind) * zacht((lang - s) / bocht) : px) * rek / k;
+        return [a[0] + (b[0] - a[0]) * t - dy * o, a[1] + (b[1] - a[1]) * t + dx * o];
+    });
 }
 
 const pad = punten => punten.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('');
 
+/** De paden van de kleuren naast elkaar op een gedeeld traject, bij zoom k. */
+export const bundelPaden = (lijn, k) => lijn.sporen.map(s => pad(ernaast(lijn.punten, s, k)));
+
 /**
- * De routes. Delen groepen een traject, dan wisselen hun kleuren elkaar af; is er
+ * De routes. Delen groepen een traject, dan lopen hun kleuren naast elkaar; is er
  * één groep gekozen, dan krijgt die het hele traject en worden de andere dof.
  */
-export function lijnenSvg(data, keuze = null) {
-    const rijen = data.lijnen.map(l => {
-        const mee = !keuze || l.groepen.includes(keuze);
-        return { ...l, mee, groepen: keuze && mee ? [keuze] : l.groepen };
+export function lijnenSvg(data, keuze = null, k = 1) {
+    const rijen = data.lijnen.map((l, i) => {
+        const mee = !keuze || (l.bij || l.groepen).includes(keuze);
+        return { ...l, i, mee, groepen: keuze && l.groepen.includes(keuze) ? [keuze] : l.groepen };
     }).sort((a, b) => a.mee - b.mee || (a.groepen.length > 0) - (b.groepen.length > 0) || (a.soort === 'hoofd') - (b.soort === 'hoofd'));
-    return rijen.map(({ groepen, soort, punten, mee }) => {
-        const d = pad(punten), klas = `gk-${soort === 'zij' ? 'zij' : 'hoofd'}${mee ? '' : ' gk-dof'}`;
-        if (!groepen.length) return `<path class="gk-overig${mee ? '' : ' gk-dof'}" d="${d}"/>`;
-        const n = groepen.length;
-        return `<path class="gk-rand ${klas}" d="${d}"/>` + groepen.map((g, i) =>
-            `<path class="gk-lijn ${klas}${i ? ' gk-streep' : ''}" style="stroke: var(--groep-${g})${
-                i ? `; stroke-dasharray: 9 ${9 * (n - 1)}; stroke-dashoffset: ${-9 * i}` : ''}" d="${d}"/>`).join('');
-    }).join('');
+    // Eerst alle randen en dan alle kleuren: zo snijdt de rand van de ene route niet door de andere
+    const lagen = { dof: ['', ''], mee: ['', ''] };
+    for (const l of rijen) {
+        const { groepen, soort, punten, mee } = l, laag = lagen[mee ? 'mee' : 'dof'];
+        const d = pad(punten), klas = `gk-${soort === 'zij' ? 'zij' : 'hoofd'}${mee ? '' : ' gk-dof'}`, n = groepen.length;
+        const kleur = g => `style="stroke: var(--groep-${g})"`;
+        if (!n) laag[0] += `<path class="gk-overig${mee ? '' : ' gk-dof'}" d="${d}"/>`;
+        else {
+            laag[0] += `<path class="gk-rand ${klas}"${n > 1 ? ` style="stroke-width: ${n * NAAST + 2.5}"` : ''} d="${d}"/>`;
+            laag[1] += n === 1 ? `<path class="gk-lijn ${klas}" ${kleur(groepen[0])} d="${d}"/>`
+                : `<g class="gk-bundel${mee ? '' : ' gk-dof'}" data-lijn="${l.i}">${
+                    bundelPaden(l, k).map((p, i) => `<path class="gk-lijn gk-naast" ${kleur(groepen[i])} d="${p}"/>`).join('')}</g>`;
+        }
+    }
+    return lagen.dof.join('') + lagen.mee.join('');
 }
 
 /** Welke eindpunten er bij deze zoom en keuze te zien zijn, met hun naam op de kaart. */
 export function zichtbareEindpunten(data, k, keuze = null, punt = null) {
     return data.eindpunten
-        .filter(p => p.i === punt?.i || ((!p.gebied || k >= ZOOM_HAVENS || p.kort) && (!keuze || p.groepen.includes(keuze))))
+        .filter(p => p.i === punt?.i || ((!p.gebied || k >= ZOOM_HAVENS || p.kort) && (!keuze || p.bij.includes(keuze))))
         .map(p => ({ ...p, tekst: p.kort && k < ZOOM_HAVENS && p.i !== punt?.i ? p.kort : p.naam }));
 }
 
@@ -172,7 +255,7 @@ export function puntenSvg(data, beeld, { b, h }, { groep = null, punt = null } =
     const stip = ([x, y], klas) => `<circle class="gk-plaats${klas}" cx="${f1(x)}" cy="${f1(y)}" r="3.6"/>`;
     const blok = ([x, y], klas) => `<rect class="gk-eindpunt${klas}" x="${f1(x - 4.5)}" y="${f1(y - 4.5)}" width="9" height="9"/>`;
 
-    const plaatsen = data.plaatsen.filter(p => !groep || p.groepen.includes(groep)).map(p => ({ ...p, s: scherm(p.w) })).filter(p => inBeeld(p.s));
+    const plaatsen = data.plaatsen.filter(p => !groep || p.bij.includes(groep)).map(p => ({ ...p, s: scherm(p.w) })).filter(p => inBeeld(p.s));
     const actief = [...eind, ...plaatsen].find(gekozen);
     // Het gekozen punt gaat voor: de groepsnamen wijken ervoor uit
     if (actief) {
@@ -186,7 +269,7 @@ export function puntenSvg(data, beeld, { b, h }, { groep = null, punt = null } =
     const groot = data.plaatsen.filter(p => p.rang === 1).map(p => scherm(p.w));
     const bijCode = new Map(data.plaatsen.map(p => [p.code, p]));
     for (const g of data.groepen) {
-        if (groep && g.id !== groep) continue;
+        if (groep ? g.id !== groep : g.van && beeld.k < ZOOM_FIJN) continue;
         const naam = groepNaam(g), half = naam.length * TEKEN / 2 + 9;
         const eigen = data.plaatsen.filter(p => p.groepen.length === 1 && p.groepen[0] === g.id);
         const plekken = [...g.label.map(c => bijCode.get(c)).filter(Boolean), ...eigen].map((p, i) => {
@@ -249,7 +332,7 @@ export const afstandTotLijn = ([px, py], punten) => {
  */
 export function raak(data, beeld, [sx, sy], { groep = null } = {}) {
     const w = [(sx - beeld.x) / beeld.k, (sy - beeld.y) / beeld.k], straal = TIK / beeld.k;
-    const plaatsen = data.plaatsen.filter(p => (beeld.k >= ZOOM_TECHNISCH || p.rang === 1 || (beeld.k >= ZOOM_FIJN && p.rang < 4)) && (!groep || p.groepen.includes(groep)));
+    const plaatsen = data.plaatsen.filter(p => (beeld.k >= ZOOM_TECHNISCH || p.rang === 1 || (beeld.k >= ZOOM_FIJN && p.rang < 4)) && (!groep || p.bij.includes(groep)));
     const dichtst = lijst => lijst.map(p => ({ p, d: Math.hypot(p.w[0] - w[0], p.w[1] - w[1]) }))
         .filter(x => x.d <= straal).sort((a, b) => a.d - b.d)[0];
     const eind = dichtst(zichtbareEindpunten(data, beeld.k, groep)), plaats = dichtst(plaatsen);
@@ -267,7 +350,7 @@ const staal = id => `<span class="gk-staal" style="color: var(--groep-${id})" ar
 /** Het tekstvlak onder de kaart: uitleg, een groep met haar eindpunten, of één punt. */
 export function infoHtml(data, { groep = null, punt = null } = {}, inNetwerk = () => false) {
     if (punt) {
-        const bij = data.groepen.filter(g => punt.groepen.includes(g.id));
+        const bij = data.groepen.filter(g => punt.bij.includes(g.id));
         const soort = punt.soort === 'eindpunt' ? 'Eindpunt van goederentreinen' : 'Station of spoorpunt op de route';
         return `<h2 class="gk-titel" tabindex="-1">${escHtml(punt.naam)}${punt.soort === 'plaats' ? ` <span class="gk-code">${escHtml(korteCode(punt.code))}</span>` : ''}</h2>
             <p class="muted">${soort}${punt.gebied ? ` · ${escHtml(punt.gebied)}` : ''}</p>
@@ -277,11 +360,12 @@ export function infoHtml(data, { groep = null, punt = null } = {}, inNetwerk = (
     const g = data.groepen.find(x => x.id === groep);
     if (!g) return '<p class="muted">Tik op een route, een station of een eindpunt voor uitleg.</p>';
     const perGebied = new Map();
-    for (const p of data.eindpunten.filter(x => x.groepen.includes(g.id))) {
+    for (const p of data.eindpunten.filter(x => x.bij.includes(g.id))) {
         perGebied.set(p.gebied || '', [...(perGebied.get(p.gebied || '') || []), p]);
     }
     return `<h2 class="gk-titel" tabindex="-1">${staal(g.id)}${escHtml(g.naam)}</h2>
         <p>${escHtml(g.route)}</p>
+        ${g.van ? `<p>Hier komen twee routes samen. Treinen van de ${g.van.map(id => groepNaam(data.groepen.find(x => x.id === id))).join(' en de ')} rijden vanaf Barendrecht over hetzelfde havenspoor.</p><div class="gk-knoppen">${data.groepen.filter(x => g.van.includes(x.id)).map(x => groepKnop(x, groep)).join('')}</div>` : ''}
         ${[...perGebied].map(([gebied, lijst]) => `<h3 class="gk-gebied">${escHtml(gebied || 'Eindpunten')}</h3>
         <ul class="gk-lijst">${lijst.map(p => `<li><button type="button" class="gk-punt" data-gk-punt="${p.i}">${escHtml(p.naam)}</button></li>`).join('')}</ul>`).join('')}`;
 }
@@ -292,9 +376,9 @@ const groepKnop = (g, gekozen) =>
 
 // --- In de pagina ------------------------------------------------------------
 
-const KADER_NL = omhullende([naarWereld(3.35, 53.5), naarWereld(7.35, 50.72)]);
+export const KADER_NL = omhullende([naarWereld(3.35, 53.5), naarWereld(7.35, 50.72)]);
 // De havens: van de Maasvlakte tot de Waalhaven, en van de Amerikahaven tot de Petroleumhaven
-const GEBIEDEN = {
+export const GEBIEDEN = {
     rotterdam: omhullende([naarWereld(3.97, 51.985), naarWereld(4.53, 51.85)]),
     amsterdam: omhullende([naarWereld(4.735, 52.43), naarWereld(4.875, 52.385)])
 };
@@ -344,6 +428,7 @@ async function start({ kiesDoelstation = () => {} }) {
 
     const keuze = { groep: null, punt: null };
     let maat = { b: 0, h: 0 }, heel = null, beeld = null, gepland = 0;
+    let bundelK = 1;
     let reis = null; // { naar, duur, op, start } zolang de kaart ergens heen vliegt
     const rustig = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -359,6 +444,14 @@ async function start({ kiesDoelstation = () => {} }) {
         wereld.setAttribute('transform', `translate(${beeld.x.toFixed(2)} ${beeld.y.toFixed(2)}) scale(${beeld.k.toFixed(4)})`);
         const details = beeld.k >= ZOOM_FIJN;
         if (details && !fijn.firstChild) fijn.innerHTML = net.map(l => `<path d="${pad(l)}"/>`).join('');
+        // De kleuren naast elkaar houden hun afstand in pixels, hoe ver je ook inzoomt
+        if (Math.abs(beeld.k / bundelK - 1) > 0.01) {
+            bundelK = beeld.k;
+            routes.querySelectorAll('.gk-bundel').forEach(el => {
+                const paden = bundelPaden(data.lijnen[el.dataset.lijn], bundelK);
+                el.querySelectorAll('.gk-naast').forEach((p, i) => p.setAttribute('d', paden[i]));
+            });
+        }
         svg.classList.toggle('gk-dichtbij', details);
         // Namen zoeken per beeld hun plek; onderweg zouden ze heen en weer springen
         svg.classList.toggle('gk-onderweg', !!reis && reis.duur > 500);
@@ -394,7 +487,7 @@ async function start({ kiesDoelstation = () => {} }) {
     };
 
     const werkBij = ({ focus = false } = {}) => {
-        routes.innerHTML = lijnenSvg(data, keuze.groep);
+        routes.innerHTML = lijnenSvg(data, keuze.groep, bundelK);
         knoppen.innerHTML = data.groepen.map(g => groepKnop(g, keuze.groep)).join('');
         info.innerHTML = infoHtml(data, keuze, code => netwerk.has(code));
         if (focus) info.querySelector('.gk-titel')?.focus({ preventScroll: true });
@@ -415,12 +508,12 @@ async function start({ kiesDoelstation = () => {} }) {
         // Nog een keer dezelfde groep zet hem uit, behalve als er een punt van gekozen was
         keuze.groep = keuze.groep === id && !keuze.punt ? null : id;
         keuze.punt = null;
-        if (passen) vlieg(keuze.groep ? passend(omhullende(data.lijnen.filter(l => l.groepen.includes(id)).flatMap(l => l.punten)), maat, 30) : heel);
+        if (passen) vlieg(keuze.groep ? passend(omhullende(data.lijnen.filter(l => l.bij.includes(id)).flatMap(l => l.punten)), maat, 30) : heel);
         werkBij();
     };
     const kiesPunt = (punt, opties) => {
         keuze.punt = punt;
-        if (keuze.groep && !punt.groepen.includes(keuze.groep)) keuze.groep = null;
+        if (keuze.groep && !punt.bij.includes(keuze.groep)) keuze.groep = null;
         werkBij(opties);
     };
 
@@ -451,6 +544,27 @@ async function start({ kiesDoelstation = () => {} }) {
         if (!gebied) return;
         vlieg(GEBIEDEN[gebied] ? passend(GEBIEDEN[gebied], maat, 6) : heel);
         toonKaart();
+    });
+
+    const bewaar = document.getElementById('gk-bewaar');
+    bewaar?.addEventListener('click', async e => {
+        const knop = e.target.closest('[data-gk-bewaar]');
+        if (!knop || bewaar.getAttribute('aria-busy') === 'true') return;
+        const melding = bewaar.querySelector('.gk-bewaar-melding');
+        bewaar.setAttribute('aria-busy', 'true');
+        melding.textContent = 'Kaart wordt gemaakt…';
+        try {
+            await laadKaartdata();
+            const { spoorkaart, nlOmtrek } = getState();
+            const wereldLijnen = bron => (bron?.lijnen || []).map(l => l.map(p => naarWereld(...p)));
+            const { bewaarPoster } = await import('./kaartposter.js'); // alleen nodig bij opslaan
+            await bewaarPoster(knop.dataset.gkBewaar, { data, net: wereldLijnen(spoorkaart), land: wereldLijnen(nlOmtrek), naam: kaartNaam });
+            melding.textContent = 'Kaart opgeslagen.';
+        } catch (fout) {
+            console.warn('Kon de kaart niet opslaan.', fout);
+            melding.textContent = 'Opslaan lukte niet. Probeer het opnieuw of kies de andere vorm.';
+        }
+        bewaar.removeAttribute('aria-busy');
     });
 
     // Slepen, knijpen en tikken
