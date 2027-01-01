@@ -113,6 +113,7 @@ status /                200
 status /index.html      200
 status /disclaimer.html 200
 status /bronnen.html    200
+status /delen           303     # deelmenu zonder service worker: naar de app
 status /disclaimer      200     # try_files $uri.html — adres zonder extensie
 header / content-type text/html
 
@@ -182,6 +183,7 @@ done
 echo; echo "404"
 status /dit-bestaat-niet 404
 bevat  /dit-bestaat-niet "Oeps"
+bevat  /map/dit-bestaat-niet 'href="/assets/css/spotconverter.css"'
 
 # --- uitslag ----------------------------------------------------------------
 

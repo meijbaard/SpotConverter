@@ -11,7 +11,7 @@ import { getStationByCode } from './state.js';
 import { shortCode, grensmargeTekst } from './message.js';
 import { padLabel } from './paden.js';
 import { analyseerSpot } from './richting.js';
-import { duurTekst, escHtml as esc, overTekst, stationNaam } from './weergave.js';
+import { duurTekst, escHtml as esc, meld, overTekst, stationNaam } from './weergave.js';
 
 // WhatsApp-exportkop: [29-08-2026, 11:55:35] Naam: bericht  (seconden optioneel)
 const HEADER_RE = /\[(\d{1,2})-(\d{1,2})-(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\]\s*[^:\n]*:\s*/g;
@@ -48,6 +48,14 @@ export function splitChat(raw) {
         }
     }
     return messages;
+}
+
+/** Zijn dit meer spotberichten? Dan hoort de tekst in de radar, anders bij de analyse van één spot. */
+export function isGroepschat(raw) {
+    const berichten = splitChat(raw);
+    // Zonder kop telt alleen wat een eigen tijd heeft; 1838 midden in een bericht is een loc
+    const metTijd = b => /\b([01]?\d|2[0-3])[:.][0-5]\d\b|^([01]\d|2[0-3])[0-5]\d\b/.test(b.tekst);
+    return berichten.filter(b => b.verzonden || metTijd(b)).length > 1;
 }
 
 /**
@@ -703,7 +711,6 @@ function ververs() {
     if (html === getoond.html) return;
     getoond.html = html;
     // Stil bijwerken: niet voorlezen en niet opnieuw laten infaden
-    container.setAttribute('aria-live', 'off');
     container.classList.add('ververst');
     zetHtml(container, html);
 }
@@ -714,11 +721,11 @@ export function renderRadar(raw, doelCode = null) {
     clearInterval(ververser);
     const doelTekst = document.getElementById('radar-doelstation');
     if (doelTekst) doelTekst.textContent = doelCode ? stationNaam(doelCode) : 'nog niet gekozen';
-    container.setAttribute('aria-live', 'polite');
     container.classList.remove('ververst');
     if (!raw || !raw.trim()) {
-        container.innerHTML = '<p class="muted">Plak een stuk groepschat (meerdere berichten mag) en tik Analyseer.</p>';
+        container.innerHTML = '<p class="muted">Plak een stuk groepschat en tik op Analyseer groep.</p>';
         getoond = null;
+        meld('radar-status', '');
         return;
     }
 
@@ -727,6 +734,7 @@ export function renderRadar(raw, doelCode = null) {
     const html = radarHtml(raw, doelCode, nu, geplakt);
     getoond = { raw, doelCode, geplakt, html };
     zetHtml(container, html);
+    meld('radar-status', container.querySelector('.kernzin, .muted')?.textContent);
     ververser = setInterval(ververs, 30000);
 }
 
@@ -795,11 +803,11 @@ export function radarHtml(raw, doelCode, nu, geplakt = nu) {
     const verdeling = verdeelTreinen(treinen, doelCode, nu);
     const { langs, onderweg, rest } = verdeling;
     const groep = (titel, lijst) => (lijst.length
-        ? `<h3 class="radar-groep">${esc(titel)}</h3>${lijst.map(kaart).join('')}` : '');
+        ? `<h2 class="radar-groep">${esc(titel)}</h2>${lijst.map(kaart).join('')}` : '');
     return `<p class="kernzin">${esc(radarKernzin(verdeling, doelNaam))}</p>`
         + groep(`Komt nog langs ${doelNaam}`, langs)
         + groep(doelCode ? 'Andere treinen onderweg' : 'Onderweg', onderweg)
         + (rest.length ? `<details class="radar-rest uitklap">
-            <summary><h3 class="radar-groep">Al voorbij of zonder route (${rest.length})</h3></summary>
+            <summary><h2 class="radar-groep">Al voorbij of zonder route (${rest.length})</h2></summary>
             ${rest.map(kaart).join('')}</details>` : '');
 }

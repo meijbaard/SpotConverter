@@ -89,23 +89,23 @@
           <span class="brand-name">SpotConverter</span>
         </a>
         <nav id="tab-container" role="tablist" aria-label="Onderdelen">
-          <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-spot" data-tab="spot">
+          <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-spot" id="knop-spot" data-tab="spot">
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 21l2-4m6 4-2-4"/><circle cx="8.5" cy="14" r=".5"/><circle cx="15.5" cy="14" r=".5"/></svg>
             <span>Spot Analyse</span>
           </button>
-          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-radar" data-tab="radar">
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-radar" id="knop-radar" data-tab="radar" tabindex="-1">
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/><circle cx="12" cy="12" r="0.5"/></svg>
             <span>Radar</span>
           </button>
-          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-zoeker" data-tab="zoeker">
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-zoeker" id="knop-zoeker" data-tab="zoeker" tabindex="-1">
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
             <span>Stations</span>
           </button>
-          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-patronen" data-tab="patronen">
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-patronen" id="knop-patronen" data-tab="patronen" tabindex="-1">
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h8a4 4 0 0 1 0 8H9a4 4 0 0 0 0 8h8"/></svg>
             <span>Patronen</span>
           </button>
-          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-kaart" data-tab="kaart">
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-kaart" id="knop-kaart" data-tab="kaart" tabindex="-1">
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5"/></svg>
             <span>Kaart</span>
           </button>
@@ -120,7 +120,7 @@
     <main id="inhoud" tabindex="-1" class="container main-content">
       <p id="offline-melding" class="offline-melding" role="status" hidden></p>
       <div id="laad-melding" class="laad-melding" role="alert" hidden><p></p><button type="button" class="btn">Opnieuw proberen</button></div>
-      <section class="tab-panel panel-naakt" id="tab-spot" role="tabpanel" aria-labelledby="tab-spot">
+      <section class="tab-panel panel-naakt" id="tab-spot" role="tabpanel" aria-labelledby="knop-spot">
         <div class="segment segment-groen planner">
           <h1 class="panel-title">Analyseer je spot</h1>
           <label class="veldlabel" for="whatsappMessage">Plak je WhatsApp-bericht</label>
@@ -141,8 +141,9 @@
           <p class="field-hint" id="doelstation-hint">Doelstation is optioneel (voor de doorkomsttijd). Zoek op naam of afkorting; je keuze wordt onthouden op dit apparaat.</p>
         </div>
 
-        <div id="journey-output" class="journey-output" aria-live="polite">
-          <p class="muted">Plak een spotbericht om het reisoverzicht te genereren.</p>
+        <p id="spot-status" class="alleen-voorlezen" role="status"></p>
+        <div id="journey-output" class="journey-output">
+          <p class="muted">Plak een spotbericht. Hier komt te staan wanneer de trein langskomt.</p>
         </div>
 
         <section id="uitleg" class="uitleg-sectie" aria-label="Wat kan SpotConverter">
@@ -171,36 +172,39 @@
         </section>
 
         <details class="debug-block uitklap">
-          <summary>Geparsede data (voor analyse)</summary>
+          <summary>Technische gegevens van de analyse</summary>
           <pre id="parsed-data-output" class="debug-output"></pre>
         </details>
       </section>
 
-      <section class="tab-panel panel-naakt hidden" id="tab-radar" role="tabpanel">
+      <section class="tab-panel panel-naakt hidden" id="tab-radar" role="tabpanel" aria-labelledby="knop-radar">
         <div class="segment segment-groen planner">
-          <h2 class="panel-title">Groepsradar</h2>
-          <label class="veldlabel" for="radarInput">Plak een stuk groepschat (meerdere berichten mag)</label>
-          <textarea id="radarInput" class="input textarea radar-textarea" placeholder="Plak hier de laatste berichten uit de groep — de radar herkent welke meldingen bij dezelfde trein horen en laat zien waar elke trein nu ongeveer is." autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <h1 class="panel-title">Groepsradar</h1>
+          <label class="veldlabel" for="radarInput">Plak een stuk groepschat</label>
+          <textarea id="radarInput" class="input textarea radar-textarea" placeholder="Plak hier de laatste berichten uit de groep. De radar zoekt uit welke bij dezelfde trein horen en waar elke trein nu ongeveer is." autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
           <div class="planner-acties">
             <button id="radar-paste-btn" class="btn" type="button" title="Plak vanaf klembord"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4a3 3 0 0 1 6 0v2H9zM9 11h6M9 15h4"/></svg><span>Plak</span></button>
             <button id="radar-btn" class="btn" type="button">Analyseer groep</button>
           </div>
-          <p class="field-hint">Doelstation: <strong id="radar-doelstation">nog niet gekozen</strong>. Treinen die daar nog langs komen staan bovenaan. <a href="#" data-tab-link="spot">Kies of wijzig</a></p>
+          <p class="field-hint">Doelstation: <strong id="radar-doelstation">nog niet gekozen</strong>. Treinen die daar nog langs komen staan bovenaan. <a href="#spot" data-tab-link="spot">Kies of wijzig</a></p>
           <p class="field-hint">Alles blijft op je eigen apparaat; er wordt niets verstuurd of opgeslagen.</p>
         </div>
-        <div id="radar-output" class="journey-output" aria-live="polite">
-          <p class="muted">Plak een stuk groepschat (meerdere berichten mag) en tik Analyseer.</p>
+        <p id="radar-status" class="alleen-voorlezen" role="status"></p>
+        <div id="radar-output" class="journey-output">
+          <p class="muted">Plak een stuk groepschat en tik op Analyseer groep.</p>
         </div>
       </section>
 
-      <section class="card tab-panel hidden" id="tab-zoeker" role="tabpanel">
-        <h2 class="panel-title">Zoek station</h2>
-        <input type="text" id="stationSearchInput" class="input search-input" placeholder="Zoek op afkorting of naam..." autocomplete="off" />
+      <section class="card tab-panel hidden" id="tab-zoeker" role="tabpanel" aria-labelledby="knop-zoeker">
+        <h1 class="panel-title">Zoek station</h1>
+        <label class="veldlabel" for="stationSearchInput">Afkorting of naam</label>
+        <input type="text" id="stationSearchInput" class="input search-input" placeholder="Bijv. Amf of Amersfoort" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <p id="station-status" class="alleen-voorlezen" role="status"></p>
         <div id="stationSearchResults" class="grid-3 search-results"></div>
       </section>
 
-      <section class="card tab-panel hidden" id="tab-patronen" role="tabpanel">
-        <h2 class="panel-title">Vandaag verwacht</h2>
+      <section class="card tab-panel hidden" id="tab-patronen" role="tabpanel" aria-labelledby="knop-patronen">
+        <h1 class="panel-title">Vandaag verwacht</h1>
         <div id="verwachtingsbord-output"><p class="muted">Gegevens laden…</p></div>
         <details class="uitklap patronen-alle">
           <summary><h2 class="panel-title">Alle bekende treinpatronen</h2></summary>
@@ -208,10 +212,10 @@
         </details>
       </section>
 
-      <section class="card tab-panel hidden" id="tab-kaart" role="tabpanel">
+      <section class="card tab-panel hidden" id="tab-kaart" role="tabpanel" aria-labelledby="knop-kaart">
         <div class="gk-indeling">
           <div class="gk-bediening">
-            <h2 class="panel-title">Spotgroepen op de kaart</h2>
+            <h1 class="panel-title">Spotgroepen op de kaart</h1>
             <p class="gk-inleiding">Zes groepen, hun routes en de eindpunten van de treinen.</p>
             <div id="gk-groepen" class="gk-knoppen" role="group" aria-label="Kies een spotgroep"></div>
             <div id="gk-gebieden" class="gk-knoppen" role="group" aria-label="Ga naar een gebied">
@@ -255,29 +259,29 @@
           <p class="footer-tagline">Van WhatsApp-spot naar route, doorkomsttijden en een deelbaar groepsbericht. Voor treinspotters, door een treinspotter.</p>
         </div>
         <nav class="footer-kolom" aria-label="Onderdelen">
-          <h3>Onderdelen</h3>
-          <a href="#" data-tab-link="spot">Spot Analyse</a>
-          <a href="#" data-tab-link="radar">Groepsradar</a>
-          <a href="#" data-tab-link="zoeker">Stationszoeker</a>
-          <a href="#" data-tab-link="patronen">Patronen &amp; verwachtingsbord</a>
-          <a href="#" data-tab-link="kaart">Kaart van de spotgroepen</a>
+          <h2>Onderdelen</h2>
+          <a href="#spot" data-tab-link="spot">Spot Analyse</a>
+          <a href="#radar" data-tab-link="radar">Groepsradar</a>
+          <a href="#zoeker" data-tab-link="zoeker">Stationszoeker</a>
+          <a href="#patronen" data-tab-link="patronen">Patronen &amp; verwachtingsbord</a>
+          <a href="#kaart" data-tab-link="kaart">Kaart van de spotgroepen</a>
           <a href="#uitleg">Wat kan SpotConverter?</a>
         </nav>
         <nav class="footer-kolom" aria-label="Informatie">
-          <h3>Informatie</h3>
+          <h2>Informatie</h2>
           <a href="bronnen.html">Bronnen &amp; spelregels</a>
           <a href="disclaimer.html">Disclaimer &amp; privacy</a>
           <a href="https://github.com/meijbaard/SpotConverter" target="_blank" rel="noopener">Broncode op GitHub</a>
           <a href="https://github.com/meijbaard/SpotConverter/issues" target="_blank" rel="noopener">Probleem of wens melden</a>
         </nav>
         <nav class="footer-kolom" aria-label="Contact">
-          <h3>Contact</h3>
+          <h2>Contact</h2>
           <a href="https://markeijbaard.nl" target="_blank" rel="noopener">markeijbaard.nl</a>
           <a href="https://github.com/meijbaard/SpotConverter/issues" target="_blank" rel="noopener">Via GitHub Issues</a>
         </nav>
       </div>
       <div class="container footer-onder">
-        <p>Versie 5.21.0 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
+        <p>Versie 5.22.0 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
         <p>Gebouwd op openbare bronnen — zie <a href="bronnen.html">Bronnen &amp; spelregels</a>. Geen officiële dienst van NS of ProRail.</p>
         <p>Fotografie: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></p>
       </div>

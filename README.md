@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.21.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.22.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -81,12 +81,12 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 **Siri Shortcut (kopiëren in WhatsApp → direct geanalyseerd):**
 
 1. Opdrachten-app → **+** → voeg toe: *"Haal inhoud van klembord op"* en *"Open URL"*
-2. URL: `https://spotconverter.markeijbaard.nl/?q=[Klembord]` (tik "Klembord" als variabele aan)
+2. URL: `https://spotconverter.markeijbaard.nl/#q=[Klembord]` (tik "Klembord" als variabele aan). Een oudere opdracht met `?q=` blijft werken, maar stuurt het bericht mee naar de server; met `#q=` blijft het op je toestel
 3. Noem hem "SpotConverter". Gebruik: kopieer een spot in WhatsApp → *"Hey Siri, SpotConverter"* → de analyse staat klaar
 
 ### Android
 
-Chrome → menu (⋮) → **"App installeren"**. Een share-target vanuit WhatsApp staat op de [roadmap](roadmap.md).
+Chrome → menu (⋮) → **"App installeren"**. Daarna staat SpotConverter in het deelmenu van Android: deel een spotbericht en de analyse staat klaar; deel je meer berichten, dan openen ze in de radar. Houd je het app-icoon ingedrukt, dan ga je direct naar de radar, het verwachtingsbord of de kaart.
 
 ---
 
@@ -331,6 +331,15 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.22.0 — Delen, toegankelijkheid en een nieuwe 404-pagina
+
+- **Delen met SpotConverter** (Android, als app geïnstalleerd): de app staat in het deelmenu. Eén spot opent de analyse, meer berichten openen de radar. De tekst blijft op het toestel
+- **Snelkoppelingen** op het app-icoon naar radar, verwachtingsbord en kaart, ook als adres (`/#radar`, `/#patronen`, `/#kaart`), en een icoon dat op Android goed in een cirkel past
+- **Bericht in een link** kan nu met `#q=`: anders dan bij `?q=` gaat het bericht dan niet naar de server
+- **Toegankelijker**: tabbladen met de pijltjestoetsen, schermlezers horen alleen het antwoord in plaats van de hele analyse, en de volgorde voor het toetsenbord is op mobiel gelijk aan wat je ziet
+- **404-pagina** in de eigen stijl, ook donker, met links naar de app
+- Duidelijkere teksten bij de knoppen, lege vakken en meldingen
 
 ### v5.21.0 — Van de radar naar de volledige analyse
 
