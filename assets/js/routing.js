@@ -12,6 +12,7 @@ const graphCaches = { met: null, zonder: null };
 let graphSource = null;
 let graphAvoidSource = null;
 
+const KEREN_EXTRA_KM = 0.5;
 const FALLBACK_EDGE_KM = 4; // aanname als de afstand van een baanvak ontbreekt
 
 // Terugvalsnelheid en kopmaaktijd; de werkelijke rekensnelheid komt per
@@ -73,6 +74,23 @@ function buildGraph(mijdenActief = true) {
                 edgeTraject.set(`${a}|${b}`, name);
                 edgeTraject.set(`${b}|${a}`, name);
             }
+        }
+    }
+
+    // Keren op een station naast een aansluiting (Venlo - Eindhoven - Weert): de
+    // trein komt dan twee keer langs de aansluiting, wat een route niet mag.
+    // Een extra baanvak station - buur slaat de tweede keer over. Het is net
+    // iets langer dan het gewone pad, dus alleen kerende treinen gebruiken het.
+    for (const [station, aansluiting, buur] of getState().kerenBijKnoop || []) {
+        for (const name in trajectories) {
+            const route = trajectories[name];
+            if (![station, aansluiting, buur].every(code => route.includes(code))) continue;
+            const gewicht = padKm(sliceBinnen(route, station, buur)) * routeFactor(name, mijden) + KEREN_EXTRA_KM;
+            if (gewicht >= (adj.get(station).get(buur) ?? Infinity)) continue;
+            adj.get(station).set(buur, gewicht);
+            adj.get(buur).set(station, gewicht);
+            edgeTraject.set(`${station}|${buur}`, name);
+            edgeTraject.set(`${buur}|${station}`, name);
         }
     }
 

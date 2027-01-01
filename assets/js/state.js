@@ -10,6 +10,7 @@ const state = {
     stationCoords: {},
     bannedTurns: [],
     reversalTurns: [],
+    kerenBijKnoop: [],  // [station, aansluiting, buur]: keren op het station, zie overgangen.json
     avoidTrajecten: [],
     lokaleTrajecten: [],
     corridors: null,    // trajectparen met voorrang op het kortste pad (overgangen.json)
