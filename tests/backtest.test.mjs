@@ -280,6 +280,36 @@ test('grens: herkent vertrek op een vast halfuurpad', () => {
     assert.ok(Math.abs(r.grens.afgesteld.halfuurpad[1] - 28) <= 1);
 });
 
+test('grens: vindt het kenmerk dat het oponthoud voorspelt, en niet het toevallige', () => {
+    const klok = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+    const regels = [];
+    for (let i = 0; i < 56; i++) {
+        const dag = String(i % 28 + 1).padStart(2, '0'), maand = i < 28 ? '03' : '04';
+        const start = 600 + (i * 37) % 240;
+        const vertrek = (i * 7919) % 101 < 50;
+        const later = start + 22 + (vertrek ? 1 : 25 + i % 9);
+        // De loc is eerder die dag al in Nederland gezien: telt toch mee
+        regels.push(`[${dag}-${maand}-2026, 06:01:00] Zendertje Qwx: 06:00 Hgl ri Bh 193 150`);
+        regels.push(`[${dag}-${maand}-2026, ${klok(start + 1)}:00] Zendertje Qwx: ${vertrek ? 'Vertrek ' : 'Aankomst '}${klok(start)} Bh ri Asd ${i * 31 % 53 < 26 ? 'RFO' : 'LTE'} 193 150`);
+        regels.push(`[${dag}-${maand}-2026, ${klok(later + 1)}:00] Afzender Vlmzq: ${klok(later)} Hgl ri Asd 193 150`);
+    }
+    const r = backtest(regels.join('\n'));
+    assert.equal(r.grens.n, 56);
+    const { zonder, perKenmerk } = r.grens.kenmerken;
+    assert.ok(perKenmerk.melding.toeval < 0.02 && perKenmerk.melding.gemiddeld < zonder.gemiddeld / 2);
+    assert.ok(perKenmerk.melding.waarden.vertrek.mediaan < 5 && perKenmerk.melding.waarden.aankomst.mediaan > 20);
+    assert.ok(perKenmerk.vervoerder.toeval > 0.05, `vervoerder: ${perKenmerk.vervoerder.toeval}`);
+    const uitvoer = samenvatting(r);
+    assert.match(uitvoer, /melding .*toeval/);
+    zonderAfzender(uitvoer);
+});
+
+test('grens: passage over middernacht telt, een tussenrit naar het oosten niet', () => {
+    const n = regels => backtest(regels.join('\n')).grens.n;
+    assert.equal(n(['[03-03-2026, 23:46:00] Zendertje Qwx: 23:45 Bh ri Asd 193 150', '[04-03-2026, 00:21:00] Zendertje Qwx: 00:20 Hgl ri Asd 193 150']), 1);
+    assert.equal(n(['[03-03-2026, 10:01:00] Zendertje Qwx: 10:00 Bh ri Asd 193 150', '[03-03-2026, 12:01:00] Zendertje Qwx: 12:00 Hgl ri Bh 193 150', '[03-03-2026, 14:01:00] Zendertje Qwx: 14:00 Hgl ri Asd 193 150']), 0);
+});
+
 test('grens: zonder ritten geen vergelijking en geen fout', () => {
     laadData();
     assert.equal(meetGrens([]).n, 0);
