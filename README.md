@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.13.1 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.14.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -317,6 +317,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.14.0 — Radar: eerst wat bij jou langskomt
+
+- **Doelstation in de radar**: treinen die nog langs je doelstation komen staan bovenaan, de eerste voorop, met de verwachte tijd daar. Daaronder de andere treinen onderweg, en onderaan wat al voorbij is of geen route heeft
+- **Net te laat?** Een trein die er volgens de berekening al had moeten zijn blijft een kwartier staan (langer bij oponthoud aan de grens), want treinen komen vaker later dan eerder
+- **"ri NL"** en "ri Duitsland" geven ook in de radar een route
 
 ### v5.13.1 — Radar en spotveld kennen de datum
 
