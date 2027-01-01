@@ -1,7 +1,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { laadTestData } from './helpers/data.mjs';
-import { splitChat, extractObservations, groupTrains, analyseRadar, leesSpot, verdeelTreinen } from '../assets/js/radar.js';
+import { splitChat, extractObservations, groupTrains, analyseRadar, leesSpot, radarHtml, verdeelTreinen } from '../assets/js/radar.js';
 
 before(() => laadTestData());
 
@@ -186,4 +186,27 @@ test('radar: doel voorbij de gemelde richting is een aanname; ri NL geeft een ro
     assert.equal(langs(pcc, 'AMF')[0].doorkomst.aanname, true);
     assert.equal(langs(pcc, 'ODZ')[0].doorkomst.aanname, false);
     assert.equal(langs('13:07 Bh ri NL RFO 193 150', 'HGL').length, 1);
+});
+
+test('radar: dezelfde tekst later bekeken telt af en schuift door', () => {
+    const geplakt = new Date(2026, 2, 4, 13, 1);
+    const html = (uur, min) => radarHtml('13:00 Hgl ri Amf RFO 193 150', 'STO', new Date(2026, 2, 4, uur, min), geplakt);
+    const over = h => h.match(/radar-doel.*?countdown">([^<]*)</)?.[1];
+    assert.match(over(html(13, 1)), /^over 1 u/);
+    assert.match(over(html(13, 50)), /^over \d+ min$/);
+    assert.match(html(13, 50), /Komt nog langs Stroe/);
+    assert.match(html(16, 0), /Geen van deze treinen komt nog langs Stroe[\s\S]*Al voorbij/);
+});
+
+test('radar: een tijd zonder datum hoort bij de dag van plakken', () => {
+    const geplakt = new Date(2026, 2, 3, 23, 55);
+    const [trein] = analyseRadar('23:50 Hgl ri Amf RFO 193 150', new Date(2026, 2, 4, 13, 0), geplakt);
+    assert.equal(trein.laatste.moment.getDate(), 3);
+    assert.equal(trein.komend.length, 0);
+});
+
+test('radar: bij ri Asd via Diemen Zuid is pas het stuk daarna een aanname', () => {
+    const nu = new Date(2026, 2, 4, 13, 10);
+    const langs = doel => verdeelTreinen(analyseRadar('13:07 Bh ri Asd RTB 193 150 katy shuttle', nu), doel, nu).langs[0]?.doorkomst.aanname;
+    assert.deepEqual(['BRN', 'DMNZ', 'GD', 'ASD'].map(langs), [false, false, true, undefined]);
 });

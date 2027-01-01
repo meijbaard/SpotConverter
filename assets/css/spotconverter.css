@@ -363,6 +363,7 @@ select.input { appearance: auto; }
 .journey-output > .muted, .journey-output > .error { padding: 0.25rem 0.5rem; }
 .journey-output .error { color: var(--danger); font-weight: 700; }
 .journey-output .segment { animation: aankomst 0.4s ease both; }
+.journey-output.ververst .segment { animation: none; }
 @keyframes aankomst { from { opacity: 0; transform: translateY(4px); } }
 
 .train-info-container { display: flex; flex-direction: column; gap: 0.55rem; }
