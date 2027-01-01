@@ -30,6 +30,7 @@ test('tekening: twee locs, wagons naar de lading, een losse loc zonder', () => {
 
 test('tekening: treinstellen, en een ICE alleen als hij zelf de trein is', () => {
     for (const [tekst, beeld] of [['ICE 3neo', 'ice.png'], ["Mat '46", 'mat46.png'], ['Plan V De Karel', 'planv_karel.png'],
-        ['Plan V RRReis', 'planv_rrreis.png'], ['Plan V', 'planv.png'], ['motorpost', 'motorpost.png'], ['Strukton stopmachine', 'stopmachine.png']]) assert.deepEqual(beelden(tekst), [beeld], tekst);
+        ['Plan V RRReis', 'planv_rrreis.png'], ['Plan V', 'planv.png'], ['motorpost', 'motorpost.png'], ['De Kameel', 'kameel.png'], ['NSM20', 'kameel.png'], ['DE20', 'kameel.png'], ['Strukton stopmachine', 'stopmachine.png']]) assert.deepEqual(beelden(tekst), [beeld], tekst);
+    assert.notDeepEqual(beelden('193 515 met de 20 wagens'), ['kameel.png']);
     assert.deepEqual(beelden('193 515 wacht op de ICE'), ['vectron_wit.svg']);
 });

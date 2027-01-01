@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.22.0';
+const VERSION = 'v5.22.1';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -73,7 +73,7 @@ const DATA_URLS = [
 const EXTRA_DATA_URLS = ['werkzaamheden.json', 'spoorkaart.json', 'nl_omtrek.json', 'spotgroepen.json'];
 const EXTRA_STATIC_URLS = [
   '10100_.png', '186_.png', '189_.png', '18_.png', '18_rfo.png', '193_.png', '2454.png', '64_.png',
-  '9904.png', 'ice.png', 'mat24.png', 'mat46.png', 'mat54.png', 'motorpost.png', 'planv.png',
+  'kameel.png', 'ice.png', 'mat24.png', 'mat46.png', 'mat54.png', 'motorpost.png', 'planv.png',
   'planv_karel.png', 'planv_rrreis.png', 'stopmachine.png', 'v100_rrf.png', 'v100_volkerrail.png',
   'vectron_dbc.svg', 'vectron_ell.svg', 'vectron_railpool.svg', 'vectron_rfo.svg', 'vectron_rood.svg',
   'vectron_wit.svg', 'wagon_auto.svg', 'wagon_container.svg', 'wagon_container2.svg', 'wagon_dicht.svg',

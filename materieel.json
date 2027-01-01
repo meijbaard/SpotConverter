@@ -4,7 +4,7 @@
     "2454": "2454.png",
     "4402": "18_.png",
     "9902": "18_.png",
-    "9904": "9904.png"
+    "9904": "18_.png"
   },
   "types": {
     "18": {
@@ -62,7 +62,8 @@
     "plan v rrreis": "planv_rrreis.png",
     "motorpost": "motorpost.png",
     "ice": "ice.png",
-    "stopmachine": "stopmachine.png"
+    "stopmachine": "stopmachine.png",
+    "kameel": "kameel.png"
   },
   "ladingwoorden": {
     "staal": "staal|coil|walsdraad|shimm|plakken"
@@ -130,7 +131,7 @@
       "193_.png",
       "2454.png",
       "64_.png",
-      "9904.png",
+      "kameel.png",
       "v100_volkerrail.png",
       "v100_rrf.png",
       "mat24.png",
