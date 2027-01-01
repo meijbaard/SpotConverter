@@ -1007,19 +1007,24 @@ export function meetVervolg(berichten) {
     for (const b of berichten) {
         if (!b.systeem) perDag.set(b.datum, `${perDag.get(b.datum) || ''}${kop(b)}${b.tekst}\n`);
     }
-    const uit = { koppelingen: 0, goed: 0, mogelijk: 0, vervolg: 0, zonderRichting: 0, aangevuld: 0 };
+    const uit = { koppelingen: 0, goed: 0, mogelijk: 0, vervolg: 0, zonderRichting: 0, aangevuld: 0, naStatus: {} };
     for (const tekst of perDag.values()) {
         let meldingen;
         try { meldingen = extractObservations(tekst); } catch { continue; }
         for (const t of groupTrains(meldingen)) {
-            for (const o of t.observaties.slice(1)) {
-                if (!t.locs.nummers.length || t.mogelijk) continue;
+            t.observaties.slice(1).forEach((o, i) => {
+                if (!t.locs.nummers.length || t.mogelijk) return;
                 uit.vervolg++;
                 if (o.richtingVan || o.parsed.routeCodes.length < 2) uit.zonderRichting++;
                 if (o.richtingVan) uit.aangevuld++;
-            }
+                // Hoeveel later dan verwacht, naar wat de vorige melding zei
+                const vorige = t.observaties[i];
+                if (o.station !== vorige.station && Number.isFinite(o.verschil)) {
+                    (uit.naStatus[vorige.status || 'gewoon gezien'] ||= []).push(o.verschil);
+                }
+            });
         }
-        const metLoc = meldingen.filter(o => volledigeLocs(o.parsed.locomotive).length);
+        const metLoc = meldingen.filter(o => o.station && o.status !== 'verwacht' && volledigeLocs(o.parsed.locomotive).length);
         const blind = metLoc.map(o => ({
             ...o, echt: volledigeLocs(o.parsed.locomotive),
             parsed: { ...o.parsed, locomotive: `${volledigeLocs(o.parsed.locomotive)[0].split(' ')[0]} xxx` }
@@ -1036,6 +1041,9 @@ export function meetVervolg(berichten) {
                 if (o.echt.some(l => t.observaties[i].echt.includes(l))) uit.goed++;
             });
         }
+    }
+    for (const [naam, lijst] of Object.entries(uit.naStatus)) {
+        uit.naStatus[naam] = { n: lijst.length, mediaan: mediaan(lijst), later10: aandeel(lijst.filter(v => v > 10).length, lijst.length), binnen10: aandeel(lijst.filter(v => Math.abs(v) <= 10).length, lijst.length) };
     }
     return uit;
 }
@@ -1205,6 +1213,10 @@ export function samenvatting(resultaat) {
     kop('h. Vervolgmeldingen in de radar');
     regels.push(`  locnummer verborgen: ${v.koppelingen} koppelingen, waarvan dezelfde loc ${v.goed} (${pct(aandeel(v.goed, v.koppelingen)).trim()}); te vinden waren er ${v.mogelijk}`);
     regels.push(`  met locnummer: ${v.vervolg} vervolgmeldingen, ${v.zonderRichting} zonder (volledige) richting, daarvan ${v.aangevuld} aangevuld uit de eerdere melding`);
+    regels.push('  hoeveel later dan berekend op het volgende station, naar wat de melding ervoor zei:');
+    for (const [naam, k] of Object.entries(v.naStatus)) {
+        regels.push(`    ${naam.padEnd(14)} n=${String(k.n).padStart(4)}   mediaan ${getal(k.mediaan)} min   ≤10:${pct(k.binnen10)}   >10 later:${pct(k.later10)}`);
+    }
     return regels.join('\n');
 }
 
