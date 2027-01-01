@@ -329,6 +329,11 @@ MIT © 2025–2026 Mark Eijbaard
 - Het verwachtingsbord staat op tijd, laat zien wat nu rijdt en noemt alleen **werkzaamheden op de route van een verwachte trein**, met de naam erbij
 - Onder elk resultaat staat hoe oud de gegevens over **werkzaamheden** zijn
 
+### v5.15.3 — Plaatsnamen bij hun eigen stip
+
+- **Routekaart**: elke naam staat strak tegen zijn eigen stip en ruim van die van een ander. Eerst kon "Hengelo" bij de stip van Wierden staan. Waar het te vol wordt, valt het kleinste station weg
+- **Namen voluit** op de kaart: Duivendrecht, Lage Zwaluwe en Moerdijk in plaats van "Duivendrt", "Lage Zwalu" en "MDK"
+
 ### v5.15.2 — Via Diemen
 
 - **"Ri Asd" en door naar het zuiden** (Katy, Volvo, PCC, Rzepin, Lovosice, …) rijdt vanuit het Gooi via Diemen Zuid. De route ging eerst Amsterdam Centraal in en daarna terug

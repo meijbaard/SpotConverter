@@ -11,6 +11,9 @@ import { escHtml } from './weergave.js';
 const VB_B = 100, VB_H = 78;
 // Lettermaat van de plaatsnamen op een telefoon (zie .kaart-label in de CSS)
 const LETTER = 3.4;
+const MAX_NAAM = 14;     // langere namen krijgen de korte schrijfwijze
+const DUIDELIJK = 1.6;   // zo ver blijft een naam minstens van de stip van een ander
+const MAX_BEDEKT = 2.5;  // zoveel routelijn mag een gewone stationsnaam bedekken
 
 /** Eén markering: ring = gespot, vierkant = eindpunt, gevuld = doel, driehoek = nu. */
 function vorm(soort, x, y) {
@@ -103,6 +106,90 @@ function pad(lijn, prj) {
     return lijn.map((p, i) => `${i ? 'L' : 'M'}${prj.x(p[0]).toFixed(2)} ${prj.y(p[1]).toFixed(2)}`).join('');
 }
 
+/** Naam op de kaart: kort, maar zonder de afgekapte spelling uit stations.csv ("Duivendrt"). */
+export function kaartNaam(code) {
+    const st = getStationByCode(code);
+    const naam = (st?.name_long || st?.name_short || code)
+        .replace(/\s*\(.*\)$/, '').replace(/ (Centraal|goederenemplacement|raccordement)$/, '');
+    return naam.length > MAX_NAAM && st?.name_short ? st.name_short : naam;
+}
+
+// Afstand van een punt tot een vak [links, boven, rechts, onder]; 0 als het erin ligt
+const totVak = (p, v) => Math.hypot(Math.max(v[0] - p.x, 0, p.x - v[2]), Math.max(v[1] - p.y, 0, p.y - v[3]));
+const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]))
+    * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+
+/**
+ * Zoekt voor elke naam een plek strak tegen zijn eigen stip. Een naam mag geen
+ * andere naam of stip raken, en elke andere stip moet duidelijk verder weg liggen
+ * dan zijn eigen: anders lijkt hij bij de buurman te horen. Van de goede plekken
+ * wint die met de minste routelijn erdoor. Lukt het niet, dan blijft een gewoon
+ * station weg (ook de stip); spot, doel en eindpunt krijgen de minst slechte plek.
+ * Gerekend met de grootste lettermaat (telefoon).
+ */
+export function plaatsNamen({ route, punten, verplicht, optioneel }) {
+    const plekVan = new Map(route.map(p => [p.code, p]));
+    const stippen = punten.map(p => ({ ...p }));
+    const labels = [], haltes = [];
+
+    // De routelijn als punten op gelijke afstand, om te meten hoeveel een naam ervan bedekt
+    const lijn = [];
+    for (let i = 1; i < route.length; i++) {
+        const a = route[i - 1], b = route[i];
+        const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5));
+        for (let k = 0; k < n; k++) lijn.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
+    }
+
+    const plekken = (p, r, naam) => {
+        const breed = naam.length * LETTER * 0.56, hoog = LETTER;
+        const d = r + 0.5, s = r * 0.7 + 0.3;
+        const maak = (anker, x, boven) => {
+            const links = anker === 'start' ? x : anker === 'end' ? x - breed : x - breed / 2;
+            return { naam, code: p.code, anker, x, y: boven + hoog * 0.8, vak: [links, boven, links + breed, boven + hoog] };
+        };
+        return [
+            maak('start', p.x + d, p.y - hoog / 2), maak('end', p.x - d, p.y - hoog / 2),
+            maak('middle', p.x, p.y - d - hoog), maak('middle', p.x, p.y + d),
+            maak('start', p.x + s, p.y - s - hoog), maak('start', p.x + s, p.y + s),
+            maak('end', p.x - s, p.y - s - hoog), maak('end', p.x - s, p.y + s)
+        ].filter(({ vak }) => vak[0] >= 0.5 && vak[2] <= VB_B - 0.5 && vak[1] >= 0.5 && vak[3] <= VB_H - 0.5);
+    };
+    const rand = (stip, vak) => totVak(stip, vak) - stip.r;
+
+    const plaats = (code, moet) => {
+        const p = plekVan.get(code);
+        // Station en emplacement Deventer heten hier hetzelfde: één keer is genoeg
+        if (!moet && labels.some(l => l.naam === kaartNaam(code))) return;
+        const eigen = stippen.find(s => s.code === code) || { ...p, r: 0.9 };
+        const nieuw = !stippen.includes(eigen);
+        const anderen = stippen.filter(s => s.code !== code);
+        // Een nieuwe stip mag niet tegen een andere aan liggen, en niet bij de naam van een ander
+        if (nieuw && (anderen.some(s => Math.hypot(s.x - p.x, s.y - p.y) < s.r + eigen.r + 0.8)
+            || labels.some(l => rand(eigen, l.vak) < DUIDELIJK))) return;
+        const keuzes = plekken(p, eigen.r, kaartNaam(code)).map(k => ({
+            ...k,
+            botst: labels.reduce((t, l) => t + overlap(k.vak, l.vak), 0)
+                + anderen.filter(s => s.code && rand(s, k.vak) < DUIDELIJK).length * 10
+                + anderen.filter(s => rand(s, k.vak) < 0).length * 10,
+            bedekt: lijn.filter(l => totVak(l, k.vak) === 0).length * 0.5
+        }));
+        const goed = keuzes.filter(k => k.botst === 0 && (moet || k.bedekt <= MAX_BEDEKT));
+        const beste = (goed.length ? goed : moet ? keuzes : []).sort((a, b) => a.botst - b.botst || a.bedekt - b.bedekt)[0];
+        if (!beste) return;
+        labels.push(beste);
+        if (nieuw) { stippen.push(eigen); haltes.push(eigen); }
+    };
+    verplicht.forEach(code => plaats(code, true));
+    // De grootste stations eerst, zodat die niet wijken voor een klein station ernaast
+    const gewicht = code => {
+        const type = getStationByCode(code)?.type || '';
+        return /megastation|knooppuntIntercity/i.test(type) ? 0 : /intercity/i.test(type) ? 1 : 2;
+    };
+    [...new Set(optioneel)].filter(code => !verplicht.includes(code))
+        .sort((a, b) => gewicht(a) - gewicht(b)).forEach(code => plaats(code, false));
+    return { labels, haltes };
+}
+
 /** Bouwt de SVG-kaart voor een analyse; lege string als er te weinig data is. */
 export function kaartSvg(journey, { targetCode = null, nu = new Date() } = {}) {
     if (!journey || journey.length < 2) return '';
@@ -138,7 +225,7 @@ export function kaartSvg(journey, { targetCode = null, nu = new Date() } = {}) {
     route.forEach((p, i) => {
         if (i === 0 || i === route.length - 1 || (targetCode && p.code === targetCode)) {
             if (!verplichteCodes.has(p.code)) { verplicht.push(p); verplichteCodes.add(p.code); }
-        } else if (/knooppunt|intercity/i.test(getStationByCode(p.code)?.type || '')) {
+        } else if (/knooppunt|intercity|megastation/i.test(getStationByCode(p.code)?.type || '')) {
             optioneel.push(p);
         }
     });
@@ -150,49 +237,23 @@ export function kaartSvg(journey, { targetCode = null, nu = new Date() } = {}) {
                     positie && ['trein', positie]].filter(Boolean);
     const markers = punten.map(([soort, p]) => vorm(soort, prj.x(p.lon), prj.y(p.lat))).join('');
 
-    // Labels: eerst een plek zoeken waar de naam vrij staat. Gerekend met de
-    // grootste lettermaat (mobiel), zodat namen ook daar niet overlappen.
-    let labels = '';
-    const bezet = punten.map(([, p]) => {
-        const x = prj.x(p.lon), y = prj.y(p.lat);
-        return [x - 1.5, y - 1.5, x + 1.5, y + 1.5];
+    const { labels, haltes } = plaatsNamen({
+        route: route.map(p => ({ code: p.code, x: prj.x(p.lon), y: prj.y(p.lat) })),
+        punten: punten.map(([, p]) => ({ code: p.code, x: prj.x(p.lon), y: prj.y(p.lat), r: 2.1 })),
+        verplicht: verplicht.map(p => p.code),
+        optioneel: optioneel.map(p => p.code)
     });
-    // Punten op de routelijn: van de vrije plekken wint die met de minste lijn erdoor
-    const lijn = route.slice(1).flatMap((b, i) => [0, 0.25, 0.5, 0.75].map(f => [
-        prj.x(route[i].lon + (b.lon - route[i].lon) * f), prj.y(route[i].lat + (b.lat - route[i].lat) * f)]));
-    const opLijn = ({ vak }) => lijn.filter(([x, y]) => x > vak[0] && x < vak[2] && y > vak[1] && y < vak[3]).length;
-    // Is nergens plek vrij, dan telt alleen hoeveel er van de rest bedekt raakt
-    const bedekt = ({ vak }) => bezet.reduce((som, b) => som
-        + Math.max(0, Math.min(vak[2], b[2]) - Math.max(vak[0], b[0]))
-        * Math.max(0, Math.min(vak[3], b[3]) - Math.max(vak[1], b[1])), 0);
-    let haltes = '';
-    const plaatsLabel = (p, moet) => {
-        const naam = getStationByCode(p.code)?.name_short || p.code;
-        const breed = naam.length * LETTER * 0.58;
-        const px = prj.x(p.lon), py = prj.y(p.lat);
-        const plekken = [[1.8, -1.6], [1.8, LETTER + 1], [-1.8, -1.6], [-1.8, LETTER + 1]].map(([dx, dy]) => {
-            const x = px + dx, y = py + dy, links = dx < 0 ? x - breed : x;
-            return { x, y, eind: dx < 0, vak: [links, y - LETTER * 0.8, links + breed, y + LETTER * 0.2] };
-        });
-        const inBeeld = ({ vak }) => vak[0] >= 0 && vak[2] <= VB_B && vak[1] >= 0 && vak[3] <= VB_H;
-        const vrij = ({ vak }) => bezet.every(b => vak[2] <= b[0] || vak[0] >= b[2] || vak[3] <= b[1] || vak[1] >= b[3]);
-        const zichtbaar = plekken.filter(inBeeld);
-        const plek = zichtbaar.filter(vrij).sort((a, b) => opLijn(a) - opLijn(b))[0] || (moet && (zichtbaar.sort((a, b) => bedekt(a) - bedekt(b))[0] || plekken[0]));
-        if (!plek) return;
-        bezet.push(plek.vak);
-        if (!moet) haltes += `<circle class="kaart-halte" cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="0.7"/>`;
-        labels += `<text class="kaart-label" x="${plek.x.toFixed(2)}" y="${plek.y.toFixed(2)}"${plek.eind ? ' text-anchor="end"' : ''}>${escHtml(naam)}</text>`;
-    };
-    verplicht.forEach(p => plaatsLabel(p, true));
-    optioneel.forEach(p => plaatsLabel(p, false));
+    const haltesSvg = haltes.map(h => `<circle class="kaart-halte" cx="${h.x.toFixed(2)}" cy="${h.y.toFixed(2)}" r="0.7"/>`).join('');
+    const labelsSvg = labels.map(l => `<text class="kaart-label" x="${l.x.toFixed(2)}" y="${l.y.toFixed(2)}"${
+        l.anker === 'start' ? '' : ` text-anchor="${l.anker}"`}>${escHtml(l.naam)}</text>`).join('');
 
     return `<svg class="kaart-svg" viewBox="0 0 ${VB_B} ${VB_H}" xmlns="http://www.w3.org/2000/svg"
                  role="img" aria-label="Route op de kaart">
         <g class="kaart-omtrek">${omtrekPaden}</g>
         <g class="kaart-net">${netPaden}</g>
         <path class="kaart-route" d="${routePad}"/>
-        ${haltes}${markers}
-        <g class="kaart-labels">${labels}</g>
+        ${haltesSvg}${markers}
+        <g class="kaart-labels">${labelsSvg}</g>
     </svg>`;
 }
 
