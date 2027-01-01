@@ -100,7 +100,7 @@
     "brinow": "container", "praag": "container", "praha": "container", "melnik": "container",
     "volvo": "container", "pon": "auto", "lotos": "ketel", "autotrein": "auto", "autotreinen": "auto",
     "autowagens": "auto", "klv": "trailer", "zout": "bulk", "mais": "graan", "walsdraad": "bulk",
-    "shimmns": "bulk", "blg": "auto", "lkw": "trailer"
+    "shimmns": "bulk", "blg": "auto", "lkw": "trailer", "mvv": "militair"
   },
   "ladingstammen": {
     "ketel": "ketel", "container": "container", "trailer": "trailer", "huckepack": "trailer",

@@ -146,6 +146,10 @@ test('nieuwe ladingen: graan, gas, kalk en unit cargo', () => {
     assert.equal(parseMessage('10:00 Amf ri Bh 193 321 met gasketels').cargo, 'gas');
     assert.equal(parseMessage('10:00 Amf ri Bh 193 321 met kalktrein').cargo, 'kalk');
     assert.equal(parseMessage('10:46 Hon ri Bh DBC 193 034 met uc Onnen').cargo, 'uc');
+    for (const tekst of ['MVV', 'mvv trein', 'militair vervoer']) { // militair vervoer
+        const p = parseMessage(`10:00 Amf ri Bh DBC 193 321 ${tekst}`);
+        assert.deepEqual([p.cargo, p.routeCodes], ['militair', ['AMF', 'BH']], tekst);
+    }
 });
 
 test('UC Onnen krijgt een eigen naam in het groepsbericht', () => {
