@@ -208,8 +208,8 @@ status /live/iets/AMF              404
 if docker exec "$NAAM" test -s /etc/ssl/certs/ca-certificates.crt; then goed "certificaten om de NS te controleren"; else fout "/etc/ssl/certs/ca-certificates.crt ontbreekt"; fi
 
 GEHEIM=$(mktemp -d)
-printf 'set $ns_sleutel "nepsleutel-rooktest";\n' > "$GEHEIM/ns.conf"
-chmod 755 "$GEHEIM"; chmod 600 "$GEHEIM/ns.conf"
+printf 'nepsleutel-rooktest\n' > "$GEHEIM/ns-sleutel"
+chmod 755 "$GEHEIM"; chmod 600 "$GEHEIM/ns-sleutel"
 docker run -d --name "$NAAM-sleutel" -P --read-only \
     --tmpfs /var/cache/nginx --tmpfs /var/run --tmpfs /tmp \
     --security-opt no-new-privileges:true \
@@ -219,12 +219,20 @@ BASIS="http://127.0.0.1:$(docker port "$NAAM-sleutel" 80/tcp | head -1 | sed 's/
 for _ in $(seq 1 30); do curl -fsS --max-time 2 "$BASIS/healthz" >/dev/null 2>&1 && break; sleep 1; done
 status /                   200
 status /live/vertrek/AMF   502
-status /geheim/ns.conf     404
+status /geheim/ns-sleutel  404
 if curl -s "$BASIS/live/vertrek/AMF" "$BASIS/" | grep -q nepsleutel || docker logs "$NAAM-sleutel" 2>&1 | grep -q nepsleutel; then
     fout "de sleutel lekt in een antwoord of in het logboek"
 else
     goed "de sleutel staat in geen antwoord en niet in het logboek"
 fi
+# Een tikfout in het sleutelbestand mag de site niet platleggen en niet in het logboek komen
+printf 'nepsleutel"; kapot {\n' > "$GEHEIM/ns-sleutel"
+docker restart -t 2 "$NAAM-sleutel" >/dev/null
+BASIS="http://127.0.0.1:$(docker port "$NAAM-sleutel" 80/tcp | head -1 | sed 's/.*://')"
+for _ in $(seq 1 30); do curl -fsS --max-time 2 "$BASIS/healthz" >/dev/null 2>&1 && break; sleep 1; done
+status /                   200
+status /live/vertrek/AMF   503
+if docker logs "$NAAM-sleutel" 2>&1 | grep -q "nepsleutel"; then fout "een kapotte sleutel staat in het logboek"; else goed "een kapotte sleutel staat niet in het logboek"; fi
 BASIS="$BASIS_ZONDER"
 
 # --- 6. de 404-pagina -------------------------------------------------------

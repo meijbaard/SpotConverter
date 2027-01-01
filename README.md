@@ -276,11 +276,14 @@ De kaart van de spotgroepen komt uit `spotgroepen/maak_groepskaart.py`: dat legt
 
 De reizigerstreinen komen twee keer per week uit de treindienst van het NDOV Loket (`.github/workflows/reizigerspatroon.yml` met `reizigers/haal_reizigerspatroon.py`). Daar is geen sleutel voor nodig.
 
-**Actuele treintijden** komen van de NS Reisinformatie API. De browser vraagt ze aan onze eigen server (`/live/vertrek/AMF`, `/live/aankomst/AMF`); die geeft het verzoek door met de sleutel erbij en bewaart het antwoord 30 seconden (`docker/nginx.conf`, `assets/js/live.js`). De sleutel zit niet in het image. Hij staat op de server in een map die als `/etc/nginx/geheim` aan de container gekoppeld is, in het bestand `ns.conf`:
+**Actuele treintijden** komen van de NS Reisinformatie API. De browser vraagt ze aan onze eigen server (`/live/vertrek/AMF`, `/live/aankomst/AMF`); die geeft het verzoek door met de sleutel erbij en bewaart het antwoord 30 seconden (`docker/nginx.conf`, `assets/js/live.js`). De sleutel zit niet in het image en niet in GitHub. Hij staat op de server in het bestand `geheim/ns-sleutel`, met alleen de sleutel erin, en de map is gekoppeld in `docker-compose.yml`:
 
-```nginx
-set $ns_sleutel "de sleutel van apiportal.ns.nl";
+```yaml
+    volumes:
+      - ./geheim:/etc/nginx/geheim:ro
 ```
+
+De container leest het bestand bij de start (`docker/40-ns-sleutel.sh`): na het plaatsen of vervangen van de sleutel dus `docker compose up -d --force-recreate`. In `docker logs spotconverter` staat of hij gevonden is, nooit de sleutel zelf. Samen doen alle bezoekers hooguit 120 vragen per minuut aan NS.
 
 Zonder dat bestand, en op GitHub Pages, blijft de geplande dienstregeling staan.
 
