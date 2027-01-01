@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.17.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.17.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -325,6 +325,12 @@ MIT © 2025–2026 Mark Eijbaard
 
 ## Changelog
 
+### v5.17.1 — Radar volgt een trein door
+
+- **Vervolgmelding zonder richting** ("14:10 Rsn RFO 193 150") houdt de richting en de lading van de eerdere melding. Eerst raakte de radar de trein dan kwijt
+- **Zonder locnummer** koppelt de radar alleen als de melding op de verwachte rit past, en zegt erbij dat het mogelijk dezelfde trein is. Een trein de andere kant op of een tijd die niet kan, blijft apart
+- **Locnummers**: viercijferige nummers (1616) en de tweede loc van een trein tellen mee
+- **Backtest** meet hoe vaak de radar de goede meldingen koppelt (onderdeel h)
 ### v5.17.0 — Kaart van de spotgroepen
 
 - Nieuw tabblad **Kaart** met de routes van de zes spotgroepen en de eindpunten van de treinen, tot en met de losse terminals in de havens van Rotterdam en Amsterdam
