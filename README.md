@@ -330,11 +330,27 @@ Die rooktest draait ook in de workflow, vóór het publiceren: hij start de cont
 
 > ⚠️ Verhoog bij elke release `VERSION` in `sw.js` (en het versienummer in de footer van `index.html`), anders blijven bezoekers op de geprecachte oude app-shell hangen.
 
+### Branches
+
+| Branch | Waarvoor | Gaat naar |
+|---|---|---|
+| `main` | wat live staat | – |
+| `beta` | dagelijkse en wekelijkse wijzigingen | `main`, één keer per maand |
+| `alpha` | een compleet nieuwe opzet, los van de huidige versie | `beta`, alleen na een apart besluit |
+
+- **Nieuw werk** begint op een eigen branch vanaf `beta` en gaat met een pull request naar `beta`. GitHub stelt zelf `main` voor, dus kies de doelbranch bewust.
+- **Spoedfouten** gaan direct naar `main`, met een eigen versienummer, en daarna meteen naar `beta`.
+- **Bijwerken**: `main` gaat in `beta` vóór nieuw werk begint en na elke release, `beta` in `alpha` zolang daar gewerkt wordt. Zo komen ook de ververste gegevens mee; die worden alleen op `main` opgehaald.
+- **Samenvoegen tussen deze drie** gaat met een gewone merge (*Create a merge commit*), niet met squash. Anders raken ze hun gedeelde geschiedenis kwijt en botst elke volgende maand.
+- De tests draaien op alle drie. Publiceren kan alleen vanaf `main`, ook als je de workflow met de hand start.
+
 ### Een nieuwe versie uitbrengen
 
-1. Zet het nieuwe nummer in `package.json`, `sw.js`, de voettekst van `index.html` en de kop van deze README. Een test controleert dat ze gelijk zijn.
+Op `beta` staat altijd het nummer van de volgende versie. In de loop van de maand komen er regels bij in het logboek.
+
+1. Zet bij de eerste wijziging na een release het nieuwe nummer in `package.json`, `sw.js`, de voettekst van `index.html` en de kop van deze README. Een test controleert dat ze gelijk zijn.
 2. Beschrijf de versie in de [changelog](#changelog) onder een kopje `### vX.Y.Z — Titel`.
-3. Voeg samen naar `main`. Na de tests en de publicatie maakt de job `release` in `pages.yml` vanzelf een [GitHub-release](https://github.com/meijbaard/SpotConverter/releases), met die titel en tekst.
+3. Voeg `beta` aan het eind van de maand samen naar `main`, met een gewone merge. Na de tests en de publicatie maakt de job `release` in `pages.yml` vanzelf een [GitHub-release](https://github.com/meijbaard/SpotConverter/releases), met die titel en tekst.
 
 Ontbreken er oudere releases, start dan bij *Actions* de workflow **Releases inhalen**. Zonder vinkje toont hij alleen wat er zou gebeuren. Hetzelfde kan op je eigen computer, met de [GitHub CLI](https://cli.github.com):
 
@@ -352,7 +368,7 @@ De stip op de horizon: **SpotConverter werkt voor elk station in Nederland.** Zi
 
 ## Bijdragen
 
-Issues en pull requests welkom via [GitHub Issues](https://github.com/meijbaard/SpotConverter/issues). Denk aan: correcties/uitbreidingen van de datasets, routeherkenning, UX en bugfixes. Datawijzigingen zijn laagdrempelig — zie [Data & configuratie](#data--configuratie).
+Issues en pull requests welkom via [GitHub Issues](https://github.com/meijbaard/SpotConverter/issues). Een pull request gaat naar `beta`, zie [Branches](#branches). Denk aan: correcties/uitbreidingen van de datasets, routeherkenning, UX en bugfixes. Datawijzigingen zijn laagdrempelig — zie [Data & configuratie](#data--configuratie).
 
 ---
 
