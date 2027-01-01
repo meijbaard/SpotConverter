@@ -33,6 +33,15 @@ jobs:
       - name: Datavalidatie
         run: python3 afstanden_check/valideer_data.py --strikt
 
+      # Het versienummer blijft de hele maand gelijk. Zonder eigen kenmerk houdt de browser
+      # op de testsite de code van een vorige wijziging vast (sw.js bewaart die per VERSION)
+      - name: Kenmerk van deze wijziging in de testversie
+        run: |
+          kort=${GITHUB_SHA::7}
+          sed -i -E "s/^(const VERSION = 'v[0-9.]+)'/\1-$kort'/" sw.js
+          sed -i -E "s/(<p>Versie [0-9.]+)/\1 · test $kort/" index.html
+          grep -q "$kort" sw.js && grep -q "$kort" index.html
+
       - uses: docker/setup-buildx-action@v3
       - name: Testimage bouwen
         uses: docker/build-push-action@v6

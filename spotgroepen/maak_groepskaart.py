@@ -178,7 +178,7 @@ def naar_wgs(x, y):
     return round(lon, 4), round(lat, 4)
 
 
-def vereenvoudig(punten):
+def vereenvoudig(punten, afwijking=AFWIJKING):
     """Douglas-Peucker in meters."""
     houd, stapel = {0, len(punten) - 1}, [(0, len(punten) - 1)]
     while stapel:
@@ -193,7 +193,7 @@ def vereenvoudig(punten):
             d = math.hypot(px - f * dx, py - f * dy)
             if d > verst:
                 verst, waar = d, k
-        if verst > AFWIJKING:
+        if verst > afwijking:
             houd.add(waar)
             stapel += [(i, waar), (waar, j)]
     return [punten[k] for k in sorted(houd)]
@@ -325,8 +325,10 @@ def stuk(trajecten, traject, van=None, tot=None, alles=False):
     return [c for c in codes if alles or c not in OVERSLAAN.get(traject, ())]
 
 
-def maak():
-    trajecten = json.loads((ROOT / "trajecten.json").read_text(encoding="utf-8"))
+def bouw_spoor():
+    """De ligging van alle punten en weg(a, b): de punten langs het spoor ertussen.
+
+    Ook gebruikt door maak_spoorlijnen.py. Geeft (plek, weg, recht, spoor, netten)."""
     coords = json.loads((ROOT / "afstanden_check/out_osm/osm_stations_coords.json").read_text(encoding="utf-8"))
     plek = {c: naar_rd(float(p["lat"]), float(p["lon"])) for c, p in coords.items()}
     for f in lees("dienstregelpunten")["features"]:
@@ -367,6 +369,13 @@ def maak():
             return beste
         recht.append(f"{a}-{b}")
         return [plek[a], plek[b]]
+
+    return plek, weg, recht, spoor, netten
+
+
+def maak():
+    trajecten = json.loads((ROOT / "trajecten.json").read_text(encoding="utf-8"))
+    plek, weg, recht, spoor, netten = bouw_spoor()
 
     # Eerst alle paden los, punt voor punt langs het spoor
     def route(keuze):
