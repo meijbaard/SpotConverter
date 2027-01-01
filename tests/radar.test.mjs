@@ -51,13 +51,16 @@ test('observaties: bn/hgl ri aml start bij Borne', () => {
     assert.equal(obs[1].parsed.carrier, 'RTBC');
 });
 
-test('groepering: pcc-meldingen en de latere 194 174 worden één trein', () => {
+test('groepering: de pcc in Dvge en de latere 194 174 zijn mogelijk één trein, de pcc bij Borne niet', () => {
     const treinen = groupTrains(extractObservations(CHAT));
-    assert.equal(treinen.length, 4, 'vier treinen: UC Onnen, PCC, 193 515 en LTE 193 567');
+    assert.equal(treinen.length, 5, 'UC Onnen, PCC bij Borne, PCC in Dvge, 193 515 en LTE 193 567');
+    // Van Borne (11:02) naar Dvge in 20 minuten kan niet
+    assert.equal(treinen.find(t => t.laatste.station === 'BN').observaties.length, 1);
 
     const pcc = treinen.find(t => t.observaties.length > 1);
     assert.ok(pcc, 'PCC-trein met meerdere meldingen');
-    assert.equal(pcc.observaties.length, 3);
+    assert.equal(pcc.observaties.length, 2);
+    assert.equal(pcc.mogelijk, true);
     assert.equal(pcc.vervoerder, 'RTB');
     assert.equal(pcc.locomotive, '194 174', 'later herkend locnummer vult de trein aan');
     assert.equal(pcc.laatste.station, 'RSN');
@@ -65,14 +68,14 @@ test('groepering: pcc-meldingen en de latere 194 174 worden één trein', () => 
 
 test('groepering: verschillende locnummers blijven verschillende treinen', () => {
     const treinen = groupTrains(extractObservations(CHAT));
-    const nummers = treinen.map(t => t.locSleutel).filter(Boolean).sort();
+    const nummers = treinen.flatMap(t => t.locs.nummers).sort();
     assert.deepEqual(nummers, ['193515', '193567', '194174']);
 });
 
 test('projectie: de PCC-trein krijgt komende stations richting Bad Bentheim', () => {
     const nu = new Date(2026, 7, 29, 11, 55);
     const treinen = analyseRadar(CHAT, nu);
-    const pcc = treinen.find(t => t.observaties.length === 3);
+    const pcc = treinen.find(t => t.observaties.length === 2);
     assert.ok(pcc.journey, 'route gevonden vanaf RSN');
     assert.equal(pcc.journey.at(-1).code, 'BH');
     assert.ok(pcc.komend.length > 0, 'komende stations aanwezig');
@@ -209,4 +212,53 @@ test('radar: bij ri Asd via Diemen Zuid is pas het stuk daarna een aanname', () 
     const nu = new Date(2026, 2, 4, 13, 10);
     const langs = doel => verdeelTreinen(analyseRadar('13:07 Bh ri Asd RTB 193 150 katy shuttle', nu), doel, nu).langs[0]?.doorkomst.aanname;
     assert.deepEqual(['BRN', 'DMNZ', 'GD', 'ASD'].map(langs), [false, false, true, undefined]);
+});
+
+const VERVOLG_NU = new Date(2026, 2, 4, 14, 20);
+const radar = (...meldingen) => analyseRadar(meldingen.join('\n\n'), VERVOLG_NU);
+
+test('vervolgmelding zonder richting of lading houdt die van de eerdere melding', () => {
+    const [trein, ...meer] = radar('13:07 Bh ri Asd RTB 193 150 katy shuttle', '14:10 Rsn 193 150');
+    assert.equal(meer.length, 0);
+    assert.equal(trein.laatste.station, 'RSN');
+    assert.equal(trein.journey[0].code, 'RSN');
+    assert.equal(trein.journey.at(-1).code, 'MDK', 'de lading bepaalt nog steeds het eindpunt');
+    assert.equal(trein.laatste.richtingVan, '13:07');
+    assert.equal(trein.mogelijk, false);
+    const html = radarHtml('13:07 Bh ri Asd RTB 193 150 katy shuttle\n\n14:10 Rsn 193 150', 'AMF', VERVOLG_NU);
+    assert.match(html, /Richting uit de melding van 13:07/);
+    assert.match(html, /later dan verwacht, tijden bijgesteld/);
+    assert.match(html, /Komt nog langs Amersfoort/);
+});
+
+test('vervolgmelding: "ri Dv" na "ri Amf" blijft een trein naar Amf', () => {
+    const [trein] = radar('13:07 Bh ri Amf RFO 193 150', '13:50 Aml ri Dv RFO 193 150');
+    assert.equal(trein.journey.at(-1).code, 'AMF');
+});
+
+test('zonder locnummer: mogelijk dezelfde trein als hij op de verwachte rit past', () => {
+    const [trein, ...meer] = radar('13:07 Bh ri Amf RTB 193xxx pcc shuttle', '13:50 Rsn RTB 193xxx pcc shuttle');
+    assert.equal(meer.length, 0);
+    assert.equal(trein.mogelijk, true);
+    assert.ok(Math.abs(trein.driftMinuten) <= 12);
+    for (const tweede of [
+        '13:50 Rsn ri Bh RTB 193xxx pcc shuttle',   // andere kant op
+        '13:20 Dv RTB 193xxx pcc shuttle',          // kan er nog niet zijn
+        '13:50 Rsn RTB 186xxx pcc shuttle',         // andere loc-serie
+        '13:50 Rsn LTE 193xxx pcc shuttle'          // andere vervoerder
+    ]) assert.equal(radar('13:07 Bh ri Amf RTB 193xxx pcc shuttle', tweede).length, 2, tweede);
+});
+
+test('locnummers: viercijferig telt mee, tweede loc ook, en een onmogelijke tijd niet', () => {
+    assert.equal(radar('13:07 Bh ri Amf DBC 1616 staal', '13:50 Aml ri Dv DBC 1611 staal').length, 2);
+    assert.equal(radar('13:07 Bh ri Amf DBC 1616', '13:50 Aml ri Dv DBC 1616').length, 1);
+    assert.equal(radar('13:07 Bh ri Amf RFO 193 150 + 193 151', '13:50 Aml ri Dv RFO 193 151').length, 1);
+    assert.equal(radar('13:07 Bh ri Amf RFO 193 150', '13:20 Amf ri Ut RFO 193 150').length, 2);
+});
+
+test('zelfde loc later terug: nieuwe richting telt, zonder de lading van de heenweg', () => {
+    const [trein] = radar('11:00 Bh ri Hgl RTB 193 150 katy shuttle', '13:50 Aml ri Bh RTB 193 150');
+    assert.equal(trein.journey.at(-1).code, 'BH');
+    assert.equal(trein.cargoRaw, null);
+    assert.equal(trein.driftMinuten, null);
 });
