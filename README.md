@@ -404,6 +404,9 @@ MIT © 2025–2026 Mark Eijbaard
 - **Amsterdam Muiderpoort** ligt nu ook op de lijn Amsterdam - Utrecht. Een trein van Muiderpoort richting Breukelen gaat direct door naar Amstel, en niet meer eerst terug naar Centraal
 - Hetzelfde is hersteld bij de aansluitingen **Harmelen, Breukelen, Utrecht Zuid, Moordrecht, Vught, Tongelre, Apeldoorn, Radarweg, Houtrakpolder, Coevorden en Roodeschool**, en bij Utrecht Vaartsche Rijn, Heerlen Woonboulevard en Uithuizermeeden
 - **Flevolijn**: Almere Poort en Almere Parkwijk stonden verwisseld. Amsterdam - Zwolle loopt nu via Almere, Lelystad en de Hanzelijn
+- **Volgorde langs het spoor** hersteld: uit Amersfoort eerst Barneveld aansluiting en dan Barneveld-Voorthuizen, en uit Sittard eerst Maastricht Noord en dan de aansluiting Beatrixhaven
+- **Beatrixhaven** is alleen vanuit Maastricht te bereiken en **Delden Servo** alleen vanuit Delden. Treinen van de andere kant maken daar eerst kop
+- **Zaanstraat** (Zst) en de lijnwerkplaats (Asdwpl) zijn dezelfde plek en staan nog maar één keer in de tijdlijn
 - **`e.v.`** wordt ook herkend als er een komma of ander leesteken achter staat
 - **Het echte goederenpad van Amersfoort naar Rotterdam**, met de minuten per station zoals een spotter ze doorgaf. Er zijn er twee: doordeweeks overdag staat de trein bij de Amsterdam ArenA (Asdar, 24 minuten) en bij Harmelen (Hmlba, 5 minuten) stil en duurt het anderhalf uur tot Woerden, in de avond en het weekend een uur en twee minuten. De app kiest zelf welk pad geldt. In Rotterdam Centraal kan het tot 8 minuten later worden
 - **Asdar, de Hoge Gouwebrug (Hgwbr), de IVO-wissels bij Nieuwerkerk (Nwki) en de Westelijke splitsing in Rotterdam (Wspl)** zijn nu ook spotplek en doelstation

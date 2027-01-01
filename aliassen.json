@@ -22,7 +22,7 @@
     "ehvwpl": "EHV", "zlo": "ZL", "zlrz": "ZL", "almbp": "AML", "dvg": "DVGE", "nl": "BH",
     "twello": "TWL", "olst": "OST", "weideweg": "EEMPOLDER", "hilhorstweg": "EEMPOLDER",
     "gildehaus": "GI", "zenderen": "ZDR", "teuge": "TUG", "assel": "ASL", "bathmen": "BTH",
-    "harselaar": "BNVA", "schüttorf": "SCHUTTORF"
+    "harselaar": "BNVA", "zaanstraat": "ASDWPL", "schüttorf": "SCHUTTORF"
   },
   "plaatsen": {
     "hoogovens": "BVHC", "beverwijk": "BV", "haarlem": "HLM", "houtrak": "HRP", "petroleumhaven": "AWH",
@@ -40,7 +40,7 @@
     "visé": "FVS", "barneveld": "BNC", "heerlen": "HRL", "herzogenrath": "HZ", "aachen": "AW"
   },
   "codes": {
-    "RH": "RHEINE", "SALZBERGEN": "SBG", "HSAL": "SBG", "HBTH": "BH"
+    "RH": "RHEINE", "SALZBERGEN": "SBG", "HSAL": "SBG", "HBTH": "BH", "ZST": "ASDWPL"
   },
   "vervoerders": {
     "RFO": "RFO", "DBC": "DBC", "HSL": "HSL", "RTB": "RTB", "RTBC": "RTBC", "LNS": "LNS",
