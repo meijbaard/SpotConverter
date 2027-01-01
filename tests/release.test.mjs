@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { alleBeelden } from '../assets/js/beelden.js';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -117,4 +117,10 @@ test('elk tabblad heeft een adres dat de server kent', () => {
     assert.deepEqual(paden.map(m => m[1]), [...lees('index.html').matchAll(/data-tab="(\w+)"/g)].map(m => m[1]));
     const server = lees('docker/nginx.conf').match(/location ~ \^\/\(([^)]*)\)\$ /)[1].split('|');
     assert.deepEqual(paden.map(m => m[2].slice(1)).filter(Boolean).sort(), server.sort());
+});
+
+test('de rooktest vraagt alleen afbeeldingen op die bestaan', () => {
+    const paden = [...lees('docker/smoketest.sh').matchAll(/\/(assets\/[\w./-]+\.\w+)/g)].map(m => m[1]);
+    assert.ok(paden.length);
+    for (const pad of paden) assert.ok(existsSync(new URL(`../${pad}`, import.meta.url)), pad);
 });

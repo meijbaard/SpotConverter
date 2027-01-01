@@ -135,7 +135,7 @@ header /assets/css/spotconverter.css content-type  text/css
 header /assets/css/spotconverter.css cache-control max-age=604800
 header /assets/js/ui.js content-type     javascript
 header /assets/js/ui.js content-encoding gzip
-header /assets/images/favicon.svg        cache-control max-age=2592000
+header /assets/images/logo.webp        cache-control max-age=2592000
 header /assets/fonts/figtree-latin.woff2 content-type  font/woff2
 
 # Elk bestand uit PRECACHE_URLS in sw.js moet 200 geven: één 404 laat
