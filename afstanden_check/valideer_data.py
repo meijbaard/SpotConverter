@@ -64,6 +64,19 @@ def stuk_op_traject(trajecten, a, b):
     return beste
 
 
+def controleer_stops(trajecten):
+    """Vaste stops in snelheden.json: bekende punten, samen op een traject."""
+    for regel in (laad_json(os.path.join(ROOT, "snelheden.json")) or {}).get("stops", []):
+        tag = f"snelheden.json stops [{regel.get('naam')}]"
+        codes = [c for c, _ in regel.get("punten", [])]
+        if not codes or not any(all(c in t for c in codes) for t in trajecten.values()):
+            fouten.append(f"{tag}: {codes} liggen niet samen op een traject")
+        if any(not isinstance(m, (int, float)) or not 0 < m <= 60 for _, m in regel.get("punten", [])):
+            fouten.append(f"{tag}: minuten moeten tussen 0 en 60 liggen")
+        if not set(regel.get("dagen", [])) <= set(range(7)) or not regel.get("van", "") < regel.get("tot", ""):
+            fouten.append(f"{tag}: dagen of tijden kloppen niet")
+
+
 def controleer_paden(trajecten, matrix, netwerk):
     pad = os.path.join(ROOT, "paden.json")
     if not os.path.exists(pad):
@@ -294,6 +307,7 @@ def main():
 
     controleer_patronen(stations)
     controleer_aliassen({code.upper() for code in stations})
+    controleer_stops(trajecten)
     controleer_paden(trajecten, matrix, alle_traject_codes)
 
     for w in waarschuwingen:
