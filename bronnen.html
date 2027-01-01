@@ -38,7 +38,7 @@
         <p>SpotConverter is gebouwd op openbare bronnen. Op deze pagina staat per bron wat er wordt gebruikt, onder welke voorwaarden, en waar je de bron zelf vindt. De spelregels die overal gelden:</p>
         <ul>
           <li>Data wordt met bronvermelding gebruikt en waar de bron regels stelt (hotlinks, aantallen, niet-commercieel gebruik) worden die gevolgd.</li>
-          <li>Automatisch verversen gebeurt beheerst: enkele keren per dag tot eens per maand, via <a href="https://github.com/meijbaard/SpotConverter/tree/main/.github/workflows" target="_blank" rel="noopener">GitHub Actions</a> — nooit vanuit de browsers van bezoekers.</li>
+          <li>De meeste gegevens worden van tevoren opgehaald, enkele keren per dag tot eens per maand, via <a href="https://github.com/meijbaard/SpotConverter/tree/main/.github/workflows" target="_blank" rel="noopener">GitHub Actions</a>. De actuele treintijden haalt onze server op, en bewaart ze een halve minuut zodat veel bezoekers samen één vraag aan NS zijn. Alleen de OV-fietsen, de stationsvoorzieningen en de doorkomststaat van Somda haalt je eigen browser op.</li>
           <li>SpotConverter is niet-commercieel en open source (<a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>). Klopt een vermelding niet, of wil je als bron liever niet gebruikt worden? <a href="https://github.com/meijbaard/SpotConverter/issues" target="_blank" rel="noopener">Meld het</a> en het wordt aangepast.</li>
         </ul>
       </div>
@@ -47,25 +47,27 @@
         <h2 class="panel-title">Databronnen</h2>
         <dl class="bronnen-lijst">
           <dt>Rijden de Treinen — open data</dt>
-          <dd>Basislijst van stations (codes, namen) en afstanden. Beschikbaar gesteld als open data (CC BY 4.0). → <a href="https://www.rijdendetreinen.nl/open-data" target="_blank" rel="noopener">rijdendetreinen.nl/open-data</a></dd>
+          <dd>Basislijst van stations (codes en namen) en de eerste versie van de afstanden; een groot deel daarvan is nu gemeten op het spoor van ProRail. Open data (CC BY 4.0). → <a href="https://www.rijdendetreinen.nl/open-data" target="_blank" rel="noopener">rijdendetreinen.nl/open-data</a></dd>
 
-          <dt>NS Reisinformatie API — werkzaamheden</dt>
-          <dd>Geplande werkzaamheden (type MAINTENANCE), enkele keren per dag opgehaald met een gratis API-sleutel volgens de voorwaarden van het NS API-portaal. → <a href="https://apiportal.ns.nl" target="_blank" rel="noopener">apiportal.ns.nl</a></dd>
+          <dt>NS Reisinformatie API — actuele treintijden en werkzaamheden</dt>
+          <dd>Vertraging en uitval van de reizigerstreinen rond je doorkomst, van alle vervoerders, opgehaald door onze server op het moment dat je ze nodig hebt. En de geplande werkzaamheden, enkele keren per dag. Beide met een gratis API-sleutel van het NS API-portaal. → <a href="https://apiportal.ns.nl" target="_blank" rel="noopener">apiportal.ns.nl</a></dd>
 
           <dt>NS Spoorkaart-API — spoorgeometrie</dt>
           <dd>De ligging van het Nederlandse spoornet voor de routekaart, maandelijks ververst via hetzelfde API-portaal. → <a href="https://apiportal.ns.nl" target="_blank" rel="noopener">apiportal.ns.nl</a></dd>
 
           <dt>NS places — OV-fiets en stationsvoorzieningen</dt>
-          <dd>Actuele OV-fietsaantallen en voorzieningen van het gekozen doelstation, alleen-lezen weergegeven vanuit de publieke places-dienst die ook de NS-app voedt, met bronvermelding in beeld.</dd>
+          <dd>Actuele OV-fietsaantallen en voorzieningen van het gekozen doelstation, alleen-lezen weergegeven vanuit de publieke places-dienst die ook de NS-app voedt, met bronvermelding in beeld. Je browser haalt ze zelf op.</dd>
 
           <dt>NDOV Loket — dienstregeling van de reizigerstreinen</dt>
           <dd>De geplande treinen van alle vervoerders, twee keer per week opgehaald. Vrijgegeven als CC0. De tijd waarop een trein ergens doorrijdt staat er niet in; die berekent SpotConverter uit de afstand. → <a href="https://data.ndovloket.nl" target="_blank" rel="noopener">data.ndovloket.nl</a></dd>
 
           <dt>Somda — doorkomststaat</dt>
-          <dd>De dienstregeling rond jouw verwachte doorkomst, via de officiële embedbare feed van Somda en volgens hun embed-regels, met link naar de bron. → <a href="https://somda.nl/feeds/" target="_blank" rel="noopener">somda.nl/feeds</a></dd>
+          <dd>De dienstregeling rond jouw verwachte doorkomst, via de officiële embedbare feed van Somda en volgens hun embed-regels, met link naar de bron. Je browser haalt hem zelf op. → <a href="https://somda.nl/feeds/" target="_blank" rel="noopener">somda.nl/feeds</a></dd>
 
           <dt>ProRail — Basiskaart</dt>
-          <dd>Ligging van het spoor: volgorde van de trajecten, afstanden, enkele spotplekken en de routes op de kaart van de spotgroepen, open data onder CC-BY 4.0. → <a href="https://data.overheid.nl/dataset/prorail-basiskaart" target="_blank" rel="noopener">data.overheid.nl</a></dd>
+          <dd>De hartlijnen van het spoor en de overwegen. Daarop zijn 380 afstanden tussen stations gemeten, zijn de routes op de kaart van de spotgroepen getekend en liggen spotplekken als Bathmen, Teuge, Assel en Eempolder op hun plek. Kopie van 31 december 2026, open data onder CC BY 4.0. → <a href="https://data.overheid.nl/dataset/prorail-basiskaart" target="_blank" rel="noopener">data.overheid.nl</a></dd>
+          <dt>ProRail — Gebiedsindelingen</dt>
+          <dd>De dienstregelpunten: de plek van stations, aansluitingen en emplacementen op het spoor. Daaruit zijn 56 punten aan onze stationslijst toegevoegd. Kopie van 31 december 2026; ProRail geeft deze kaartdienst vrij voor gebruik met bronvermelding. → <a href="https://maps.prorail.nl/arcgis/rest/services/Gebiedsindelingen_ProRail/MapServer" target="_blank" rel="noopener">maps.prorail.nl</a></dd>
           <dt>ProRail — spoorkaart (PDF)</dt>
           <dd>Basis voor de indeling van trajecten en corridors in de routering. → <a href="https://www.prorail.nl/reizen/spoorkaart" target="_blank" rel="noopener">prorail.nl</a></dd>
 

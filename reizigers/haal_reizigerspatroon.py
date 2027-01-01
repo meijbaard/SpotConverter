@@ -15,8 +15,9 @@ Vorm van het bestand:
   plaatsen  namen van eindbestemmingen die niet in stations.csv staan (buitenland)
   namen     [soort trein, vervoerder]
   routes    rijen volgnummers uit 'stations'; n = stopt daar, -n-1 = rijdt erlangs
-  treinen   [naam, route, tijden, ritten]: 'tijden' heeft per halte na de eerste
-            [rijtijd, stoptijd] achter elkaar; 'ritten' is [vertrekminuut, dagbits, ...]
+  treinen   [naam, route, tijden, ritten, nummers]: 'tijden' heeft per halte na de eerste
+            [rijtijd, stoptijd] achter elkaar; 'ritten' is [vertrekminuut, dagbits, ...];
+            'nummers' heeft per rit het treinnummer, of een rij als dat onderweg wisselt
 """
 import argparse
 import csv
@@ -75,10 +76,11 @@ def lees_treinen(zf):
         if soort == "#":
             if trein:
                 yield trein
-            trein = {"vervoerder": None, "voetnoot": None, "soort": None, "stops": []}
+            trein = {"vervoerder": None, "nummers": [], "voetnoot": None, "soort": None, "stops": []}
         elif soort == "%":
-            # Wisselt een trein onderweg van nummer, dan telt het eerste
+            # Wisselt een trein onderweg van vervoerder, dan telt de eerste
             trein["vervoerder"] = trein["vervoerder"] or v[0].strip()
+            trein["nummers"].append(int(v[1].strip() or 0))
         elif soort == "-":
             if trein["voetnoot"] is None:
                 trein["voetnoot"] = int(v[0])
@@ -129,7 +131,7 @@ def bouw(zf, vandaag, bekend):
                 vorige = af
         route = tuple((code, aan is not None) for code, aan, _ in trein["stops"])
         naam = (soort, vervoerders.get(trein["vervoerder"], ""))
-        groepen[(naam, route, tuple(tijden))][start] |= bits
+        groepen[(naam, route, tuple(tijden))][(start, tuple(dict.fromkeys(trein["nummers"])))] |= bits
         for i in range(len(dagen)):
             per_dag[i] += bits >> i & 1
 
@@ -140,8 +142,9 @@ def bouw(zf, vandaag, bekend):
     routes, treinen = {}, []
     for (naam, route, tijden), starts in sorted(groepen.items()):
         rij = tuple(nr[code] if stopt else -nr[code] - 1 for code, stopt in route)
-        ritten = [x for s in sorted(starts) for x in (s, starts[s])]
-        treinen.append([naam_nr[naam], routes.setdefault(rij, len(routes)), list(tijden), ritten])
+        ritten = [x for rit in sorted(starts) for x in (rit[0], starts[rit])]
+        nummers = [n[0] if len(n) == 1 else list(n) for _, n in sorted(starts)]
+        treinen.append([naam_nr[naam], routes.setdefault(rij, len(routes)), list(tijden), ritten, nummers])
     eindpunten = {route[-1][0] for _, route, _ in groepen}
     return {
         "_comment": "Automatisch gemaakt door reizigers/haal_reizigerspatroon.py uit de treindienst van het NDOV Loket (CC0). Niet met de hand bewerken; de vorm staat in dat script.",
@@ -188,7 +191,7 @@ def zelftest():
     assert data["stations"] == ["BR", "DDORF", "EHV", "HRT", "VL"], data["stations"]
     assert data["namen"] == [["Intercity", "NS"]] and data["plaatsen"] == {"DDORF": "Düsseldorf Hbf"}
     assert data["routes"] == [[4, -1, 3, 2, 1]], data["routes"]
-    assert data["treinen"] == [[0, 0, [10, 0, 30, 2, 18, 0], [480, 3, 1470, 2]]], data["treinen"]
+    assert data["treinen"] == [[0, 0, [10, 0, 30, 2, 18, 0], [480, 3, 1470, 2], [[1, 9], 2]]], data["treinen"]
     assert per_dag[:3] == [1, 2, 0], per_dag
     print("zelftest geslaagd")
 

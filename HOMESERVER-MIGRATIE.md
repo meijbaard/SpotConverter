@@ -324,6 +324,10 @@ services:
     security_opt:
       - no-new-privileges:true
 
+    # Alleen SpotConverter: de NS-sleutel voor de actuele treintijden (zie README).
+    # volumes:
+    #   - ./geheim:/etc/nginx/geheim:ro
+
     # Geen ports: alleen bereikbaar via Nginx Proxy Manager.
     networks:
       - proxy-network

@@ -61,12 +61,6 @@
    "opgehaald": "2026-12-31",
    "bron": "https://maps.prorail.nl/arcgis/rest/services/Gebiedsindelingen_ProRail/MapServer/42",
    "sha256": "07eeb67a3205af9702c3600e35e301ea64b40bed0a13771fde09d4476735dbd1"
-  },
-  "goederenlijnen": {
-   "aantal": 362,
-   "opgehaald": "2026-12-31",
-   "bron": "https://maps.prorail.nl/arcgis/rest/services/Goederenlijnen/MapServer/11",
-   "sha256": "8bf194198c834c2191f15c3a444351af5601df20206109657e3659c654298f65"
   }
  }
 }

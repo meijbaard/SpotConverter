@@ -2,9 +2,11 @@
 //
 // Bron is reizigerspatroon.json (treindienst van het NDOV Loket, zie reizigers/). Waar
 // een trein doorrijdt staat geen tijd in de dienstregeling; die wordt naar rato van de
-// afstand tussen twee haltes berekend. Zonder DOM.
+// afstand tussen twee haltes berekend. Met actuele tijden erbij (live.js) schuift een
+// vertraagde trein mee en telt een uitgevallen trein niet. Zonder DOM.
 import { getState } from './state.js';
 import { findFullTrajectory } from './routing.js';
+import { actueel, nodigeStaten } from './live.js';
 
 // Minuten tussen twee treinen op hetzelfde spoor. De dienstregeling kent alleen hele
 // minuten en de bekende goederenpaden zitten zelf tot 2 minuten van een reizigerstrein,
@@ -51,9 +53,9 @@ export function leesPatroon(data) {
     const bekend = new Set(data.stations);
     const stukken = new Map();
     const perStation = new Map();
-    for (const [naam, routeNr, tijden, ritten] of data.treinen) {
+    for (const [naam, routeNr, tijden, ritten, nummers] of data.treinen) {
         const route = data.routes[routeNr].map(nr => ({ code: data.stations[nr < 0 ? -nr - 1 : nr], stopt: nr >= 0 }));
-        const trein = { soort: data.namen[naam][0], vervoerder: data.namen[naam][1], eindpunt: route.at(-1).code, ritten };
+        const trein = { soort: data.namen[naam][0], vervoerder: data.namen[naam][1], eindpunt: route.at(-1).code, ritten, nummers: nummers || [] };
         trein.pad = bouwPad(route, tijden, net, bekend, stukken);
         trein.pad.forEach((punt, i) => {
             if (punt.aankomst === null) return;
@@ -124,11 +126,21 @@ function samenOp(a, b) {
     return b.trein.pad.filter(p => p.stopt && tijden.has(`${p.code}${b.start + p.vertrek}`)).length;
 }
 
+const LAAT = 90;   // zoveel minuten eerder gepland kan een vertraagde trein nog komen
+
 /**
  * Reizigerstreinen die tussen twee momenten op een station stoppen of erlangs rijden,
  * op tijd gesorteerd. `aankomst` en `vertrek` zijn Dates; bij doorrijden zijn ze gelijk.
+ * Met `live` (zie live.js) zijn het de actuele tijden; `gepland` is dan het vertrek
+ * volgens de dienstregeling, `later` het aantal minuten verschil (null = geen actuele
+ * tijd bekend). `vervalt`: hij komt hier niet; `stoptHier`: hij komt wel maar rijdt niet
+ * verder; `vervaltNa`: hij rijdt niet op het volgende baanvak.
  */
-export function reizigersRond(patroon, code, van, tot) {
+export function reizigersRond(patroon, code, van, tot, live = null) {
+    if (live) {
+        const ruim = reizigersRond(patroon, code, new Date(van - LAAT * MINUUT), tot);
+        return ruim.map(rit => actueel(rit, live)).filter(r => r.vertrek >= van && r.aankomst <= tot).sort((a, b) => a.vertrek - b.vertrek);
+    }
     const gevonden = new Map();
     // Ook de dag ervoor: een rit van 24:30 hoort bij de dienst van gisteren
     for (const terug of [1, 0]) {
@@ -153,7 +165,8 @@ export function reizigersRond(patroon, code, van, tot) {
                         soort: trein.soort, vervoerder: trein.vervoerder, aankomst, vertrek, stopt: punt.stopt,
                         vorige: vorige?.code || null, volgende: volgende?.code || null,
                         bijVolgende: volgende && volgende.aankomst !== null ? moment(trein.ritten[r] + volgende.aankomst) : null,
-                        eindpunten: [trein.eindpunt], geschat: !!(punt.geschat || volgende?.geschat)
+                        eindpunten: [trein.eindpunt], geschat: !!(punt.geschat || volgende?.geschat),
+                        delen: [{ trein, punt: i, nummers: [trein.nummers[r / 2] ?? []].flat(), moment: m => moment(trein.ritten[r] + m) }]
                     };
                     // Twee delen die hier samen rijden zijn één trein met twee bestemmingen;
                     // alleen tegelijk vertrekken van hetzelfde station is niet genoeg
@@ -162,7 +175,10 @@ export function reizigersRond(patroon, code, van, tot) {
                     const deel = { trein, start: trein.ritten[r] };
                     const al = gevonden.get(sleutel).find(x => samenOp(x.deel, deel) > 2)?.rit;
                     if (!al) gevonden.get(sleutel).push({ deel, rit });
-                    else if (!al.eindpunten.includes(trein.eindpunt)) al.eindpunten.push(trein.eindpunt);
+                    else {
+                        if (!al.eindpunten.includes(trein.eindpunt)) al.eindpunten.push(trein.eindpunt);
+                        al.delen.push(...rit.delen);
+                    }
                 }
             }
         }
@@ -177,13 +193,13 @@ const isDubbelspoor = (baanvakken, a, b) => (baanvakken?.dubbelspoor || []).some
 });
 
 /** Kleinste tijd in minuten tot een reizigerstrein in dezelfde richting op het baanvak i → i+1. */
-function krapsteOp(patroon, journey, i) {
+function krapsteOp(patroon, journey, i, live) {
     const a = journey[i], b = journey[i + 1];
     const weg = a.finalTime.getTime() + (a.kopMinuten || 0) * MINUUT;
     const aan = b.finalTime.getTime() - (b.waitTime || 0) * MINUUT;
     let krapst = null;
-    for (const trein of reizigersRond(patroon, a.code, new Date(weg - 30 * MINUUT), new Date(aan + 30 * MINUUT))) {
-        if (trein.volgende !== b.code || !trein.bijVolgende) continue;
+    for (const trein of reizigersRond(patroon, a.code, new Date(weg - 30 * MINUUT), new Date(aan + 30 * MINUUT), live)) {
+        if (trein.volgende !== b.code || !trein.bijVolgende || trein.vervaltNa) continue;
         const bijA = (trein.vertrek - weg) / MINUUT;
         const bijB = (trein.bijVolgende - aan) / MINUUT;
         // Wisselen ze onderweg van volgorde, dan haalt de een de ander in
@@ -202,13 +218,13 @@ function krapsteOp(patroon, journey, i) {
  * { oordeel: 'ruim' | 'krap' | 'te-krap', marge, trein, ervoor, van, naar }; het baanvak
  * van-naar is waar het het krapst is. Zonder trein is marge null.
  */
-export function beoordeelDoorkomst(patroon, baanvakken, journey, index, gezien = true) {
+export function beoordeelDoorkomst(patroon, baanvakken, journey, index, gezien = true, live = null) {
     const zeker = s => (s.pad?.opSlot && !s.pad.verouderd) || (gezien && s.finalTime - journey[0].finalTime <= ZEKER * MINUUT);
     const vakken = [index - 1, index].filter(i => i >= 0 && i + 1 < journey.length
         && zeker(journey[i]) && zeker(journey[i + 1]) && heeftDag(patroon, journey[i].finalTime)
         && isDubbelspoor(baanvakken, journey[i].code, journey[i + 1].code));
     if (!vakken.length) return null;
-    const krapst = vakken.map(i => krapsteOp(patroon, journey, i)).filter(Boolean).sort((a, b) => a.marge - b.marge)[0];
+    const krapst = vakken.map(i => krapsteOp(patroon, journey, i, live)).filter(Boolean).sort((a, b) => a.marge - b.marge)[0];
     // Een trein die hier nergens stopt heeft zelf geen zekere tijd
     if (krapst?.trein.geschat && krapst.marge < RUIM) return null;
     if (!krapst) return { oordeel: 'ruim', marge: null, trein: null };
@@ -218,26 +234,37 @@ export function beoordeelDoorkomst(patroon, baanvakken, journey, index, gezien =
 
 const VOOR = 15, NA = 20, HOOGUIT = 8;
 
+/** Gaat deze trein dezelfde kant op als de goederentrein? */
+const rijdtMee = (t, journey, index) => !!(t.volgende && t.volgende === journey[index + 1]?.code) || !!(t.vorige && t.vorige === journey[index - 1]?.code);
+
+/** Welke vertrek- en aankomststaten de lijst rond station `index` actueel maken. */
+export function liveStaten(patroon, journey, index) {
+    const { code, finalTime } = journey[index];
+    const zelfdeKant = rit => rijdtMee(rit, journey, index);
+    return nodigeStaten(reizigersRond(patroon, code, new Date(finalTime - 45 * MINUUT), new Date(+finalTime + 30 * MINUUT)), code, zelfdeKant);
+}
+
 /**
  * De lijst rond de doorkomst op station `index`: hooguit acht treinen die er het dichtst
  * bij zitten, met de goederentrein zelf ertussen. null als de dag of het station ontbreekt.
  */
-export function doorkomstLijst(patroon, baanvakken, journey, index, gezien = true) {
+export function doorkomstLijst(patroon, baanvakken, journey, index, gezien = true, live = null) {
     const station = journey[index];
     if (!station || !heeftDag(patroon, station.finalTime) || !patroon.perStation.has(station.code)) return null;
     const hier = station.finalTime;
-    const alle = reizigersRond(patroon, station.code, new Date(hier - VOOR * MINUUT), new Date(+hier + NA * MINUUT))
-        .map(t => ({ ...t, tijd: t.volgende || !t.stopt ? t.vertrek : t.aankomst }))
+    const alle = reizigersRond(patroon, station.code, new Date(hier - VOOR * MINUUT), new Date(+hier + NA * MINUUT), live)
+        .map(t => ({ ...t, tijd: t.vervalt ? t.gepland : !t.stoptHier && (t.volgende || !t.stopt) ? t.vertrek : t.aankomst }))
         .filter(t => t.tijd >= hier - VOOR * MINUUT && t.tijd <= +hier + NA * MINUUT);
     const treinen = [...alle].sort((a, b) => Math.abs(a.tijd - hier) - Math.abs(b.tijd - hier)).slice(0, HOOGUIT)
         .map(t => ({
             ...t,
             namen: t.eindpunten.map(c => patroon.plaatsen[c] || null),
-            zelfdeKant: !!(t.volgende && t.volgende === journey[index + 1]?.code) || !!(t.vorige && t.vorige === journey[index - 1]?.code)
+            zelfdeKant: rijdtMee(t, journey, index)
         }));
     return {
         treinen: [...treinen, { goederen: true, tijd: hier }].sort((a, b) => a.tijd - b.tijd || (a.goederen ? 1 : -1)),
         meer: alle.length - treinen.length,
-        oordeel: beoordeelDoorkomst(patroon, baanvakken, journey, index, gezien)
+        oordeel: beoordeelDoorkomst(patroon, baanvakken, journey, index, gezien, live),
+        live: live ? live.moment : null
     };
 }

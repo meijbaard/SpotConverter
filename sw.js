@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.25.2';
+const VERSION = 'v5.26.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -32,6 +32,7 @@ const PRECACHE_URLS = [
   'assets/js/parser.js',
   'assets/js/routing.js',
   'assets/js/reizigers.js',
+  'assets/js/live.js',
   'assets/js/richting.js',
   'assets/js/paden.js',
   'assets/js/message.js',
@@ -209,6 +210,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   if (url.origin !== self.location.origin) return; // fonts e.d. aan de browser laten
+  if (url.pathname.startsWith('/live/')) return;   // actuele treintijden nooit uit de opslag
 
   // Databestanden; no-cache: altijd bij de server valideren zodat data echt vers is
   if (DATA_EXTENSIONS.test(url.pathname) && url.pathname !== '/manifest.json') {

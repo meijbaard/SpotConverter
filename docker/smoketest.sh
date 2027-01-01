@@ -27,7 +27,11 @@ FOUTEN=0
 rood()  { printf '\033[31m%s\033[0m\n' "$*"; }
 groen() { printf '\033[32m%s\033[0m\n' "$*"; }
 
-opruimen() { docker rm -f "$NAAM" >/dev/null 2>&1 || true; }
+GEHEIM=""
+opruimen() {
+    docker rm -f "$NAAM" "$NAAM-sleutel" >/dev/null 2>&1 || true
+    [ -n "$GEHEIM" ] && rm -rf "$GEHEIM"
+}
 trap opruimen EXIT
 
 fout() { rood "  FOUT  $*"; FOUTEN=$((FOUTEN + 1)); }
@@ -189,7 +193,49 @@ for pad in .git .github .dockerignore Dockerfile README.md roadmap.md \
     afwezig "$pad"
 done
 
-# --- 5. de 404-pagina -------------------------------------------------------
+# --- 5. het doorgeefluik naar de NS ------------------------------------------
+
+# In het image zit geen sleutel: dan 503 en verder niets aan de hand. De NS zelf wordt
+# hier niet benaderd; met een nepsleutel strandt het verzoek op de DNS of bij de NS.
+echo; echo "Actuele treintijden"
+status /live/vertrek/AMF           503
+status /live/aankomst/AMF          503
+header /live/vertrek/AMF cache-control no-store
+status /live/vertrek/amf           404
+status /live/vertrek/AMF/meer      404
+status /live/vertrek/ABCDEFGHI     404
+status /live/iets/AMF              404
+if docker exec "$NAAM" test -s /etc/ssl/certs/ca-certificates.crt; then goed "certificaten om de NS te controleren"; else fout "/etc/ssl/certs/ca-certificates.crt ontbreekt"; fi
+
+GEHEIM=$(mktemp -d)
+printf 'nepsleutel-rooktest\n' > "$GEHEIM/ns-sleutel"
+chmod 755 "$GEHEIM"; chmod 600 "$GEHEIM/ns-sleutel"
+docker run -d --name "$NAAM-sleutel" -P --read-only \
+    --tmpfs /var/cache/nginx --tmpfs /var/run --tmpfs /tmp \
+    --security-opt no-new-privileges:true \
+    -v "$GEHEIM:/etc/nginx/geheim:ro" "$IMAGE" >/dev/null
+BASIS_ZONDER="$BASIS"
+BASIS="http://127.0.0.1:$(docker port "$NAAM-sleutel" 80/tcp | head -1 | sed 's/.*://')"
+for _ in $(seq 1 30); do curl -fsS --max-time 2 "$BASIS/healthz" >/dev/null 2>&1 && break; sleep 1; done
+status /                   200
+status /live/vertrek/AMF   502
+status /geheim/ns-sleutel  404
+if curl -s "$BASIS/live/vertrek/AMF" "$BASIS/" | grep -q nepsleutel || docker logs "$NAAM-sleutel" 2>&1 | grep -q nepsleutel; then
+    fout "de sleutel lekt in een antwoord of in het logboek"
+else
+    goed "de sleutel staat in geen antwoord en niet in het logboek"
+fi
+# Een tikfout in het sleutelbestand mag de site niet platleggen en niet in het logboek komen
+printf 'nepsleutel"; kapot {\n' > "$GEHEIM/ns-sleutel"
+docker restart -t 2 "$NAAM-sleutel" >/dev/null
+BASIS="http://127.0.0.1:$(docker port "$NAAM-sleutel" 80/tcp | head -1 | sed 's/.*://')"
+for _ in $(seq 1 30); do curl -fsS --max-time 2 "$BASIS/healthz" >/dev/null 2>&1 && break; sleep 1; done
+status /                   200
+status /live/vertrek/AMF   503
+if docker logs "$NAAM-sleutel" 2>&1 | grep -q "nepsleutel"; then fout "een kapotte sleutel staat in het logboek"; else goed "een kapotte sleutel staat niet in het logboek"; fi
+BASIS="$BASIS_ZONDER"
+
+# --- 6. de 404-pagina -------------------------------------------------------
 
 echo; echo "404"
 status /dit-bestaat-niet 404

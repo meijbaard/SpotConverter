@@ -14,6 +14,8 @@ FROM nginx:1.30.9-alpine
 
 # Eigen serverblok in plaats van de standaard default.conf van het image.
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# Leest bij de start de NS-sleutel van de server, als die er is.
+COPY --chmod=755 docker/40-ns-sleutel.sh /docker-entrypoint.d/40-ns-sleutel.sh
 
 # De site zelf. docker/ komt hier onvermijdelijk in mee (die map moet in de
 # buildcontext blijven voor de COPY hierboven); nginx.conf weert hem met een

@@ -5,7 +5,8 @@ import { icoon } from './iconen.js';
 import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
 import { kaartSegmentHtml } from './kaart.js';
-import { doorkomstLijst } from './reizigers.js';
+import { doorkomstLijst, liveStaten } from './reizigers.js';
+import { haalLive, isNabij, isVers } from './live.js';
 import { renderStationInfo } from './stationinfo.js';
 import { buildGroupMessage, foutUitleg, gemeldeCode, grensmargeTekst, vindDoel } from './message.js';
 import {
@@ -153,6 +154,9 @@ export function renderSearchResults(results, hasQuery, totaal = results.length) 
 
 let bordGetoond = '';
 let doorkomstVan = null; // [journey, index, gezien] van het blok rond de doorkomst
+let live = null;         // actuele tijden van de NS (live.js) voor `liveVan`
+let liveVan = '';
+let liveBezig = null;
 let kaartVan = null; // route en doelstation van de kaart in beeld
 
 /** Verwachtingsbord: welke bekende systemen rijden vandaag doorgaans? */
@@ -542,6 +546,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     setupTimelineToggle(aantalTussen);
     if (isLive) setupOnderschepping(analysis);
     setupSomdaZoom();
+    werkLiveBij();
     renderStationInfo(targetCode);
 }
 
@@ -672,13 +677,13 @@ function buildDoorkomstBlok(journey, index, gezien) {
     const station = journey[index];
     if (!station?.finalTime) return '';
     const { reizigers, baanvakken } = getState();
-    const lijst = reizigers && doorkomstLijst(reizigers, baanvakken, journey, index, gezien);
+    const lijst = reizigers && doorkomstLijst(reizigers, baanvakken, journey, index, gezien, liveVoor(journey, index));
     const titel = `<h2 class="segment-titel">Rond jouw doorkomst in ${escHtml(station.name)}</h2>`;
     if (!lijst) return `<div class="segment segment-waas somda-block" data-alleen-somda>${titel}${somdaHtml(station)}</div>`;
     return `
       <div class="segment segment-waas somda-block">
         ${titel}
-        ${doorkomstLijstHtml(lijst, station)}
+        <div id="doorkomst-treinen">${doorkomstLijstHtml(lijst, station)}</div>
         <details class="uitklap-klein">
           <summary>Doorkomststaat van Somda</summary>
           ${somdaHtml(station)}
@@ -715,7 +720,8 @@ function setupTimelineToggle(aantalTussen) {
 /** De reizigerstreinen zijn binnen: vul alleen het blok rond de doorkomst opnieuw. */
 export function werkDoorkomstBij() {
     const blok = document.getElementById('doorkomst-blok');
-    if (!blok || !doorkomstVan || !getState().reizigers || blok.querySelector('.doorkomst-lijst')) return;
+    if (!blok || !doorkomstVan || !getState().reizigers) return;
+    if (blok.querySelector('.doorkomst-lijst')) return werkLiveBij();
     // Wie de staat van somda net vergroot of aanwijst, raakt die niet kwijt: dan pas daarna
     if (blok.contains(document.activeElement) || document.querySelector('.lichtbak')) {
         blok.addEventListener('focusout', () => setTimeout(werkDoorkomstBij), { once: true });
@@ -724,7 +730,51 @@ export function werkDoorkomstBij() {
     blok.classList.add('ververst'); // niet opnieuw laten invloeien
     blok.innerHTML = buildDoorkomstBlok(...doorkomstVan);
     setupSomdaZoom();
+    werkLiveBij();
 }
+
+const statenSleutel = staten => staten.map(s => `${s.soort}/${s.code}`).join();
+
+/** De actuele tijden, als ze bij deze doorkomst horen en nog vers zijn; anders null. */
+const liveVoor = (journey, index) => isVers(live) && isNabij(journey[index].finalTime)
+    && liveVan === statenSleutel(liveStaten(getState().reizigers, journey, index)) ? live : null;
+
+/**
+ * Haalt de actuele tijden op en zet ze in de lijst, zolang die in beeld staat en de
+ * trein binnenkort langskomt. Alleen de lijst zelf verandert: een geopende staat van
+ * Somda en de plek op het scherm blijven zoals ze zijn.
+ */
+async function werkLiveBij() {
+    const { reizigers, baanvakken } = getState();
+    const vak = document.getElementById('doorkomst-treinen');
+    if (!vak?.offsetParent || document.hidden || !reizigers || !doorkomstVan) return;
+    const [journey, index, gezien] = doorkomstVan;
+    const toon = () => {
+        const lijst = doorkomstLijst(reizigers, baanvakken, journey, index, gezien, liveVoor(journey, index));
+        const html = lijst ? doorkomstLijstHtml(lijst, journey[index]) : '';
+        const nuInBeeld = document.getElementById('doorkomst-treinen');
+        if (html && nuInBeeld && nuInBeeld.dataset.html !== html) {
+            nuInBeeld.innerHTML = html;
+            nuInBeeld.dataset.html = html;
+        }
+    };
+    if (!isNabij(journey[index].finalTime) || navigator.onLine === false) return toon();
+    const staten = liveStaten(reizigers, journey, index);
+    const sleutel = statenSleutel(staten);
+    toon(); // verlopen tijden meteen weg
+    if (!staten.length || sleutel === liveBezig) return;
+    if (sleutel === liveVan && live && Date.now() - live.moment < 50000) return;
+    liveBezig = sleutel;
+    const nieuw = await haalLive(staten, { vorige: live });
+    if (liveBezig !== sleutel) return; // intussen een andere trein of een ander station
+    liveBezig = null;
+    // Lukt het even niet, dan blijven de vorige tijden staan tot ze te oud zijn
+    if (nieuw) { live = nieuw; liveVan = sleutel; }
+    if (doorkomstVan?.[0] === journey && doorkomstVan[1] === index) toon();
+    else werkLiveBij();
+}
+globalThis.document?.addEventListener('visibilitychange', werkLiveBij);
+if (globalThis.document) setInterval(werkLiveBij, 60000);
 
 /** Tekst bij gegevens uit de opslag; null als alles vers van de server komt. */
 export function offlineTekst(moment, online = true) {
