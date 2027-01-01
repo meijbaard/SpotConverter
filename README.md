@@ -153,6 +153,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 ├── afstanden_check/        # datascripts (coördinaten, afstanden, validatie)
 ├── chatmining/             # chatarchief, meetlat en kandidaat-data-updates (output in .gitignore)
 ├── tests/                  # node --test suite (parser, routering & dienstregeling)
+├── beheer/                 # bezoekers tellen uit serverlogs, GitHub-releases maken
 ├── docker/
 │   ├── nginx.conf          # serverblok van de container (mime, gzip, cache, 404)
 │   └── smoketest.sh        # rooktest op het gebouwde image (draait in CI)
@@ -328,6 +329,18 @@ docker build -t spotconverter:test .
 Die rooktest draait ook in de workflow, vóór het publiceren: hij start de container met dezelfde beperkingen als de server (`read_only`, tmpfs) en controleert de pagina's, elk bestand uit `PRECACHE_URLS` in `sw.js`, alle databestanden, de mime-types, gzip, de cachekoppen, de 404-pagina en of er geen broncode in de webroot is beland. Faalt er iets, dan komt het image niet in GHCR.
 
 > ⚠️ Verhoog bij elke release `VERSION` in `sw.js` (en het versienummer in de footer van `index.html`), anders blijven bezoekers op de geprecachte oude app-shell hangen.
+
+### Een nieuwe versie uitbrengen
+
+1. Zet het nieuwe nummer in `package.json`, `sw.js`, de voettekst van `index.html` en de kop van deze README. Een test controleert dat ze gelijk zijn.
+2. Beschrijf de versie in de [changelog](#changelog) onder een kopje `### vX.Y.Z — Titel`.
+3. Voeg samen naar `main`. Na de tests en de publicatie maakt de job `release` in `pages.yml` vanzelf een [GitHub-release](https://github.com/meijbaard/SpotConverter/releases), met die titel en tekst.
+
+Ontbreken er oudere releases, start dan bij *Actions* de workflow **Releases inhalen**. Zonder vinkje toont hij alleen wat er zou gebeuren. Hetzelfde kan op je eigen computer, met de [GitHub CLI](https://cli.github.com):
+
+```bash
+python3 beheer/releases_inhalen.py --maak
+```
 
 ---
 
