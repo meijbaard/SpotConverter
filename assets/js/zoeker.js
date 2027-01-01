@@ -2,7 +2,6 @@
 // Gebruikt door het zoekveld voor het doelstation en door de Stations-tab.
 
 import { getState, getStationByCode } from './state.js';
-import { CODE_ALIASES, PLAATSNAMEN, TOKEN_ALIASES } from './parser.js';
 import { keuzeStations } from './weergave.js';
 
 /** Hoeveel eerder gekozen doelstations we op het apparaat onthouden. */
@@ -36,9 +35,18 @@ export function netwerkCodes() {
  * betekenis als in een spotbericht: 'rh' is Rheine, 'rotterdam' is Rtd.
  * 'nl' blijft weg: dat is in een bericht een richting, geen station.
  */
-const ALIASSEN = new Map(Object.entries({ ...PLAATSNAMEN, ...TOKEN_ALIASES, ...CODE_ALIASES })
-    .filter(([naam]) => naam !== 'nl')
-    .map(([naam, code]) => [normaliseer(naam), code]));
+let aliasBron = null;
+let aliassen = new Map();
+function zoekAliassen() {
+    const bron = getState().aliassen;
+    if (bron !== aliasBron) {
+        aliasBron = bron;
+        aliassen = new Map(Object.entries({ ...bron?.plaatsen, ...bron?.afkortingen, ...bron?.codes })
+            .filter(([naam]) => naam !== 'nl')
+            .map(([naam, code]) => [normaliseer(naam), code]));
+    }
+    return aliassen;
+}
 
 /** Grote stations eerst bij een gelijke treffer; aansluitingen zonder type als laatste. */
 function gewicht({ type }) {
@@ -97,7 +105,7 @@ export function zoekStations(tekst, { alleenNetwerk = false, max = Infinity, voo
     if (!vraag) return { resultaten: [], totaal: 0 };
     const woorden = vraag.split(' ');
     const codes = alleenNetwerk ? netwerkCodes() : null;
-    const alias = alleenNetwerk ? ALIASSEN.get(vraag) : null;
+    const alias = alleenNetwerk ? zoekAliassen().get(vraag) : null;
     const eerst = new Set(voorrang);
     const gevonden = [];
     for (const item of zoekIndex()) {

@@ -693,6 +693,7 @@ select.input { appearance: auto; }
     font-size: var(--letter-bij); color: var(--gedimd);
 }
 .bord-naam { font-size: var(--letter-bij); }
+.bord-kans { display: block; color: var(--gedimd); }
 .patronen-alle { margin-top: 1.2rem; }
 
 /* Werkzaamheden-waarschuwingen (NS-opendata) */

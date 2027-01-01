@@ -1,54 +1,40 @@
 // parser.js
 import { getState } from './state.js';
 
-// Voluit getypte namen (ri Hengelo, ri Almelo) en spottersafkortingen
-// voor emplacementen en aansluitingen; 'nl' alleen exact als NL geschreven
-// ("ri NL" vanuit Duitsland = de grens over richting Bad Bentheim)
-export const TOKEN_ALIASES = {
-    'oss': 'O',
-    'hengelo': 'HGL', 'almelo': 'AML', 'deventer': 'DV', 'apeldoorn': 'APD',
-    'amersfoort': 'AMF', 'zutphen': 'ZP', 'oldenzaal': 'ODZ', 'hilversum': 'HVS',
-    'baarn': 'BRN', 'stroe': 'STO', 'wierden': 'WDN', 'rijssen': 'RSN',
-    'borne': 'BN', 'holten': 'HON', 'bentheim': 'BH',
-    'pon': 'AMFPON', 'odzg': 'ODZ',
-    // Emplacementen en aansluitingen naar het punt in het netwerk waar ze bij horen
-    'amfwwp': 'AMFGE', 'kfhz': 'KFH', 'kfhn': 'KFH',
-    'wgmn': 'WGM', 'wgmz': 'WGM', 'wgmoo': 'WGM', 'wgmwas': 'WGM', 'wgmhsa': 'WGM',
-    'gkgoa': 'GKGF', 'gkgwa': 'GKGF', 'mvtlwa': 'MVT', 'mvtlwr': 'MVT', 'rscwa': 'RWHV', 'whz': 'RWHV', 'whzaz': 'RWHV',
-    'cov': 'COETA',
-    'ehvwpl': 'EHV', 'zlo': 'ZL', 'zlrz': 'ZL',
-    'almbp': 'AML', 'dvg': 'DVGE', 'nl': 'BH',
-    'twello': 'TWL', 'olst': 'OST', 'weideweg': 'EEMPOLDER', 'hilhorstweg': 'EEMPOLDER', 'gildehaus': 'GI', 'zenderen': 'ZDR',
-    'teuge': 'TUG', 'assel': 'ASL', 'bathmen': 'BTH', 'harselaar': 'BNVA', 'schüttorf': 'SCHUTTORF'
-};
-// Voluit geschreven plaatsen van alle spotgroepen. Ze komen ook voor in
-// treinnamen ("Rotterdam shuttle"), dus ze tellen alleen vooraan in het
-// bericht of direct na 'ri'
-export const PLAATSNAMEN = {
-    'hoogovens': 'BVHC', 'beverwijk': 'BV', 'haarlem': 'HLM', 'houtrak': 'HRP', 'petroleumhaven': 'AWH',
-    'westhaven': 'AWH', 'sloterdijk': 'ASS', 'amsterdam': 'ASD', 'bijlmer': 'ASB', 'weesp': 'WP',
-    'watergraafsmeer': 'WGM', 'eemshaven': 'EEM', 'delfzijl': 'DZ', 'groningen': 'GN', 'onnen': 'ON',
-    'veendam': 'VDM', 'wijster': 'VAM', 'coevorden': 'CO', 'zwolle': 'ZL', 'utrecht': 'UT', 'gouda': 'GD',
-    'rotterdam': 'RTD', 'maasvlakte': 'MVT', 'europoort': 'ERP', 'botlek': 'BOT', 'pernis': 'PS',
-    'waalhaven': 'RWHV', 'kijfhoek': 'KFH', 'meteren': 'MBTWAN', 'geldermalsen': 'GDM', 'valburg': 'BRCUP',
-    'arnhem': 'AH', 'zevenaar': 'ZV', 'emmerich': 'EM', 'nijmegen': 'NM', 'den bosch': 'HT',
-    'dordrecht': 'DDR', 'lage zwaluwe': 'ZLW', 'moerdijk': 'MDK', 'oosterhout': 'OTW', 'breda': 'BD',
-    'tilburg': 'TB', 'boxtel': 'BTL', 'eindhoven': 'EHV', 'blerick': 'BR', 'venlo': 'VL',
-    'kaldenkirchen': 'KN', 'roosendaal': 'RSD', 'essen': 'ESN', 'sloehaven': 'SLOE', 'sloe': 'SLOE',
-    'terneuzen': 'TNZ', 'sluiskil': 'SLUDOW', 'weert': 'WT', 'budel': 'BDL', 'roermond': 'RM', 'born': 'BON',
-    'sittard': 'STD', 'chemelot': 'LUTDSM', 'beatrixhaven': 'MTTRIX', 'maastricht': 'MT', 'visé': 'FVS',
-    'barneveld': 'BNC', 'heerlen': 'HRL', 'herzogenrath': 'HZ', 'aachen': 'AW'
-};
+// Alle afkortingen, plaatsnamen, vervoerders, locseries en ladingwoorden staan in
+// aliassen.json; wat elke lijst betekent staat in dat bestand.
+let woordenCache = null;
+let woordenBron = null;
 
-// Spottersafkortingen en pseudo-codes naar de interne code uit trajecten.json.
-// 'RH' is officieel Rheden, maar wordt in de groep voor Rheine gebruikt;
-// Rheden ligt op geen enkel traject, dus dit botst in de praktijk niet.
-export const CODE_ALIASES = {
-    'RH': 'RHEINE',
-    'SALZBERGEN': 'SBG',
-    'HSAL': 'SBG',
-    'HBTH': 'BH'
-};
+/** De lijsten uit aliassen.json, klaar om mee te zoeken; eenmalig opgebouwd per bestand. */
+function getWoorden() {
+    const a = getState().aliassen || {};
+    if (woordenCache && woordenBron === a) return woordenCache;
+    const heel = woorden => new RegExp(`\\b(${woorden.join('|') || '(?!)'})\\b`, 'gi');
+    const los = woord => new RegExp(`\\b${woord}\\b`, 'i');
+    const kaal = lijst => Object.assign(Object.create(null), lijst); // 'constructor' is geen afkorting
+    const voorbehoud = a.voorbehoud || {}, loc = a.locseries || {};
+    woordenBron = a;
+    woordenCache = {
+        afkortingen: kaal(a.afkortingen), plaatsen: kaal(a.plaatsen), codes: a.codes || {},
+        vervoerders: kaal(a.vervoerders), vervoerderRe: heel(Object.keys(a.vervoerders || {}).map(naam => naam.replaceAll(' ', '\\s+'))),
+        // Typenummers uit losse patronen: langste eerst, anders kaapt 18 de series 186/189
+        // (E186 942 en BR193 150 mogen aan elkaar)
+        locRe: new RegExp(`(?<![A-Za-zÀ-ÿ\\d])(?:BR|E)?(?:(${(loc.patronen || ['(?!)']).join('|')})(?:[\\s\\-.]?(\\d{3}|xxx))?(?:er)?`
+            + `|(${(loc.metNummer || ['(?!)']).join('|')})[\\s\\-.]?(\\d{3}|xxx))\\b`, 'gi'),
+        nvr: loc.nvr || {}, series: new Set(loc.naVervoerder || []),
+        materieel: (a.materieel || []).map(([patroon, naam]) => [new RegExp(patroon, 'i'), naam]),
+        ladingen: Object.entries(a.ladingen || {}).map(([woord, soort]) => [los(woord), woord, soort]),
+        stammen: Object.entries(a.ladingstammen || {}).map(([stam, soort]) => [new RegExp(`(?<![A-Za-zÀ-ÿ])${stam}[a-zà-ÿ]*`, 'i'), soort]),
+        shuttles: (a.shuttles || []).map(naam => [los(naam), naam]),
+        unitcargo: Object.entries(a.unitcargo || {}).map(([woord, naam]) => [los(woord), naam]),
+        twijfelcodes: new Set(voorbehoud.twijfelcodes), zinswoorden: new Set(voorbehoud.zinswoorden),
+        gewoneWoorden: new Set(voorbehoud.gewoneWoorden), hoofdletters: new Set(voorbehoud.hoofdletters),
+        veldplaatsen: new Set(voorbehoud.veldplaatsen)
+    };
+    return woordenCache;
+}
+
 
 // Opzoektabel code -> station, éénmalig opgebouwd per stations-lijst.
 // Vervangt het per-bericht compileren van ~1700 regexes; dezelfde
@@ -188,11 +174,82 @@ function zoekPlekken(message, tokens, matches, isGeenPlaats) {
     return { ...uit, ri, onbekend, alleenDoel: !!eerste && ri.index < eerste.index };
 }
 
-export function parseMessage(message) {
+/**
+ * Andere schrijfwijzen van 'ri' gelijktrekken: r.i., ri:, rtg en een pijl. Even lang
+ * als het origineel, zodat de plaatsen in de tekst blijven kloppen.
+ */
+const gelijkeRichting = tekst => tekst
+    .replace(/[→➔➜➝]/g, '>')
+    .replace(/\br\.i\.(?=\s)/gi, 'ri  ')
+    .replace(/\bri:/gi, 'ri ')
+    .replace(/\brtg\b\.?(?=\s+\p{L})/gu, t => 'ri'.padEnd(t.length));
+
+/**
+ * De spottijd als 'uu:mm', of null. Uren en minuten zijn gecontroleerd, zodat een
+ * locnummer (193.150) nooit een tijd is. Zonder teken ertussen (1307 Hgl) alleen
+ * vooraan en niet van 16 tot 19 uur: 1604 en 1829 zijn locs. Met een u erachter altijd.
+ */
+function leesTijd(message) {
+    const m = message.match(/\b([01]?\d|2[0-3])[:.;hu]([0-5]\d)(?=u(?:ur)?\b|\b)/i)
+        || message.match(/(?<![\d:.,-])([01]\d|2[0-3])([0-5]\d)(?=\s?u(?:ur)?\b)/i)
+        || message.match(/^\s*(0\d|1[0-59]|2[0-3])([0-5]\d)(?=\s+\p{L})/u);
+    return m ? `${m[1].padStart(2, '0')}:${m[2]}` : null;
+}
+
+const VOOR_RI = /(?:(?<!\p{L})(?:ri|ric|richting|naar)[\s.:]*|>\s*)(?:de\s+|het\s+|bad\s+)?$/iu;
+const VOOR_VIA = /(?<!\p{L})via[\s.:]+(?:de\s+|het\s+)?$/iu;
+const VOOR_HERKOMST = /(?<!\p{L})(?:uit|vanuit|van)\s+(?:de\s+|het\s+|bad\s+)?$/iu;
+const VOOR_PLEK = /(?<!\p{L})(?:in|te|bij|door|langs|nabij|vanaf)\s+(?:bad\s+)?$/iu;
+const AANEEN = /^[\s)]*(?:[-–/+&,>]|en|of|(?:en\s+)?(?:dan|daarna|verder))?[\s(]*$/iu;
+const TIJD_ERNA = /^[\s,(]*(?:om\s+)?\d{1,2}[:.;hu]\d\d/i;
+const TIJD_ERVOOR = /\d{1,2}[:.;hu]\d\d(?:\s*u(?:ur)?)?[\s,:)]*$/i;
+
+/**
+ * Geeft elk station zijn rol: spotplek, via, richting, herkomst ("uit Bh") of een
+ * terloops genoemd station ("ri Amf, ingehaald in Dv"). Zonder rollen zou alles wat
+ * na de spotplek komt een via-punt zijn. Terug komen de stations van de route, in
+ * rijvolgorde, en de herkomst. Staat er geen richting bij, dan blijft alles staan.
+ */
+function verdeelRollen(matches, message) {
+    const rollen = [];
+    let richtingGezien = false;
+    matches.forEach((m, i) => {
+        const ervoor = message.slice(0, m.index), vorige = matches[i - 1];
+        let rol;
+        if (VOOR_RI.test(ervoor)) rol = 'richting';
+        else if (VOOR_VIA.test(ervoor)) rol = 'via';
+        else if (VOOR_HERKOMST.test(ervoor)) rol = 'herkomst';
+        else if (vorige && (m.index < vorige.eind || (rollen[i - 1] !== 'plek' && AANEEN.test(message.slice(vorige.eind, m.index))
+            && !TIJD_ERNA.test(message.slice(m.eind))))) rol = rollen[i - 1];
+        else rol = richtingGezien ? 'terloops' : 'plek';
+        if (rol === 'richting') richtingGezien = true;
+        rollen.push(rol);
+    });
+    const met = rol => matches.filter((m, i) => rollen[i] === rol);
+    const richting = met('richting');
+    let plek = met('plek'), herkomst = met('herkomst');
+    if (!plek.length && richting.length) {
+        // "Ri Bh 13:07 Hgl": de spotplek staat achteraan
+        plek = met('terloops').filter(m => TIJD_ERVOOR.test(message.slice(0, m.index)) || TIJD_ERNA.test(message.slice(m.eind))
+            || VOOR_PLEK.test(message.slice(0, m.index))).slice(0, 1);
+    }
+    if (!plek.length && herkomst.length) {
+        // "Vertrokken uit Bh ri Asd": dan is dat de spotplek
+        plek = herkomst.slice(0, 1);
+        herkomst = [];
+    }
+    if (!plek.length && richting.length) return { route: matches, herkomst: [] };
+    if (!richting.length) return { route: matches.filter(m => !herkomst.includes(m)), herkomst };
+    return { route: [...plek, ...met('via'), ...richting], herkomst, metRichting: true };
+}
+
+export function parseMessage(bericht) {
+    const message = gelijkeRichting(bericht);
     const parsed = {
-        originalMessage: message,
+        originalMessage: bericht,
         timestamp: null,
         routeCodes: [],
+        herkomst: null,            // 'uit Bh': waar de trein vandaan komt, geen deel van de route
         spotLocation: null,
         carrier: null,
         locomotive: null,
@@ -208,40 +265,20 @@ export function parseMessage(message) {
         plekken: null // waar spotplek en richting in de tekst staan, zie zoekPlekken
     };
 
-    // Tijdnotaties in het wild: 13:07, 19.33, 11;45, 11h23 — uren en minuten
-    // gevalideerd zodat locnummers (193.150) nooit als tijd gelezen worden
-    const timeMatch = message.match(/\b([01]?\d|2[0-3])[:.;hu]([0-5]\d)\b/);
-    if (timeMatch) parsed.timestamp = `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`;
+    parsed.timestamp = leesTijd(message);
 
     // Vervoerders zoals de groep ze schrijft; voluit geschreven namen worden
     // naar de gangbare afkorting herleid
-    const carrierWords = {
-        'RFO': 'RFO', 'DBC': 'DBC', 'HSL': 'HSL', 'RTB': 'RTB', 'RTBC': 'RTBC',
-        'LNS': 'LNS', 'LINEAS': 'LNS', 'SR': 'SR', 'VR': 'VR', 'TCS': 'TCS',
-        'PKP': 'PKP', 'MTR': 'MTR', 'METRANS': 'MTR', 'FLP': 'FLP', 'RRF': 'RRF',
-        'RXP': 'RXP', 'SBB': 'SBB', 'CDC': 'CDC', 'LTE': 'LTE', 'ERS': 'ERS',
-        'ELL': 'ELL', 'CAPTRAIN': 'CT', 'DPB': 'DPB', 'DUISPORT': 'DPB',
-        'FREIGHTLINER': 'FL', 'BLS': 'BLS', 'TXL': 'TXL', 'ECCO': 'ECCO',
-        'RAILADVENTURE': 'RADV'
-    };
-    const carrierRegex = new RegExp(`\\b(${Object.keys(carrierWords).join('|')})\\b`, 'gi');
-    const carrierMatch = message.match(carrierRegex);
-    if (carrierMatch) parsed.carrier = carrierWords[carrierMatch[0].toUpperCase()];
+    const woorden = getWoorden();
+    const carrierMatch = message.match(woorden.vervoerderRe);
+    if (carrierMatch) parsed.carrier = woorden.vervoerders[carrierMatch[0].toUpperCase().replace(/\s+/g, ' ')];
     // Los 'DB' is ook Driebergen-Zeist; met een loc of 'Cargo' erachter de vervoerder
     else if (/\bDB[\s-]+(?:cargo\b|\d{3})/i.test(message)) parsed.carrier = 'DBC';
 
     // Treinstel-/museummaterieel eerst herkennen en uit de tekst halen,
     // anders leest de loc-detectie "Mat '64" als serie 6400
-    const stockPatterns = [
-        [/\bplan\s*v\b/i, 'Plan V'],
-        [/\bmat\s*['’]?\s*64\b/i, "Mat '64"],
-        [/\bmat\s*['’]?\s*54\b/i, "Mat '54"],
-        [/\bmat\s*['’]?\s*24\b/i, "Mat '24"],
-        [/\bhondekop\b/i, 'Hondekop'],
-        [/\bblokkendoos\b/i, "Mat '24"]
-    ];
     let messageVoorLoco = message;
-    for (const [regex, naam] of stockPatterns) {
+    for (const [regex, naam] of woorden.materieel) {
         if (regex.test(message)) {
             parsed.stock = naam;
             messageVoorLoco = messageVoorLoco.replace(regex, '');
@@ -252,12 +289,10 @@ export function parseMessage(message) {
     // Locherkenning: langste typenummers eerst (anders kaapt 18 de series 186/189).
     // Ondersteunt ook NVR-prefixen (6193 190 -> 193 190), onbekende nummers
     // ('193 xxx') en de Duitse schrijfwijze '193er'.
-    const locoRegex = /\b(10100|990[234]|6193|7193|618[69]|4402|2454|1[678]\d\d|64\d\d|38[36]|18[25679]|19[234]|248|159)(?:[\s\-.]?(\d{3}|xxx))?(er)?\b/gi;
-    const nvrPrefix = { '6193': '193', '7193': '193', '6186': '186', '6189': '189' };
     const locos = [];
-    for (const m of messageVoorLoco.matchAll(locoRegex)) {
-        const serie = nvrPrefix[m[1]] || m[1];
-        const nummer = m[2] ? m[2].toLowerCase() : null;
+    for (const m of messageVoorLoco.matchAll(woorden.locRe)) {
+        const serie = woorden.nvr[m[1]] || m[1] || m[3];
+        const nummer = (m[2] || m[4])?.toLowerCase();
         locos.push(nummer ? `${serie} ${nummer}` : serie);
     }
     if (locos.length) {
@@ -273,93 +308,35 @@ export function parseMessage(message) {
     if (beladingMatch) parsed.belading = beladingMatch[0].toLowerCase();
 
     // Lading classificeren (inclusief specifieke shuttlenamen én veelvoorkomende typo's)
-    const cargoMap = {
-        'keteltrein': 'ketel', 'ketels': 'ketel', 'ketel': 'ketel',
-        'zonnebloemolie': 'ketel', 'biodiesel': 'ketel', 'styreen': 'ketel',
-        'containertrein': 'container', 'containers': 'container', 'shuttle': 'container',
-        'trailertrein': 'trailer', 'trailers': 'trailer',
-        'dichtetrein': 'dicht', 'schuifwandwagon': 'dicht', 'dicht': 'dicht',
-        'aluminium': 'dicht', 'aluminiumoxidetrein': 'dicht',
-        'eanos': 'bulk', 'eanos\'en': 'bulk', 'ertstrein': 'bulk',
-        'staaltrein': 'bulk', 'kolentrein': 'bulk', 'staal': 'bulk',
-        'schroot': 'bulk', 'shimmens': 'bulk', 'auto': 'auto',
-        'zandtrein': 'bulk', 'zand': 'bulk', 'grindtrein': 'bulk', 'grind': 'bulk',
-        'houttrein': 'bulk', 'hout': 'bulk',
-        'graantrein': 'graan', 'graanwagens': 'graan', 'graan': 'graan', 'eridon': 'graan',
-        'gastrein': 'gas', 'gasketels': 'gas', 'gasketelwagens': 'gas', 'lpg': 'gas',
-        'kalktrein': 'kalk', 'kalkwagens': 'kalk', 'kalk': 'kalk',
-        'unit cargo': 'uc', 'uc': 'uc',
-        'militaire': 'militair', 'militair': 'militair', 'defensie': 'militair',
-        // Namen direct als trigger voor extrapolatie:
-        'lovosice': 'container', 'magdeburg': 'container', 'poznań': 'container',
-        'poznan': 'container', 'pcc': 'container', 'rzepin': 'container',
-        'chengdu': 'container', 'nanjing': 'container', 'katy': 'container',
-        'kąty': 'container', 'nosta': 'container', 'nostra': 'container',
-        'brwinów': 'container', 'brwinow': 'container', 'brinow': 'container',
-        'praag': 'container', 'praha': 'container', 'melnik': 'container',
-        'volvo': 'container', 'pon': 'auto',
-        'lotos': 'ketel'
-    };
-
-    for (const key in cargoMap) {
-        if (new RegExp(`\\b${key}\\b`, 'i').test(message)) {
-            parsed.cargo = cargoMap[key];
-            parsed.cargoRaw = key;
-            break;
-        }
+    const lading = woorden.ladingen.find(([re]) => re.test(message));
+    if (lading) [, parsed.cargoRaw, parsed.cargo] = lading;
+    else {
+        const stam = woorden.stammen.find(([re]) => re.test(message));
+        if (stam) Object.assign(parsed, { cargoRaw: message.match(stam[0])[0].toLowerCase(), cargo: stam[1] });
     }
 
     // Specifieke shuttlenaam heeft voorrang op generiek 'shuttle' in het gegenereerde bericht
-    const shuttleNames = ['lovosice', 'magdeburg', 'poznań', 'poznan', 'pcc', 'rzepin', 'chengdu', 'nanjing', 'kąty', 'katy', 'nosta', 'brwinów', 'brwinow', 'praag', 'praha'];
-    for (const name of shuttleNames) {
-        if (new RegExp(`\\b${name}\\b`, 'i').test(message)) {
-            parsed.cargoRaw = `${name.charAt(0).toUpperCase() + name.slice(1)} shuttle`;
-            break;
-        }
-    }
+    const shuttle = woorden.shuttles.find(([re]) => re.test(message))?.[1];
+    if (shuttle) parsed.cargoRaw = `${shuttle.charAt(0).toUpperCase() + shuttle.slice(1)} shuttle`;
     // Unit-cargotreinen dragen de naam van hun herkomst/bestemming (UC Onnen)
-    if (/\bonnen\b/i.test(message)) parsed.cargoRaw = 'UC Onnen';
-    else if (/\bbuna\b/i.test(message)) parsed.cargoRaw = 'UC Buna Werke';
+    const uc = woorden.unitcargo.find(([re]) => re.test(message));
+    if (uc) parsed.cargoRaw = uc[1];
 
-    if (/(?:^|\s)(ri|ric|richting|>)(?:\s|$|\.)/i.test(message)) parsed.hasDirectionMarker = true;
+    if (/(?:^|\s)(ri|ric|richting|-?>)(?:\s|$|\.)/i.test(message)) parsed.hasDirectionMarker = true;
     if (/(?:^|\s)(e\.v\.|ev|en verder)(?:\s|$)/i.test(message)) parsed.extrapolate = true;
     if (/(kopmaken|maakt kop|draait)/i.test(message)) parsed.kopmaken = true;
 
     let foundMatches = [];
     const stations = getState().stations;
-    // Codes die ook een gewoon Nederlands woord zijn, matchen alleen als ze
-    // exact als code geschreven staan (EN of En, niet 'en' in lopende tekst)
-    const commonWords = ['en', 'in', 'op', 'te', 'de', 'het', 'een', 'met', 'van', 'tot', 'na', 'was', 'als', 'af', 'g', 'o',
-        'za', 'ma', 'gr', 'ok', 'vet', 'bunde', 'had', 'ben', 'zij', 'ze', 'wij', 'wit', 'hal', 'lng'];
-    // Woorden waar een zin mee kan beginnen: ook met een hoofdletter alleen
-    // een station als ze naast 'ri' staan ("Na ri Emn", niet "Na de wissel")
-    const zinswoorden = new Set(['en', 'in', 'op', 'te', 'de', 'het', 'een', 'met', 'van', 'tot', 'na', 'was', 'als',
-        'af', 'za', 'ma', 'ok', 'vet', 'had', 'ben', 'zij', 'ze', 'wij', 'wit', 'hal', 'lng']);
-    // Codes die in de groep meestal iets anders betekenen: DB (vervoerder), NS,
-    // BR (Baureihe), DT (dubbele tractie), GV, ES (ES64), VS, ST, BF, PS. Zie weegTwijfel.
-    const twijfelcodes = new Set(['db', 'ns', 'br', 'dt', 'gv', 'es', 'vs', 'st', 'bf', 'ps']);
     const lookup = getStationLookup(stations);
 
-    // Plaatsen langs de Bentheimroute en Gooilijn waar vanuit het veld gespot wordt. Als
-    // spotplek (of als enige doel) tellen ze mee; verderop in het bericht zijn
-    // ze een toelichting ("Bh ri Hgl, 13:20 door De Lutte") en geen via-punt
-    const veldplaatsen = new Set(['GI', 'ZDR', 'LUTTE', 'DEURNINGEN', 'SCHUTTORF', 'TUG', 'ASL', 'BTH', 'DIJKERHOEK',
-        'KOPPELPOORT', 'EEMPOLDER']);
-    const hoofdletterAliases = ['nl']; // alleen als NL/Nl geschreven, niet in lopende tekst
-
-    // Vervoerdersafkortingen die óók een stationscode zijn (RTB = Rotterdam
-    // Blaak): niet als station lezen wanneer er een locserie of 'Cargo' op volgt
-    const carrierTokens = new Set(Object.keys(carrierWords));
-    const locoSeries = new Set(['383', '386', '185', '186', '187', '189', '192', '193', '194',
-        '248', '159', '182', '6193', '7193', '6186', '6189', '2454', '4402', '9902', '9903', '9904', '10100']);
-
     const probeer = (text, index, eind) => {
-        const alias = TOKEN_ALIASES[text.toLowerCase()];
-        if (alias && hoofdletterAliases.includes(text.toLowerCase())
+        const alias = woorden.afkortingen[text.toLowerCase()];
+        if (alias && woorden.hoofdletters.has(text.toLowerCase())
             && text !== text.toUpperCase() && text !== text.charAt(0).toUpperCase() + text.slice(1).toLowerCase()) return;
         const station = lookup.get((alias || text).toLowerCase());
         if (!station) return;
-        if (!alias && commonWords.includes(station.code.toLowerCase())) {
+        if (!alias && woorden.gewoneWoorden.has(station.code.toLowerCase())) {
             const cap = station.code.charAt(0).toUpperCase() + station.code.slice(1).toLowerCase();
             if (text !== station.code && text !== cap) return;
         }
@@ -374,10 +351,11 @@ export function parseMessage(message) {
     while ((tokenMatch = tokenRegex.exec(message)) !== null) {
         tokens.push({ text: tokenMatch[0], index: tokenMatch.index });
     }
+    const vervoerderNamen = [...message.matchAll(woorden.vervoerderRe)].filter(v => /\s/.test(v[0]));
     tokens.forEach((token, i) => {
         const next = tokens[i + 1];
-        if (carrierTokens.has(token.text.toUpperCase()) && next
-            && (locoSeries.has(next.text) || /^cargo$/i.test(next.text) || /^\d{3}/.test(next.text))) {
+        if ((token.text.toUpperCase() in woorden.vervoerders) && next
+            && (woorden.series.has(next.text) || /^cargo$/i.test(next.text) || /^\d{3}/.test(next.text))) {
             return; // vervoerder, geen station
         }
         // 'UC' is bijna altijd unit cargo; alleen aan het begin van het bericht
@@ -394,9 +372,11 @@ export function parseMessage(message) {
         if (/^(rxp|mtr)$/i.test(token.text)) return;
         if (/^rtb$/i.test(token.text) && foundMatches.length && !isRi(vorige)) return;
         const vooraan = tokens.slice(0, i).every(t => /^\d+$/.test(t.text));
-        if (vooraan || isRi(vorige)) {
-            const enkel = PLAATSNAMEN[token.text.toLowerCase()];
-            const plaats = enkel || (next && PLAATSNAMEN[`${token.text} ${next.text}`.toLowerCase()]);
+        // Een plaatsnaam in de naam van een vervoerder (Rotterdam Rail Feeding) telt niet
+        if (vervoerderNamen.some(v => token.index >= v.index && token.index < v.index + v[0].length)) return;
+        if (vooraan || isRi(vorige) || (vorige && /^(uit|vanuit|van|via)$/i.test(vorige.text))) {
+            const enkel = woorden.plaatsen[token.text.toLowerCase()];
+            const plaats = enkel || (next && woorden.plaatsen[`${token.text} ${next.text}`.toLowerCase()]);
             if (plaats && lookup.has(plaats.toLowerCase())) {
                 const laatste = enkel ? token : next;
                 foundMatches.push({ station: lookup.get(plaats.toLowerCase()), index: token.index, eind: laatste.index + laatste.text.length });
@@ -408,15 +388,20 @@ export function parseMessage(message) {
     });
 
     foundMatches.sort((a, b) => a.index - b.index);
-    foundMatches = weegTwijfel(foundMatches, message, tokens, { twijfelcodes, zinswoorden });
+    foundMatches = weegTwijfel(foundMatches, message, tokens, woorden);
 
-    const isGeenPlaats = rest => stockPatterns.some(([regex]) => rest.search(regex) === 0)
-        || [...Object.keys(cargoMap), ...Object.keys(carrierWords), 'van', 'met', 'llt', 'losse', 'tractie', 'onbekend', 'badl', 'ladl']
+    const { route, herkomst, metRichting } = verdeelRollen(foundMatches, message);
+    foundMatches = route;
+    if (metRichting) parsed.hasDirectionMarker = true; // ook 'naar' en een pijl
+    parsed.herkomst = herkomst[0]?.station.code || null;
+
+    const isGeenPlaats = rest => woorden.materieel.some(([regex]) => rest.search(regex) === 0)
+        || [...woorden.ladingen.map(([, woord]) => woord), ...Object.keys(woorden.vervoerders), 'van', 'met', 'llt', 'losse', 'tractie', 'onbekend', 'badl', 'ladl']
             .some(woord => rest.toLowerCase().startsWith(woord.toLowerCase()) && !/^[\p{L}\p{N}]/u.test(rest.slice(woord.length)));
     parsed.plekken = zoekPlekken(message, tokens, foundMatches, isGeenPlaats);
 
     if (foundMatches.length > 0) {
-        const codeAliases = { ...CODE_ALIASES };
+        const codeAliases = { ...woorden.codes };
         // Een trein voor Pon rijdt eerst naar Amfge; het stuk Amfge - Amfpon is een
         // aparte rit, die pas telt als hij zelf gespot wordt
         const eerste = foundMatches[0].station.code;
@@ -424,11 +409,11 @@ export function parseMessage(message) {
         const uniqueRouteCodes = [];
         // Overige stations in het bericht, zonder de veldplaatsen
         const anders = new Set(foundMatches.map(m => codeAliases[m.station.code] || m.station.code)
-            .filter(code => !veldplaatsen.has(code)));
+            .filter(code => !woorden.veldplaatsen.has(code)));
         let lastCode = null;
         foundMatches.forEach(m => {
             const code = codeAliases[m.station.code] || m.station.code;
-            if (veldplaatsen.has(code) && uniqueRouteCodes.length && anders.size > 1) return;
+            if (woorden.veldplaatsen.has(code) && uniqueRouteCodes.length && anders.size > 1) return;
             if (code !== lastCode) {
                 uniqueRouteCodes.push(code);
                 lastCode = code;

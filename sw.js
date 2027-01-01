@@ -53,6 +53,7 @@ const PRECACHE_URLS = [
 // opnieuw; een vorige versie blijft intussen gewoon werken.
 const DATA_URLS = [
   'stations.csv',
+  'aliassen.json',
   'afstanden.csv',
   'goederenpaden.csv',
   'paden.json',

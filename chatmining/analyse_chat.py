@@ -44,9 +44,10 @@ TOKEN_RE = re.compile(r"[A-Za-zÀ-ÿ]+")
 LOC_RE = re.compile(r"\b(6193|7193|6186|383|386|185|186|187|189|192|193|194|248|159|182|1[678][0-9]{2}|6[45][0-9]{2})[ \-.]?([0-9]{3})\b")
 RI_RE = re.compile(r"\b(?:ri|ric|richting)\.?\s+([A-Za-zÀ-ÿ]{2,12})", re.I)
 
-ALIAS = {"RHEINE": "RHEINE", "SALZBERGEN": "SBG", "HENGELO": "HGL", "ALMELO": "AML",
-         "DEVENTER": "DV", "APELDOORN": "APD", "AMERSFOORT": "AMF", "ZUTPHEN": "ZP",
-         "AMFGE": "AMFGA", "AMFPON": "AMF", "KFHZ": "KFH", "ODZG": "ODZ"}
+# Afkortingen uit aliassen.json; een land is geen spotplek en Amfge telt hier bij Amf
+with open(ROOT / "aliassen.json", encoding="utf-8") as _f:
+    ALIAS = {naam.upper(): code for naam, code in json.load(_f)["afkortingen"].items() if naam != "nl"}
+ALIAS.update({"RHEINE": "RHEINE", "SALZBERGEN": "SBG", "AMFGE": "AMFGA", "AMFPON": "AMF"})
 
 SKIP_TOKENS = {"RI", "RIC", "EV", "LTE", "RTB", "RTBC", "UC", "RES", "EN", "OP",
                "NA", "WAS", "ALS", "AF", "DE", "MET", "VAN", "HET", "EEN"}

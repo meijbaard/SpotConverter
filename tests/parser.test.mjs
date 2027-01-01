@@ -258,3 +258,52 @@ test('spotplekken Koppelpoort, Eempolder en Olst', () => {
     assert.deepEqual(codes('10:00 Olst ri Zl 193 150'), ['OST', 'ZL']);
     assert.deepEqual(codes('10:00 Amf (Koppelpoort) ri Bh 193 150'), ['AMF', 'BH']);
 });
+
+const lees = bericht => {
+    const p = parseMessage(bericht);
+    return [p.timestamp, p.routeCodes.join('>'), p.herkomst];
+};
+
+test('rollen: herkomst en terloops genoemde stations horen niet in de route', () => {
+    for (const [bericht, route, herkomst] of [
+        ['13:07 Hgl ri Amf uit Bh RFO 193 150', 'HGL>AMF', 'BH'],
+        ['13:07 Hgl RFO 193 150 van Bh naar Kfh', 'HGL>KFH', 'BH'],
+        ['Van Bh ri Amf 13:07 Hgl RFO 193 150', 'HGL>AMF', 'BH'],
+        ['13:07 Hgl vanuit Rotterdam ri Bh', 'HGL>BH', 'RTD'],
+        ['13:07 Hgl ri Amf, om 14:10 in Dv', 'HGL>AMF', null],
+        ['13:07 Hgl ri Amf wordt ingehaald in Dv', 'HGL>AMF', null],
+        ['Ri Bh 13:07 Hgl RFO 193 150', 'HGL>BH', null]
+    ]) assert.deepEqual(lees(bericht), ['13:07', route, herkomst], bericht);
+});
+
+test('rollen: via staat vóór de richting, en een herkomst zonder spotplek is de spotplek', () => {
+    assert.equal(lees('13:07 Bh ri Kfh via Dv en Amf')[1], 'BH>DV>AMF>KFH');
+    assert.equal(lees('13:07 Bh via Dv ri Amf')[1], 'BH>DV>AMF');
+    assert.deepEqual(lees('Vertrokken uit Dvge 13:07 ri Amf'), ['13:07', 'DVGE>AMF', null]);
+    // Aaneengeschreven richtingen en een tweede 'ri' blijven allemaal route
+    assert.equal(lees('13:07 Bh ri Dvge-Ah-Kfh')[1], 'BH>DVGE>AH>KFH');
+    assert.equal(lees('13:07 Zwd ri Kfh ri Gdm')[1], 'ZWD>KFH>GDM');
+});
+
+test('tijden zonder teken ertussen of met een u, maar geen locnummer als tijd', () => {
+    for (const b of ['13.07u Hgl ri Amf', '13:07uur Hgl ri Amf', '1307 Hgl ri Amf', 'Hgl 1307u ri Amf', '13u07 Hgl ri Amf']) assert.equal(lees(b)[0], '13:07', b);
+    for (const b of ['1829 Hgl ri Amf', 'Hgl ri Amf 1303', '193 150 Hgl ri Amf']) assert.equal(lees(b)[0], null, b);
+});
+
+test('richting met een pijl, r.i., ri: of rtg', () => {
+    for (const ri of ['->', '→', 'r.i.', 'ri:', 'rtg', 'naar']) {
+        const p = parseMessage(`13:07 Hgl ${ri} Amf RFO 193 150`);
+        assert.deepEqual([p.routeCodes.join('>'), p.hasDirectionMarker], ['HGL>AMF', true], ri);
+        assert.equal(p.originalMessage, `13:07 Hgl ${ri} Amf RFO 193 150`);
+    }
+});
+
+test('ladingen op woordstam, extra locseries en vervoerders', () => {
+    const p = tekst => parseMessage(`13:07 Hgl ri Amf ${tekst}`);
+    for (const [tekst, soort] of [['ketelwagens', 'ketel'], ['containerwagens', 'container'], ['met kolen', 'bulk'], ['autotrein', 'auto'], ['huckepack', 'trailer']]) assert.equal(p(tekst).cargo, soort, tekst);
+    for (const [tekst, loc] of [['E186 942', '186 942'], ['BR193 150', '193 150'], ['BR 232 109', '232 109'], ['145 023', '145 023'], ['met 145 wagens', null]]) assert.equal(p(tekst).locomotive, loc, tekst);
+    assert.equal(p('Rotterdam Rail Feeding').carrier, 'RRF');
+    assert.deepEqual(parseMessage('Rotterdam Rail Feeding 13:07 Hgl ri Amf').routeCodes, ['HGL', 'AMF']);
+    assert.equal(p('CD Cargo').carrier, 'CDC');
+    assert.deepEqual(parseMessage('13:07 constructor Hgl ri Amf').routeCodes, ['HGL', 'AMF']);
+});

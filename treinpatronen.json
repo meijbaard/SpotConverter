@@ -1,127 +1,171 @@
 {
-  "_comment": "Data-gedreven treinpatronen, afgeleid uit 14 maanden groepsspots (jul 2025 - aug 2026, chatmining/analyse_chat.py). frequentDays = dagen met de meeste waarnemingen; vensters = tijdvak waarin het systeem doorgaans rijdt (richting optioneel); frequency = spots per week. Shuttles rijden niet op vaste kloktijden - de padminuten per station staan in goederenpaden.csv.",
+  "_comment": "Vaste treinen, gemeten uit de groepsspots met chatmining/patronen.mjs (3 juli t/m 31 december 2026). zoek = woorden waaraan dat script het systeem herkent (vanaf vier letters ook als begin van een woord); kans = op hoeveel procent van de maandagen t/m zondagen de trein gezien is (een ondergrens: niet elke trein wordt gespot), ontbreekt als het niet gemeten is; vensters = tijdvak waarin 80% van de spots valt (richting optioneel); dagenPerWeek = gemiddeld aantal dagen per week dat hij gezien is. Vanaf welke kans een trein op het verwachtingsbord komt staat in assets/js/bord.js. Shuttles rijden niet op vaste kloktijden - de padminuten per station staan in goederenpaden.csv.",
   "RFO_KATY_SHUTTLE": {
     "name": "Katy shuttle",
+    "zoek": ["katy", "kąty"],
     "description": "Containertrein van RFO tussen Rotterdam en Kąty Wrocławskie (PL), via de Bentheimroute.",
     "carrier": "RFO",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "HGL", "BH"],
     "commonRouteNames": ["Amersfoort Centraal", "Stroe", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["zaterdag", "maandag", "vrijdag", "donderdag"],
-    "vensters": [{ "van": "09:00", "tot": "17:00" }],
-    "frequency": 9,
-    "notes": "Zeer frequente vaste shuttle, beide richtingen overdag. Wachttijden bij Stroe komen structureel voor."
+    "kans": [52, 33, 59, 52, 91, 70, 50],
+    "vensters": [
+      { "van": "09:30", "tot": "19:00", "richting": "oost" },
+      { "van": "08:00", "tot": "18:30", "richting": "west" }
+    ],
+    "dagenPerWeek": 3.5,
+    "notes": "Rijdt elke dag, op vrijdag vrijwel altijd. Wachttijden bij Stroe komen structureel voor."
   },
   "RTB_PCC_SHUTTLE": {
     "name": "PCC shuttle",
+    "zoek": ["pcc"],
     "description": "PCC-shuttle van RTB Cargo tussen Rotterdam en Polen, via de Bentheimroute.",
     "carrier": "RTB",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "AML", "HGL", "BH"],
     "commonRouteNames": ["Amersfoort Centraal", "Stroe", "Apeldoorn", "Deventer", "Almelo", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["zaterdag", "zondag", "vrijdag", "donderdag"],
-    "vensters": [{ "van": "08:00", "tot": "16:00" }],
-    "frequency": 8,
-    "notes": "Weekendpiek; belading wisselt sterk (van vol tot 'gatenkaas')."
+    "kans": [48, 54, 41, 48, 55, 74, 50],
+    "vensters": [
+      { "van": "09:30", "tot": "17:30", "richting": "oost" },
+      { "van": "08:00", "tot": "16:30", "richting": "west" }
+    ],
+    "dagenPerWeek": 3.2,
+    "notes": "Rijdt elke dag, het vaakst op zaterdag; belading wisselt sterk (van vol tot 'gatenkaas')."
   },
   "LNS_VOLVO": {
     "name": "Volvo-trein",
+    "zoek": ["volvo"],
     "description": "Lineas Volvo-shuttle (containers en schuifwandwagens) tussen Gent en Zweden.",
     "carrier": "LNS",
     "commonRouteCodes": ["AMF", "BRN", "HVS", "AML", "HGL", "BH"],
     "commonRouteNames": ["Amersfoort Centraal", "Baarn", "Hilversum", "Almelo", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["dinsdag", "woensdag", "donderdag", "vrijdag"],
+    "kans": [22, 33, 41, 57, 64, 39, 9],
     "vensters": [
-      { "van": "07:00", "tot": "09:00", "richting": "oost" },
-      { "van": "17:00", "tot": "21:00", "richting": "west" }
+      { "van": "06:30", "tot": "16:00", "richting": "oost" },
+      { "van": "14:30", "tot": "21:00", "richting": "west" }
     ],
-    "frequency": 6,
-    "notes": "Doordeweeks systeem: 's ochtends oostwaarts, 's avonds westwaarts. Op zondag vrijwel nooit."
+    "dagenPerWeek": 2.3,
+    "notes": "Loopt op in de week: het vaakst op donderdag en vrijdag, op zondag vrijwel nooit."
   },
   "HSL_RZEPIN_SHUTTLE": {
     "name": "Rzepin shuttle",
+    "zoek": ["rzepin"],
     "description": "Intermodale trein (LKW Walter / H.Essers) van HSL tussen Tilburg en Rzepin (PL).",
     "carrier": "HSL",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "HGL", "BH"],
     "commonRouteNames": ["Amersfoort Centraal", "Stroe", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["zondag", "zaterdag", "dinsdag", "donderdag"],
-    "vensters": [{ "van": "10:00", "tot": "16:00" }],
-    "frequency": 6,
-    "notes": "Duidelijke zondagpiek; op maandag vrijwel nooit."
+    "kans": [0, 29, 9, 38, 27, 57, 50],
+    "vensters": [
+      { "van": "09:30", "tot": "21:30", "richting": "oost" },
+      { "van": "09:00", "tot": "19:30", "richting": "west" }
+    ],
+    "dagenPerWeek": 1.8,
+    "notes": "Vooral in het weekend; op maandag nooit gezien."
   },
   "LTE_GRAANTREIN": {
     "name": "Graantrein",
+    "zoek": ["graan", "eridon"],
     "description": "Graantrein (Eridon/Rail4Ward-wagens, vaak met zeildoek) van LTE en RFO over de Bentheimroute.",
     "carrier": "LTE",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "HGL", "BH"],
     "commonRouteNames": ["Amersfoort Centraal", "Stroe", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["zaterdag", "zondag", "dinsdag", "woensdag"],
-    "vensters": [{ "van": "10:00", "tot": "16:00" }],
-    "frequency": 3,
-    "notes": "Weekendpiek; rijdt in beide richtingen."
+    "vensters": [
+      { "van": "10:00", "tot": "16:00" }
+    ],
+    "notes": "Rijdt in beide richtingen; nog niet per weekdag gemeten."
   },
   "DBC_UC_ONNEN": {
     "name": "UC Onnen",
+    "zoek": ["onnen"],
     "description": "Unit-cargo keteltrein van DB Cargo tussen Onnen (Gn) en Duitsland, via Zwolle en de Bentheimroute.",
     "carrier": "DBC",
     "commonRouteCodes": ["HRN", "ZL", "DV", "HGL", "BH"],
     "commonRouteNames": ["Haren", "Zwolle", "Deventer", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["zaterdag", "dinsdag", "vrijdag"],
-    "vensters": [{ "van": "08:00", "tot": "22:00" }],
-    "frequency": 3,
-    "notes": "Tijden wisselen sterk; herkenbaar aan de korte keteltreinsleep."
+    "kans": [0, 25, 5, 0, 5, 65, 0],
+    "vensters": [
+      { "van": "09:00", "tot": "20:30", "richting": "oost" },
+      { "van": "13:00", "tot": "19:00", "richting": "west" }
+    ],
+    "dagenPerWeek": 0.9,
+    "notes": "Vooral zaterdag en soms dinsdag; herkenbaar aan de korte keteltreinsleep."
   },
   "DBC_PON_AUTOTREIN": {
     "name": "Pon autotrein",
+    "zoek": ["pon"],
     "description": "Autotransporttrein van DB Cargo voor Pon, van en naar de Pon-aansluiting bij Amersfoort.",
     "carrier": "DBC",
     "commonRouteCodes": ["AMF", "HVL", "STO", "APD", "DV", "HGL", "BH"],
     "commonRouteNames": ["Amersfoort Centraal", "Hoevelaken", "Stroe", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["woensdag", "maandag"],
-    "vensters": [{ "van": "08:00", "tot": "12:00" }],
-    "frequency": 2,
-    "notes": "Vooral woensdag- en maandagochtend. Zowel beladen als leeg; in het weekend vrijwel nooit."
+    "kans": [48, 8, 59, 14, 32, 0, 0],
+    "vensters": [
+      { "van": "10:30", "tot": "13:30", "richting": "oost" },
+      { "van": "08:00", "tot": "13:00", "richting": "west" }
+    ],
+    "dagenPerWeek": 1.4,
+    "notes": "Vooral maandag en woensdag, ook vrijdag. Zowel beladen als leeg; nooit in het weekend."
   },
   "MTR_PRAAG_SHUTTLE": {
     "name": "Praag-shuttle",
+    "zoek": ["praag", "praha"],
     "description": "Metrans-containershuttle tussen Rotterdam Waalhaven en Praag/Mělník (CZ).",
     "carrier": "MTR",
     "commonRouteCodes": ["RWHV", "AMF", "STO", "APD", "DV", "HGL", "BH"],
     "commonRouteNames": ["Rotterdam Waalhaven", "Amersfoort Centraal", "Stroe", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["donderdag", "vrijdag", "dinsdag"],
-    "vensters": [{ "van": "10:00", "tot": "19:00" }],
-    "frequency": 2,
-    "notes": "Herkenbaar aan Metrans-locs (serie 386/186)."
+    "kans": [0, 0, 5, 0, 9, 4, 5],
+    "vensters": [
+      { "van": "10:00", "tot": "19:00" }
+    ],
+    "dagenPerWeek": 0.2,
+    "notes": "Zelden gezien, zonder vaste dag. Herkenbaar aan Metrans-locs (serie 386/186)."
   },
   "LTE_BRWINOW_SHUTTLE": {
     "name": "Brwinów shuttle",
+    "zoek": ["brwinow", "brwinów", "brinow"],
     "description": "Containershuttle van LTE tussen Nederland en Brwinów (PL).",
     "carrier": "LTE",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "HGL", "BH"],
     "commonRouteNames": ["Amersfoort Centraal", "Stroe", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["vrijdag", "zaterdag", "donderdag", "woensdag"],
-    "vensters": [{ "van": "12:00", "tot": "20:00" }],
-    "frequency": 2,
-    "notes": "Vaak fraai gemengd beeld; middag en vooravond."
+    "kans": [9, 0, 9, 5, 9, 30, 9],
+    "vensters": [
+      { "van": "08:00", "tot": "18:30" }
+    ],
+    "dagenPerWeek": 0.6,
+    "notes": "Vaak fraai gemengd beeld; vooral op zaterdag."
   },
   "CDC_LOVOSICE": {
     "name": "Lovosice shuttle",
+    "zoek": ["lovosice"],
     "description": "Intermodale trein (trailers) van ČD Cargo tussen Europoort en Lovosice (CZ).",
     "carrier": "CDC",
     "commonRouteCodes": ["ERP", "AMF", "STO", "APD", "DV", "HGL", "BH"],
     "commonRouteNames": ["Europoort", "Amersfoort Centraal", "Stroe", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["zondag"],
-    "vensters": [{ "van": "09:00", "tot": "13:00" }],
-    "frequency": 2,
-    "notes": "Het scherpste dagpatroon in de dataset: bijna twee derde van alle spots valt op zondag."
+    "kans": [9, 13, 9, 10, 5, 4, 50],
+    "vensters": [
+      { "van": "09:30", "tot": "20:30", "richting": "oost" },
+      { "van": "09:30", "tot": "22:00", "richting": "west" }
+    ],
+    "dagenPerWeek": 0.8,
+    "notes": "Het scherpste dagpatroon: op de helft van de zondagen, doordeweeks zelden."
   },
   "LTE_POZNAN_SHUTTLE": {
     "name": "Poznań shuttle",
+    "zoek": ["poznan", "poznań"],
     "description": "Intermodale trein van LTE tussen Europoort en Poznań (PL), vaak met trailers.",
     "carrier": "LTE",
     "commonRouteCodes": ["ERP", "AMF", "BRN", "HVS", "DV", "HGL", "BH"],
     "commonRouteNames": ["Europoort", "Amersfoort Centraal", "Baarn", "Hilversum", "Deventer", "Hengelo", "Bad Bentheim"],
-    "frequentDays": ["vrijdag", "zaterdag", "maandag"],
-    "vensters": [{ "van": "08:00", "tot": "16:00" }],
-    "frequency": 2,
-    "notes": "Vaak trailers van P&O en ICTS."
+    "kans": [22, 0, 5, 5, 14, 13, 14],
+    "vensters": [
+      { "van": "06:30", "tot": "23:00" }
+    ],
+    "dagenPerWeek": 0.6,
+    "notes": "Geen vaste dag. Vaak trailers van P&O en ICTS."
+  },
+  "NOSTA_SHUTTLE": {
+    "name": "Nosta-trein",
+    "zoek": ["nosta", "osnabrück", "osnabruck"],
+    "description": "Treinen van Nosta tussen Sloehaven en Duitsland, via de Bentheimroute.",
+    "commonRouteCodes": ["SLOE", "TB", "AMF", "APD", "DV", "HGL", "BH"],
+    "commonRouteNames": ["Sloehaven", "Tilburg", "Amersfoort Centraal", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
+    "vensters": [],
+    "notes": "Ongeveer eens per week gezien; nog niet per weekdag gemeten."
   }
 }

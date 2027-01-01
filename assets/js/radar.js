@@ -538,7 +538,8 @@ export function radarAnalyse(trein, nu = new Date()) {
         grensmarge: stil && rit.grensmarge?.gespot ? null : rit.grensmarge,
         radar: {
             id: trein.id, aanname, verwacht: trein.status === 'verwacht', meldingen: observaties.length,
-            spoor: spoorTekst(trein), status: statusRegels(trein), koppeling: koppelingTekst(trein), drift: driftTekst(trein)
+            spoor: spoorTekst(trein), status: statusRegels(trein), koppeling: koppelingTekst(trein), drift: driftTekst(trein),
+            herkomst: observaties.map(o => (o.eigen || o.parsed).herkomst).filter(Boolean).at(-1) || null
         }
     };
 }
@@ -592,7 +593,7 @@ const koppelingTekst = trein => [
 
 /** Boven de volledige analyse: uit welke meldingen die komt, en de weg terug. */
 export function radarHerkomstHtml(radar) {
-    const regels = [...radar.status, radar.drift, radar.koppeling].filter(Boolean);
+    const regels = [radar.herkomst && `Komt uit ${stationNaam(radar.herkomst)}`, ...radar.status, radar.drift, radar.koppeling].filter(Boolean);
     return `
       <div class="segment segment-groen radar-herkomst">
         <p><strong>Uit de radar</strong> · ${esc(radar.spoor)}</p>

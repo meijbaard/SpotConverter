@@ -1,5 +1,5 @@
 // ui.js
-import { bordKernzin, verwachtVandaag, werkOpBord } from './bord.js';
+import { WEEKDAGEN, besteDagen, bordKernzin, verwachtVandaag, werkOpBord } from './bord.js';
 import { icoon } from './iconen.js';
 import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
@@ -163,14 +163,15 @@ export function renderVerwachtingsbord(nu = new Date()) {
             `${v.van}–${v.tot}${v.richting ? ` ${v.richting}waarts` : ''}`).join('<br>');
         return `<li class="bord-rij">
             <span class="bord-venster">${vensters || 'tijden wisselen'}</span>
-            <span class="bord-naam"><strong>${escHtml(p.name)}</strong>${p.carrier ? ` · ${escHtml(p.carrier)}` : ''}${p.nu ? ' <span class="badge badge-gespot">nu</span>' : ''}</span>
+            <span class="bord-naam"><strong>${escHtml(p.name)}</strong>${p.carrier ? ` · ${escHtml(p.carrier)}` : ''}${p.nu ? ' <span class="badge badge-gespot">nu</span>' : ''}
+                <small class="bord-kans">gezien op ${p.kansVandaag}% van de ${WEEKDAGEN[(nu.getDay() + 6) % 7]}en</small></span>
         </li>`;
     }).join('');
 
     const html = `<p class="kernzin">${escHtml(bordKernzin(verwacht))}</p>`
         + werkzaamhedenHtml(werkOpBord(werkzaamheden, verwacht, nu), { context: 'dag' })
         + (rijen ? `<ul class="bord-lijst">${rijen}</ul>
-        <p class="somda-bron">Op basis van 14 maanden groepsspots — kansen, geen dienstregeling.</p>` : '');
+        <p class="somda-bron">Op basis van een halfjaar groepsspots. Kansen, geen dienstregeling.</p>` : '');
     if (html === bordGetoond) return;
     bordGetoond = html;
     container.innerHTML = html;
@@ -203,7 +204,7 @@ export function renderPatronen() {
     }
 
     container.innerHTML = Object.values(trainPatterns).filter(p => p.name).map(p => {
-        const dagen = Array.isArray(p.frequentDays) ? p.frequentDays.join(', ') : '';
+        const dagen = besteDagen(p).map(([dag, kans]) => `${dag} ${kans}%`).join(', ');
         return `
         <div class="pattern-block">
             <div class="pattern-name">${escHtml(p.name)}</div>
