@@ -56,6 +56,7 @@ export function onderdelen(analysis) {
     } else if (onbekend) {
         uit.push({ label: 'Richting', waarde: `„${onbekend.tekst}”`, staat: 'nodig', noot: 'niet herkend' });
     } else mis('Richting', 'ontbreekt', 'nodig');
+    if (p.herkomst) ok('Komt uit', stationNaam(p.herkomst));
     codes.slice(1, onbekendeRichting ? undefined : -1).forEach(code => station('Via', code));
 
     if (p.carrier) ok('Vervoerder', p.carrier);

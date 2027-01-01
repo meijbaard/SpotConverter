@@ -11,6 +11,7 @@ export async function initializeData() {
     try {
         await Promise.all([
             loadStations(),
+            loadAliassen(),
             loadAfstanden(),
             loadGoederenpaden(),
             loadPaden(),
@@ -87,6 +88,11 @@ async function loadStations() {
     
     stations.sort((a, b) => (b.code?.length || 0) - (a.code?.length || 0));
     updateState('stations', stations);
+}
+
+/** Zonder deze woorden leest de parser niets; dan start de app niet, net als zonder stations. */
+async function loadAliassen() {
+    updateState('aliassen', await fetchJSON(`${BASE_URL}/aliassen.json`));
 }
 
 async function loadAfstanden() {

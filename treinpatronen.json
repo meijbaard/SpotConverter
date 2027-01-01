@@ -1,7 +1,8 @@
 {
-  "_comment": "Data-gedreven treinpatronen, afgeleid uit 14 maanden groepsspots (jul 2025 - aug 2026, chatmining/analyse_chat.py). frequentDays = dagen met de meeste waarnemingen; vensters = tijdvak waarin het systeem doorgaans rijdt (richting optioneel); frequency = spots per week. Shuttles rijden niet op vaste kloktijden - de padminuten per station staan in goederenpaden.csv.",
+  "_comment": "Data-gedreven treinpatronen, afgeleid uit 14 maanden groepsspots (jul 2025 - aug 2026, chatmining/analyse_chat.py). zoek = woorden waaraan chatmining/patronen.mjs het systeem herkent; frequentDays = dagen met de meeste waarnemingen; vensters = tijdvak waarin het systeem doorgaans rijdt (richting optioneel); frequency = spots per week. Shuttles rijden niet op vaste kloktijden - de padminuten per station staan in goederenpaden.csv.",
   "RFO_KATY_SHUTTLE": {
     "name": "Katy shuttle",
+    "zoek": ["katy", "kąty"],
     "description": "Containertrein van RFO tussen Rotterdam en Kąty Wrocławskie (PL), via de Bentheimroute.",
     "carrier": "RFO",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "HGL", "BH"],
@@ -13,6 +14,7 @@
   },
   "RTB_PCC_SHUTTLE": {
     "name": "PCC shuttle",
+    "zoek": ["pcc"],
     "description": "PCC-shuttle van RTB Cargo tussen Rotterdam en Polen, via de Bentheimroute.",
     "carrier": "RTB",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "AML", "HGL", "BH"],
@@ -24,6 +26,7 @@
   },
   "LNS_VOLVO": {
     "name": "Volvo-trein",
+    "zoek": ["volvo"],
     "description": "Lineas Volvo-shuttle (containers en schuifwandwagens) tussen Gent en Zweden.",
     "carrier": "LNS",
     "commonRouteCodes": ["AMF", "BRN", "HVS", "AML", "HGL", "BH"],
@@ -38,6 +41,7 @@
   },
   "HSL_RZEPIN_SHUTTLE": {
     "name": "Rzepin shuttle",
+    "zoek": ["rzepin"],
     "description": "Intermodale trein (LKW Walter / H.Essers) van HSL tussen Tilburg en Rzepin (PL).",
     "carrier": "HSL",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "HGL", "BH"],
@@ -49,6 +53,7 @@
   },
   "LTE_GRAANTREIN": {
     "name": "Graantrein",
+    "zoek": ["graan", "eridon"],
     "description": "Graantrein (Eridon/Rail4Ward-wagens, vaak met zeildoek) van LTE en RFO over de Bentheimroute.",
     "carrier": "LTE",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "HGL", "BH"],
@@ -60,6 +65,7 @@
   },
   "DBC_UC_ONNEN": {
     "name": "UC Onnen",
+    "zoek": ["onnen"],
     "description": "Unit-cargo keteltrein van DB Cargo tussen Onnen (Gn) en Duitsland, via Zwolle en de Bentheimroute.",
     "carrier": "DBC",
     "commonRouteCodes": ["HRN", "ZL", "DV", "HGL", "BH"],
@@ -71,6 +77,7 @@
   },
   "DBC_PON_AUTOTREIN": {
     "name": "Pon autotrein",
+    "zoek": ["pon"],
     "description": "Autotransporttrein van DB Cargo voor Pon, van en naar de Pon-aansluiting bij Amersfoort.",
     "carrier": "DBC",
     "commonRouteCodes": ["AMF", "HVL", "STO", "APD", "DV", "HGL", "BH"],
@@ -82,6 +89,7 @@
   },
   "MTR_PRAAG_SHUTTLE": {
     "name": "Praag-shuttle",
+    "zoek": ["praag", "praha"],
     "description": "Metrans-containershuttle tussen Rotterdam Waalhaven en Praag/Mělník (CZ).",
     "carrier": "MTR",
     "commonRouteCodes": ["RWHV", "AMF", "STO", "APD", "DV", "HGL", "BH"],
@@ -93,6 +101,7 @@
   },
   "LTE_BRWINOW_SHUTTLE": {
     "name": "Brwinów shuttle",
+    "zoek": ["brwinow", "brwinów", "brinow"],
     "description": "Containershuttle van LTE tussen Nederland en Brwinów (PL).",
     "carrier": "LTE",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "HGL", "BH"],
@@ -104,6 +113,7 @@
   },
   "CDC_LOVOSICE": {
     "name": "Lovosice shuttle",
+    "zoek": ["lovosice"],
     "description": "Intermodale trein (trailers) van ČD Cargo tussen Europoort en Lovosice (CZ).",
     "carrier": "CDC",
     "commonRouteCodes": ["ERP", "AMF", "STO", "APD", "DV", "HGL", "BH"],
@@ -115,6 +125,7 @@
   },
   "LTE_POZNAN_SHUTTLE": {
     "name": "Poznań shuttle",
+    "zoek": ["poznan", "poznań"],
     "description": "Intermodale trein van LTE tussen Europoort en Poznań (PL), vaak met trailers.",
     "carrier": "LTE",
     "commonRouteCodes": ["ERP", "AMF", "BRN", "HVS", "DV", "HGL", "BH"],

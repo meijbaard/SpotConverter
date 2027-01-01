@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.19.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.20.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -177,6 +177,7 @@ Alle kennis zit in data, niet in code:
 | `snelheden.json` | Rekensnelheid per traject (Bentheimroute 70 km/u, Venlo – Eindhoven 82 km/u) en grensoponthoud (BH 15 min) met de gemeten spreiding (`grensmarge`), gekalibreerd op de kettinganalyse |
 | `extrapolatie.json` | Regels lading/shuttle → voorspelde bestemming; `alleenOp` beperkt het doortrekken tot de Bentheimroute en de Gooilijn |
 | `heatmap_treinpassages.json` | Leeg en niet meer in gebruik; vangnet voor een oudere versie in de browseropslag die het bestand nog opvraagt. Mag bij een volgende release weg |
+| `aliassen.json` | Afkortingen, plaatsnamen, vervoerders, locseries en ladingen die de parser kent; nieuwe woorden horen hier, niet in de code |
 | `treinpatronen.json` | Bekende systemen met dagen, tijdvensters en frequentie (basis voor het verwachtingsbord) |
 | `werkzaamheden.json` | Geplande werkzaamheden (NS-opendata) — automatisch ververst door de werkzaamheden-workflow |
 | `spoorkaart.json` | Spoorgeometrie (NS Spoorkaart-API) — maandelijks ververst door de spoorkaart-workflow; ontbreekt hij, dan tekent de kaart lijnen tussen de trajectstations |
@@ -214,6 +215,12 @@ python3 chatmining/archief.py --database --groep "Groepsnaam"
 
 ```bash
 node chatmining/backtest.mjs /pad/naar/_chat.txt
+```
+
+**`chatmining/patronen.mjs`** — meet per weekdag hoe vaak de vaste treinen uit `treinpatronen.json` gezien zijn, in welk tijdvak en welke kant op, en telt treinnamen, bestemmingen, locseries en ladingen die de app nog niet kent. De uitvoer bevat alleen aantallen en losse woorden:
+
+```bash
+node chatmining/patronen.mjs chatmining/_chat-archief.txt
 ```
 
 **`chatmining/eenstation.mjs`** — onderzoekt spots met maar één herkend station: welke doelen de parser mist, en hoe goed de rijrichting te schatten is uit station, tijd, dag, vervoerder en lading (geleerd van oudere berichten, getoetst op nieuwere). Met `--schrijf` komt het model (alleen aantallen, geen berichten) in `richtingkennis.json`, waar de app het gebruikt.
@@ -324,6 +331,15 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.20.0 — Berichten beter begrepen
+
+- **Waar een trein vandaan komt** hoort niet meer bij de route: "Hgl ri Amf uit Bh" rijdt van Hengelo naar Amersfoort, en niet eerst terug naar Bad Bentheim. De app toont het als "Komt uit"
+- **Terloops genoemde stations** ("ri Amf, ingehaald in Dv", "volgt na trein uit Almelo") zijn geen tussenpunt meer, en "ri Kfh via Dv en Amf" gaat in de goede volgorde
+- **Tijden** als `13.07u` en `1307` vooraan, en richtingen als `->`, `→`, `r.i.`, `ri:` en `rtg` worden herkend
+- **Ladingen** op woordstam (ketelwagens, containertrein, kolen, staalrollen), meer **locseries** (145, 152, 203, 232, 266 en andere, mits met nummer; ook E186 942 en BR193 150) en **vervoerders** (Strukton, Hectorrail, KombiRail, voluit geschreven RailForce One en Rotterdam Rail Feeding)
+- Alle afkortingen, vervoerders, locseries en ladingen staan in één bestand: `aliassen.json`
+- **Meetlat**: `chatmining/patronen.mjs` telt per weekdag hoe vaak de vaste treinen rijden en welke woorden de app nog niet kent
 
 ### v5.19.0 — Sneller beginnen, grotere kaart
 

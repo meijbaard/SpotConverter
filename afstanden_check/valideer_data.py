@@ -10,6 +10,8 @@ Checks:
   - overige JSON-databestanden zijn geldige JSON
   - overgangen.json: trajectnamen in 'corridors' en 'mijden' bestaan
   - extrapolatie.json: trajectnamen in 'alleenOp' (globaal en per regel) bestaan
+  - aliassen.json: elke afkorting en plaats verwijst naar een bestaand station,
+    shuttles hebben een soort lading en patronen zijn geldige expressies
   - paden.json: codes liggen in het netwerk, opeenvolgende profielpunten liggen
     op één traject (fout) en direct naast elkaar (waarschuwing), minuten niet
     dalend, startminuten 0-59, 'geldig' als JJJJ-MM-DD of null, en de
@@ -161,6 +163,27 @@ def controleer_paden(trajecten, matrix, netwerk):
                                           f"{kmh:.0f} km/u (buiten {PAD_MIN_KMH}-{PAD_MAX_KMH})")
 
 
+def controleer_aliassen(stations):
+    """aliassen.json: verwijzingen naar stations, shuttles en patronen."""
+    aliassen = laad_json(os.path.join(ROOT, "aliassen.json")) or {}
+    for groep in ("afkortingen", "plaatsen", "codes"):
+        for naam, code in aliassen.get(groep, {}).items():
+            if code not in stations:
+                fouten.append(f"aliassen.json {groep}: {naam} -> {code} staat niet in stations.csv")
+    for naam in aliassen.get("shuttles", []):
+        if naam not in aliassen.get("ladingen", {}):
+            fouten.append(f"aliassen.json shuttles: {naam} heeft geen soort in 'ladingen'")
+    for code in aliassen.get("voorbehoud", {}).get("veldplaatsen", []):
+        if code not in stations:
+            fouten.append(f"aliassen.json veldplaatsen: {code} staat niet in stations.csv")
+    patronen = aliassen.get("locseries", {}).get("patronen", []) + [p for p, _ in aliassen.get("materieel", [])]
+    for patroon in patronen:
+        try:
+            re.compile(patroon)
+        except re.error as e:
+            fouten.append(f"aliassen.json: patroon {patroon} is ongeldig ({e})")
+
+
 def main():
     strikt = "--strikt" in sys.argv
 
@@ -238,6 +261,7 @@ def main():
             if naam not in namen:
                 fouten.append(f"extrapolatie.json {plek}: traject '{naam}' bestaat niet")
 
+    controleer_aliassen({code.upper() for code in stations})
     controleer_paden(trajecten, matrix, alle_traject_codes)
 
     for w in waarschuwingen:
