@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.21.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.22.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -34,7 +34,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 ## Wat kan de tool
 
 - 🔍 **Spot-analyse** — herkent tijd, station, richting, vervoerder, locnummer(s), lading, `llt`, `badl/ladl` (beladen/leeg aan de loc) en `(opz)` in vrije berichttekst; incl. NVR-prefixen (`6193 190`), onbekende nummers (`193 xxx`), vrije-veldlocaties (`Nieuwedijk (Hon - Dvc)`) en voluit geschreven richtingen
-- 📡 **Groepsradar** — plak een stuk groepschat (meerdere berichten): de radar herkent welke meldingen bij dezelfde trein horen, toont per trein de laatste positie, de komende doorkomsten met aftelklok en de afwijking t.o.v. het model
+- 📡 **Groepsradar** — plak een stuk groepschat (meerdere berichten): de radar herkent welke meldingen bij dezelfde trein horen, toont per trein de laatste positie, de komende doorkomsten met aftelklok en de afwijking t.o.v. het model; één tik op "Volledige analyse" opent de trein met tijdlijn, kaart en groepsbericht
 - 🏃 **"Haal ik hem nog?"** — bij een trein die nu onderweg is: per komend station een aftelklok, en met één tik op je locatie de haalbaarheid per fiets of auto (volledig op het apparaat)
 - 📋 **Verwachtingsbord** — welke vaste systemen (Katy, PCC, Volvo, Lovosice, …) rijden vandaag doorgaans, met tijdvenster — afgeleid uit 14 maanden groepsspots
 - 🗺️ **Routekaart** — elke analyse toont de route op een kaart van het spoornet (inline SVG, geen tiles of libraries), met spot-, doel- en eindpunt en bij een live trein de geschatte actuele positie; de spoorgeometrie komt uit de NS Spoorkaart-API (met schematische fallback)
@@ -54,7 +54,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 
 ## Gebruik
 
-1. Open **https://spotconverter.markeijbaard.nl**
+1. Open **https://spotconverter.tijmenopstoom.nl**
 2. Plak je spotbericht (of tik **📋 Plak** voor het klembord, of **Voorbeeld**)
 3. Zoek optioneel je doelstation op naam of afkorting — dan zie je de verwachte doorkomsttijd daar; je keuze wordt onthouden
 4. Kopieer of deel het gegenereerde groepsbericht
@@ -81,7 +81,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 **Siri Shortcut (kopiëren in WhatsApp → direct geanalyseerd):**
 
 1. Opdrachten-app → **+** → voeg toe: *"Haal inhoud van klembord op"* en *"Open URL"*
-2. URL: `https://spotconverter.markeijbaard.nl/?q=[Klembord]` (tik "Klembord" als variabele aan)
+2. URL: `https://spotconverter.tijmenopstoom.nl/?q=[Klembord]` (tik "Klembord" als variabele aan)
 3. Noem hem "SpotConverter". Gebruik: kopieer een spot in WhatsApp → *"Hey Siri, SpotConverter"* → de analyse staat klaar
 
 ### Android
@@ -155,7 +155,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 ├── .dockerignore           # wat er níét in de webroot hoort
 ├── .github/workflows/      # publiceren naar Pages + GHCR, CI (tests & datavalidatie)
 ├── *.csv / *.json          # datasets (zie hieronder)
-├── CNAME                   # spotconverter.markeijbaard.nl (alleen voor Pages)
+├── CNAME                   # spotconverter.tijmenopstoom.nl (alleen voor Pages)
 └── .nojekyll
 ```
 
@@ -280,7 +280,7 @@ Commit & push naar `main` publiceert. `.github/workflows/pages.yml` levert daarn
 
 | Doel | Wat | Waar het landt |
 |---|---|---|
-| GitHub Pages | de repo als Pages-artefact | `spotconverter.markeijbaard.nl` (CNAME + `.nojekyll`) |
+| GitHub Pages | de repo als Pages-artefact | `spotconverter.tijmenopstoom.nl` (CNAME + `.nojekyll`); de homeserver verwijst `spotconverter.markeijbaard.nl` door |
 | GHCR | een nginx-image met de repo erin | `ghcr.io/meijbaard/spotconverter:main` |
 
 De homeserver haalt dat image elke tien minuten op en draait het als container `spotconverter-site`. Beide doelen staan los van elkaar: gaat het publiceren van het image mis, dan wordt Pages gewoon bijgewerkt, en andersom. Zolang dat zo blijft, is terugvallen op Pages één DNS-wijziging. De serverkant staat in [`homemachines/spotconverter/`](https://github.com/meijbaard/homemachines); de achtergrond bij de verhuizing in [HOMESERVER-MIGRATIE.md](HOMESERVER-MIGRATIE.md).
@@ -333,13 +333,22 @@ MIT © 2025–2026 Mark Eijbaard
 
 ## Changelog
 
-### v5.21.0 — Locs in de goede kleuren
+### v5.22.0 — Tijmen op Stoom, en locs in de goede kleuren
 
+- SpotConverter staat op **spotconverter.tijmenopstoom.nl**, in de kleuren en met het logo van Tijmen op Stoom. Het oude adres verwijst door
+- **Elk tabblad heeft een eigen adres**: `/radar`, `/stations`, `/patronen` en `/kaart`. Je kunt ze delen en bewaren, en de terugknop werkt
 - **Vectrons** in de kleuren van ELL, RFO, Railpool en DB Cargo, en een witte en een rode. Zonder vervoerder is hij wit, of rood bij de nummers 193 3xx. De gele van NS verschijnt alleen nog als het bericht NS noemt
 - **Nieuw**: RFO 1800, V100 van RRF en VolkerRail, ICE, Mat '46, De Karel, Plan V RRReis, motorpost en stopmachine
 - **Wagons** opnieuw getekend als echte types, op dezelfde schaal als de locs: containers, trailers, auto's, ketels, gas, schuifwanden, staal, kolen, graan en kalk
 - **Twee locs** zie je nu allebei, en een onbekende serie krijgt een neutrale grijze loc in plaats van een gele NS 1607
 - De link naar Arthur's treinenpagina gaat bij de 1600, 1700, 1800, 186 en 189 naar de serie zelf
+
+### v5.21.0 — Van de radar naar de volledige analyse
+
+- **Volledige analyse** bij elke trein in de radar: één tik opent de doelkaart, de tijdlijn, de route op de kaart en het groepsbericht, met dezelfde tijden als in de radar. Een knop brengt je terug naar dezelfde trein
+- De analyse gebruikt **alle meldingen van de trein**: staat de richting of lading alleen in een eerdere melding, dan telt die mee. Wat de app alleen vermoedt, komt niet als melding in het groepsbericht
+- Staat de trein **stil**, dan zie je hoe lang het na vertrek nog rijden is in plaats van een kloktijd
+- **Kaart**: bij Rotterdam, Amsterdam, een groep, een eindpunt of de zoomknoppen beweegt de kaart er vloeiend heen. Rotterdam en Amsterdam gaan naar de havens. Wie op het apparaat weinig beweging kiest, springt er meteen heen
 
 ### v5.20.0 — Berichten beter begrepen
 
@@ -735,4 +744,4 @@ Gebouwd op een analyse van 14 maanden groepschat (25.000+ berichten, jul 2025 �
 
 ### v2.9.0
 
-- Deploy naar GitHub Pages op `spotconverter.markeijbaard.nl`; Station Zoeker; verbeterde ETA-logica
+- Deploy naar GitHub Pages op `spotconverter.tijmenopstoom.nl`; Station Zoeker; verbeterde ETA-logica

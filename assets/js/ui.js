@@ -12,6 +12,7 @@ import {
     aftelTekst, doelKaartHtml, escHtml, isLiveReis, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
 import { huidigDoel, kiesDoel } from './doelkiezer.js';
+import { radarHerkomstHtml } from './radar.js';
 import { foutDetails, herkendHtml, richtingKeuzes } from './herkenning.js';
 import { buildDienstregeling, dienstregelingTekst, stopTijden } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
@@ -89,7 +90,7 @@ export function routeNotitiesHtml(analysis, { metMarge = true } = {}) {
         notities.push(`<strong>Richting geschat: ${richting === 'oost' ? 'oostwaarts' : 'westwaarts'}</strong>. Die staat niet in het bericht; zo'n schatting klopt in ongeveer ${Math.round(goed * 100)}% van de gevallen. Weet je de richting? Zet er „ri” en een station bij`);
     }
     const land = analysis.parsedMessage?.richtingLand;
-    if (land && !analysis.doorgetrokkenNaar) {
+    if (land && !analysis.doorgetrokkenNaar && analysis.parsedMessage.routeCodes.length === 1) {
         notities.push(`gemeld is alleen <strong>ri ${escHtml(land.naam)}</strong>, zonder eindpunt; de tijden lopen tot ${escHtml(analysis.journey.at(-1).name)}`);
     }
     if (analysis.doorgetrokkenNaar) {
@@ -303,9 +304,11 @@ function setupDoelkeuze(analysis) {
 
 /** Brengt het antwoord in beeld na Plak, Voorbeeld of een gedeelde link. */
 export function scrollNaarResultaat() {
-    const blok = document.querySelector('#journey-output .doelkaart, #journey-output .geen-route');
-    if (!blok) return;
-    const { top, bottom } = blok.getBoundingClientRect();
+    const antwoord = document.querySelector('#journey-output .doelkaart, #journey-output .geen-route');
+    if (!antwoord) return;
+    // Boven een trein uit de radar staat waar die vandaan komt: dat hoort mee in beeld
+    const blok = document.querySelector('#journey-output .radar-herkomst') || antwoord;
+    const { top } = blok.getBoundingClientRect(), { bottom } = antwoord.getBoundingClientRect();
     if (top >= 0 && bottom <= window.innerHeight) return;
     const rustig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     blok.scrollIntoView({ behavior: rustig ? 'auto' : 'smooth', block: 'start' });
@@ -380,7 +383,8 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     const richtingNaam = (analysis.doorgetrokkenNaar && analysis.journey.find((s, i) => i > 0 && s.code === gemeld)?.name)
         || analysis.journey[analysis.journey.length - 1].name;
     const doorgetrokkenKop = analysis.doorgetrokkenNaar
-        ? ` · <span class="aanname">doorgetrokken naar ${escHtml(stationNaam(analysis.doorgetrokkenNaar))} (aanname)</span>` : '';
+        ? ` · <span class="aanname">doorgetrokken naar ${escHtml(stationNaam(analysis.doorgetrokkenNaar))} (aanname)</span>`
+        : analysis.radar?.doorgetrokken ? ' <span class="aanname">(aanname)</span>' : '';
 
     const headerHtml = `
       <div class="segment segment-wit journey-header">
@@ -408,7 +412,8 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     const inklappen = aantalTussen >= 4;
 
     const nu = new Date();
-    const isLive = isLiveReis(analysis.journey, nu);
+    const stil = !!analysis.naVertrek; // staat stil: rijtijden na vertrek, geen kloktijden
+    const isLive = !stil && isLiveReis(analysis.journey, nu);
 
     let timelineHtml = `<div class="journey-timeline${inklappen ? ' ingeklapt' : ''}" id="journey-timeline">`;
     analysis.journey.forEach((station, index) => {
@@ -420,11 +425,11 @@ export function displayResults(analysis, { doelCode = null } = {}) {
             ? `<div class="timeline-wait">${waitLabel}</div>` : '';
         const kopmakenHtml = station.kopmaken
             ? '<div class="timeline-wait">maakt hier kop</div>' : '';
-        const stop = (index > 0 && index < laatste) ? stopTijden(station) : null;
+        const stop = (!stil && index > 0 && index < laatste) ? stopTijden(station) : null;
         const stopHtml = stop
             ? `<div class="timeline-stop">aankomst ${stop.aankomst} · vertrek ${stop.vertrek}</div>` : '';
         const isSpot = index === 0;
-        const badge = tijdlijnBadgeHtml(station, isSpot);
+        const badge = tijdlijnBadgeHtml(station, isSpot, analysis.radar?.verwacht);
         const countdownHtml = (isLive && index > 0 && station.finalTime > nu)
             ? `<span class="countdown" aria-live="off" data-aftel="${station.finalTime.getTime()}">${overTekst((station.finalTime - nu) / 60000)}</span>` : '';
         const doelClass = (index === doel.index && doel.status === 'op-route') ? ' timeline-doel' : '';
@@ -448,7 +453,8 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     }
     const timelineSegment = `
       <div class="segment segment-wit timeline-block">
-        <h2 class="segment-titel">Verwachte doorkomst</h2>
+        <h2 class="segment-titel">${stil ? 'Rijtijd na vertrek' : 'Verwachte doorkomst'}</h2>
+        ${stil ? '<p class="route-notitie">De trein staat stil. Achter elk station staat hoe lang het na vertrek nog rijden is, in uren en minuten.</p>' : ''}
         ${routeNotitiesHtml(analysis, { metMarge: !margeInDoelkaart(analysis, doel.index) })}
         ${timelineHtml}
         ${legendaHtml(analysis.journey)}
@@ -457,30 +463,25 @@ export function displayResults(analysis, { doelCode = null } = {}) {
 
     // Onderschepping: alleen bij een trein die nu onderweg is
     const onderscheppingHtml = isLive ? `
-      <div class="segment segment-groen onderschepping-block">
+      <div class="segment segment-waas onderschepping-block">
         <h2 class="segment-titel">Haal ik hem nog?</h2>
         <p class="somda-bron">Op basis van je locatie en de verwachte doorkomsten.</p>
         <button id="onderschepping-btn" class="btn" type="button">${icoon('plaats')}<span>Check vanaf mijn locatie</span></button>
         <div id="onderschepping-output"></div>
       </div>` : '';
 
-    const somdaHtml = buildSomdaBlock(doel.station);
+    const somdaHtml = stil ? '' : buildSomdaBlock(doel.station);
 
     // Dienstregeling in doorkomststaat-stijl (Courier, kader, logo erboven)
     const staatOpen = journeyOutput.querySelector('.staat-block')?.open;
-    const staat = buildDienstregeling(analysis, new Date(), { targetCode });
+    const staat = stil ? null : buildDienstregeling(analysis, new Date(), { targetCode });
     const staatHtml = staat ? `
       <details class="segment segment-wit staat-block uitklap"${staatOpen ? ' open' : ''}>
         <summary><h2 class="segment-titel">Dienstregeling</h2></summary>
         <div class="staat-kader-wrap">
           <div class="staat-vel">
             <div class="staat-merk">
-              <span class="logo-dot">
-                <svg class="brand-logo" viewBox="0 0 100 35" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M 5 15 C 5 5, 15 5, 25 15 S 45 35, 55 25 C 65 15, 75 15, 85 25" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M 75 15 C 75 5, 85 5, 95 15" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
+              <img class="brand-logo" src="assets/images/logo.webp" width="111" height="140" alt="" />
               <span class="staat-merknaam">SpotConverter</span>
             </div>
             <div class="staat-titel">DIENSTREGELING</div>
@@ -501,7 +502,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
         tijdelijk: !!doelCode && bewaardDoel !== doelCode,
         tijdelijkVoor: doelCode && bewaardDoel !== doelCode ? bewaardDoel : null
     });
-    kaartVan = [analysis.journey, targetCode];
+    kaartVan = [analysis.journey, targetCode, { rijdt: !stil, verwacht: !!analysis.radar?.verwacht }];
     const kaartBlok = kaartSegmentHtml(...kaartVan);
     const stationInfoBlok = '<div id="stationinfo-block"></div>';
 
@@ -510,7 +511,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     // werkzaamheden, stationsinfo, somda) en het grote werk (tijdlijn, kaart,
     // dienstregeling). Op mobiel bepaalt CSS de volgorde per blok.
     journeyOutput.innerHTML = `
-      ${herkendHtml(analysis)}
+      ${analysis.radar ? radarHerkomstHtml(analysis.radar) : herkendHtml(analysis)}
       ${doelkaart}
       <div class="resultaat-grid">
         <div class="res-smal">${headerHtml}${werkzaamhedenBlok}${stationInfoBlok}${somdaHtml}</div>
@@ -645,7 +646,7 @@ function buildSomdaBlock(station) {
     const url = `https://somda.nl/feeds/image/${encodeURIComponent(code)}/${dag}/${tijd}/?limit=8&fg-color=22302a&bg-color=ffffff`;
 
     return `
-      <div class="segment segment-groen somda-block">
+      <div class="segment segment-waas somda-block">
         <h2 class="segment-titel">Rond jouw doorkomst in ${station.name}</h2>
         <button class="somda-img-wrap somda-zoom-knop" type="button" title="Tik om te vergroten" aria-label="Doorkomststaat vergroten">
           <img src="${url}" alt="Doorkomststaat ${station.name} rond ${station.time} (bron: somda.nl)"

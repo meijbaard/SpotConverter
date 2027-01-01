@@ -110,7 +110,7 @@ export function buildDienstregeling(analysis, datum = new Date(), { targetCode =
         snelheidRegel: `RIJSNELHEID : ±${analysis.avgSpeedKmu || REKEN_SNELHEID_KMU} km/u (verwacht)`,
         padRegel: pad ? `PAD         : ${padTekst(pad)}` : null,
         legendaRegel: 'V = vertrek · D = doorkomst · A = aankomst',
-        bronRegel: 'Berekend door SpotConverter · spotconverter.markeijbaard.nl',
+        bronRegel: 'Berekend door SpotConverter · spotconverter.tijmenopstoom.nl',
         rijen,
         bestandsnaam: `dienstregeling-${eerste.code.toLowerCase()}-${eind.code.toLowerCase()}.pdf`
     };

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { laadTestData } from './helpers/data.mjs';
 import { getState } from '../assets/js/state.js';
 import {
-    afstandTotLijn, begrens, bereid, groepNaam, infoHtml, kaartNaam, lijnenSvg, naarWereld, omhullende, passend, puntenSvg, raak,
+    afstandTotLijn, begrens, bereid, groepNaam, infoHtml, kaartNaam, lijnenSvg, naarWereld, omhullende, passend, puntenSvg, raak, vlucht,
     zichtbareEindpunten, zoomRond
 } from '../assets/js/groepenkaart.js';
 
@@ -167,4 +167,22 @@ test('uitleg: groep met eindpunten per gebied, punt met doelstationknop alleen i
 test('leesbare namen op de kaart', () => {
     assert.deepEqual(['ASD', 'HT', 'AHBF', 'BRMET', 'HGLO'].map(kaartNaam), ['Amsterdam', 'Den Bosch', 'Aachen', 'Meteren', 'Hengelo Oost']);
     assert.deepEqual(ruw.groepen.map(groepNaam), ['Bentheimroute', 'Betuweroute', 'Brabantroute', 'IJssellijn', 'Limburgroute', 'Zeeuwselijn']);
+});
+
+test('vlucht: begint en eindigt precies goed, schokt niet en zoomt onderweg iets uit', () => {
+    const maat = { b: 1000, h: 700 };
+    const midden = ({ k, x, y }) => [(maat.b / 2 - x) / k, (maat.h / 2 - y) / k];
+    const beeld = ([x, y], k) => ({ k, x: maat.b / 2 - x * k, y: maat.h / 2 - y * k });
+    const rotterdam = beeld([200, 600], 8), amsterdam = beeld([420, 420], 9), heel = beeld([500, 500], 0.7);
+    for (const [van, naar] of [[heel, rotterdam], [rotterdam, amsterdam], [amsterdam, heel], [heel, beeld([500, 500], 3)], [heel, heel]]) {
+        const { duur, op } = vlucht(van, naar, maat);
+        assert.ok(duur >= 250 && duur <= 1400);
+        assert.deepEqual(op(1), naar);
+        const start = op(0);
+        assert.ok(Math.abs(start.k - van.k) < 1e-6 && Math.hypot(midden(start)[0] - midden(van)[0], midden(start)[1] - midden(van)[1]) < 1e-6);
+        const bijna = op(0.9999);
+        assert.ok(Math.abs(bijna.k / naar.k - 1) < 1e-3 && Math.hypot(midden(bijna)[0] - midden(naar)[0], midden(bijna)[1] - midden(naar)[1]) < 0.1);
+        for (let t = 0; t <= 1; t += 0.05) assert.ok(Object.values(op(t)).every(Number.isFinite));
+    }
+    assert.ok(vlucht(rotterdam, amsterdam, maat).op(0.5).k < 8);
 });

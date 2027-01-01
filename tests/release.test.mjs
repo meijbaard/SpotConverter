@@ -111,3 +111,10 @@ test('hooguit twintig tekeningen van Arthur, allemaal genoemd en in de kleine ve
         assert.ok(hoogte <= 40, `${naam} is ${hoogte} hoog`);
     }
 });
+
+test('elk tabblad heeft een adres dat de server kent', () => {
+    const paden = [...lees('assets/js/app.js').match(/const TABPADEN = \{([^}]*)\}/)[1].matchAll(/(\w+): '([^']*)'/g)];
+    assert.deepEqual(paden.map(m => m[1]), [...lees('index.html').matchAll(/data-tab="(\w+)"/g)].map(m => m[1]));
+    const server = lees('docker/nginx.conf').match(/location ~ \^\/\(([^)]*)\)\$ /)[1].split('|');
+    assert.deepEqual(paden.map(m => m[2].slice(1)).filter(Boolean).sort(), server.sort());
+});

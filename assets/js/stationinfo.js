@@ -134,7 +134,7 @@ export async function haalStationInfo(code, { fetchFn = globalThis.fetch, timeou
     if (mislukt.length === 2) {
         return {
             gelukt: false,
-            html: `<div class="segment segment-groen stationinfo-segment">
+            html: `<div class="segment segment-waas stationinfo-segment">
         <h2 class="segment-titel">Op ${escHtml(stationNaam(code))}</h2>
         <p class="stationinfo-mis">OV-fiets en voorzieningen zijn nu niet op te halen.</p>
         <p class="somda-bron">bron: NS (places)</p></div>`
@@ -146,7 +146,7 @@ export async function haalStationInfo(code, { fetchFn = globalThis.fetch, timeou
     const html = infoHtml(code, info, mislukt);
     return {
         gelukt: mislukt.length === 0,
-        html: html ? `<div class="segment segment-groen stationinfo-segment">${html}</div>` : ''
+        html: html ? `<div class="segment segment-waas stationinfo-segment">${html}</div>` : ''
     };
 }
 

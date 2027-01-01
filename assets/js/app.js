@@ -1,20 +1,27 @@
 // app.js
 import { initializeData, gegevensUitOpslag, laadKaartdata } from './api.js';
 import { analyseerSpot } from './richting.js';
-import { leesSpot, renderRadar } from './radar.js';
+import { leesSpot, radarAnalyse, radarTrein, renderRadar, toonRadarTrein } from './radar.js';
+import { buildGroupMessage } from './message.js';
 import { huidigDoel, initDoelkiezer, kiesDoel } from './doelkiezer.js';
 import { toonGroepenkaart } from './groepenkaart.js';
 import { zoekStations } from './zoeker.js';
 import * as UI from './ui.js';
 
+const TITEL = document.title;
 const EXAMPLE_MESSAGE = '13:07 Bh ri Asd RFO 193 150 met keteltrein';
 
 let spotWacht = null;
 let radarWacht = null;
 let searchDebounceTimeout = null;
+let uitRadar = null; // { trein, tekst } als de analyse uit de radar komt en het bericht niet is aangepast
 let laatsteAnalyse = null; // voor de stations op de route in het zoekveld
 
 const MAX_ZOEKRESULTATEN = 60;
+
+// Elk tabblad heeft een eigen adres; docker/nginx.conf geeft op die adressen de app
+const TABPADEN = { spot: '/', radar: '/radar', zoeker: '/stations', patronen: '/patronen', kaart: '/kaart' };
+const tabUitAdres = () => Object.keys(TABPADEN).find(tab => TABPADEN[tab] === window.location.pathname) || 'spot';
 
 // De pagina is meteen te gebruiken; rekenen kan zodra de gegevens er zijn
 let klaar = false;
@@ -27,6 +34,7 @@ const wachtHtml = () => `<p class="muted">${mislukt ? 'Nog geen gegevens: zie de
 
 function initApp() {
     setupEventListeners();
+    if (tabUitAdres() !== 'spot') openTabUitAdres();
     document.querySelector('#laad-melding button')?.addEventListener('click', laadGegevens);
     window.addEventListener('online', () => { if (!klaar) laadGegevens(); });
 
@@ -122,14 +130,22 @@ function registerServiceWorker() {
     });
 }
 
+function openTabUitAdres() {
+    document.querySelector(`.tab-btn[data-tab="${tabUitAdres()}"]`)?.click();
+}
+
 // Koppelt alle acties in de HTML aan de JavaScript-logica
 function setupEventListeners() {
+    // Terug en vooruit in de browser wisselen van tabblad
+    window.addEventListener('popstate', openTabUitAdres);
     const tabContainer = document.getElementById('tab-container');
     if (tabContainer) {
         tabContainer.addEventListener('click', function (e) {
             const btn = e.target.closest('.tab-btn');
             if (!btn) return;
             const tabId = btn.getAttribute('data-tab');
+            if (tabUitAdres() !== tabId) window.history.pushState(null, '', TABPADEN[tabId]);
+            document.title = tabId === 'spot' ? TITEL : `${btn.textContent.trim()} – SpotConverter`;
             document.querySelectorAll('.tab-btn').forEach(b => {
                 b.classList.toggle('active', b === btn);
                 b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
@@ -165,6 +181,19 @@ function setupEventListeners() {
         verwerkSpot();
         schuifNaarResultaat();
         document.querySelector('.doelkaart-station-naam')?.focus({ preventScroll: true });
+    });
+
+    // Van de radar naar de volledige analyse van één trein, en terug
+    document.getElementById('radar-output')?.addEventListener('click', e => {
+        const knop = e.target.closest('[data-trein]');
+        if (knop) openUitRadar(knop.dataset.trein);
+    });
+    document.getElementById('journey-output')?.addEventListener('click', e => {
+        if (!e.target.closest('[data-terug-radar]')) return;
+        const trein = uitRadar?.trein;
+        const tab = document.querySelector('.tab-btn[data-tab="radar"]');
+        tab?.click();
+        if (!toonRadarTrein(trein)) tab?.focus(); // de radar toont intussen andere berichten
     });
 
     // Plak-knop: één tik om het klembord in te lezen (grote tijdwinst op mobiel)
@@ -208,6 +237,7 @@ function setupEventListeners() {
     // Footerlinks naar tabbladen: activeer de bijbehorende tab-knop
     document.querySelectorAll('[data-tab-link]').forEach(link => {
         link.addEventListener('click', e => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return; // in een nieuw tabblad openen
             e.preventDefault();
             const doel = link.getAttribute('data-tab-link');
             document.querySelector(`.tab-btn[data-tab="${doel}"]`)?.click();
@@ -241,6 +271,20 @@ function setupEventListeners() {
     }
 }
 
+/** Toont een trein uit de radar als volledige analyse; het bericht komt in het veld te staan. */
+function openUitRadar(id) {
+    const trein = radarTrein(id);
+    const analyse = trein && radarAnalyse(trein);
+    const veld = document.getElementById('whatsappMessage');
+    if (!analyse || !veld) return;
+    veld.value = buildGroupMessage(analyse, { includeEta: false });
+    uitRadar = { trein, tekst: veld.value };
+    document.querySelector('.tab-btn[data-tab="spot"]')?.click();
+    verwerkSpot();
+    schuifNaarResultaat();
+    document.querySelector('.doelkaart-station-naam')?.focus({ preventScroll: true });
+}
+
 /** Vanaf de kaart: het doelstation instellen en laten zien waar dat staat. */
 function kiesDoelEnToonSpot(code) {
     kiesDoel(code);
@@ -256,6 +300,7 @@ function schuifNaarResultaat() {
 }
 
 function verwerkRadar() {
+    clearTimeout(radarWacht);
     const tekst = document.getElementById('radarInput')?.value || '';
     const uitvoer = document.getElementById('radar-output');
     if (!klaar) {
@@ -283,6 +328,7 @@ function verwerkSpot() {
 
 function processMessage() {
     const messageInput = document.getElementById('whatsappMessage')?.value;
+    if (uitRadar?.tekst !== messageInput) uitRadar = null;
     // De uitlegsectie is de landingservaring: zichtbaar zolang er nog geen
     // spot geplakt is, daarna maakt hij plaats voor de analyse
     const uitleg = document.getElementById('uitleg');
@@ -303,9 +349,13 @@ function processMessage() {
         return;
     }
 
-    const { parsed, spotDatum } = leesSpot(messageInput);
-
-    laatsteAnalyse = analyseerSpot(parsed, { spotDatum });
+    // Zolang het bericht uit de radar niet is aangepast, telt wat de radar van de trein weet
+    if (uitRadar) {
+        laatsteAnalyse = radarAnalyse(uitRadar.trein);
+    } else {
+        const { parsed, spotDatum } = leesSpot(messageInput);
+        laatsteAnalyse = analyseerSpot(parsed, { spotDatum });
+    }
     UI.displayResults(laatsteAnalyse);
 }
 

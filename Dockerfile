@@ -23,7 +23,7 @@ COPY . /usr/share/nginx/html/
 LABEL org.opencontainers.image.title="SpotConverter" \
       org.opencontainers.image.description="Webapp voor treinspotters: WhatsApp-spotberichten naar route, materieel en doorkomsttijden" \
       org.opencontainers.image.source="https://github.com/meijbaard/SpotConverter" \
-      org.opencontainers.image.url="https://spotconverter.markeijbaard.nl" \
+      org.opencontainers.image.url="https://spotconverter.tijmenopstoom.nl" \
       org.opencontainers.image.licenses="MIT"
 
 EXPOSE 80
