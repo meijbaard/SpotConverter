@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.23.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.23.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -332,6 +332,11 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.23.1 — Nieuwe foto en het juiste icoon
+
+- Nieuwe foto van Oma Stoomlok op de startpagina, ook bij gedeelde links
+- De iconen hebben nieuwe bestandsnamen, zodat browsers het oude groene icoon niet uit hun cache blijven tonen
 
 ### v5.23.0 — Delen, toegankelijkheid en een nieuwe 404-pagina
 
