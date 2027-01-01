@@ -24,7 +24,7 @@ const state = {
         exact: {},
         types: {},
         wagons: {},
-        default: "default-loc.png"
+        default: "loc_neutraal.svg"
     },
     
     // Bewaart de actuele status van de analyse

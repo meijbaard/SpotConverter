@@ -1,4 +1,5 @@
 // ui.js
+import { treinBeelden } from './beelden.js';
 import { WEEKDAGEN, besteDagen, bordKernzin, verwachtVandaag, werkOpBord } from './bord.js';
 import { icoon } from './iconen.js';
 import { getState, getStationByCode } from './state.js';
@@ -216,45 +217,6 @@ export function renderPatronen() {
     renderVerwachtingsbord();
 }
 
-function getTrainInfoImages(parsedMessage) {
-    const db = getState().materieelDatabase;
-    let images = [];
-    const sortedTypes = Object.keys(db.types || {}).sort((a, b) => b.length - a.length);
-
-    // Treinstel/museummaterieel (Plan V, Mat '54, ...) heeft eigen tekening en geen wagons
-    if (parsedMessage.stock) {
-        const stockImage = db.namen?.[parsedMessage.stock.toLowerCase()];
-        if (stockImage) return [{ src: `assets/images/${stockImage}` }];
-    }
-
-    if (parsedMessage.locomotive) {
-        const locoClean = parsedMessage.locomotive.replace(/[\s-]/g, '');
-        let locoImageFile = db.exact?.[locoClean];
-
-        if (locoImageFile) {
-            images.push({ src: `assets/images/${locoImageFile}`});
-        } else {
-            for (const type of sortedTypes) {
-                if (locoClean.startsWith(type)) {
-                    locoImageFile = db.types[type];
-                    images.push({ src: `assets/images/${locoImageFile}`});
-                    break;
-                }
-            }
-        }
-    }
-    if (images.length === 0 && db.default) {
-         images.push({ src: `assets/images/${db.default}`});
-    }
-
-    if (parsedMessage.cargo && db.wagons?.[parsedMessage.cargo]) {
-        for (let i = 0; i < 4; i++) {
-            images.push({ src: `assets/images/${db.wagons[parsedMessage.cargo]}`});
-        }
-    }
-    return images;
-}
-
 /** Vult het groepsbericht in de doelkaart en koppelt Kopieer en Deel. */
 function setupWhatsAppBlock(analysis, targetCode) {
     const checkbox = document.getElementById('wa-include-eta');
@@ -364,13 +326,13 @@ export function displayResults(analysis, { doelCode = null } = {}) {
         return;
     }
 
-    const images = getTrainInfoImages(analysis.parsedMessage);
-    const imagesHtml = images.map(img => `<img src="${img.src}" alt="" onerror="this.style.display='none'" />`).join('');
+    const images = treinBeelden(analysis.parsedMessage);
+    const imagesHtml = images.map(img => `<img src="assets/images/${img}" alt="" onerror="this.style.display='none'" />`).join('');
 
     const cargoNamen = { 'uc': 'unit cargo-trein', 'militair': 'militaire trein' };
     let cargoText = "goederentrein";
     if (analysis.parsedMessage.stock) {
-        cargoText = "treinstel";
+        cargoText = analysis.parsedMessage.stock === 'Stopmachine' ? 'werktrein' : 'treinstel';
     } else if (analysis.parsedMessage.llt) {
         cargoText = "losse lok (llt)";
     } else if (analysis.parsedMessage.cargo) {

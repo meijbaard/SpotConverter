@@ -2,6 +2,7 @@
 // draagt en dat de service worker de hele app-shell precachet.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { alleBeelden } from '../assets/js/beelden.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -94,7 +95,19 @@ test('elk databestand dat api.js laadt gaat bij de installatie in de opslag', ()
 
 test('elke tekening uit materieel.json gaat in de opslag', () => {
     const db = JSON.parse(lees('materieel.json'));
-    const nodig = new Set([db.exact, db.types, db.namen, db.wagons].flatMap(groep => Object.values(groep)));
-    assert.deepEqual([...nodig].filter(naam => !lijst('EXTRA_STATIC_URLS').includes(naam)), []);
+    const inOpslag = [...lijst('EXTRA_STATIC_URLS'), db.default];
+    assert.deepEqual(alleBeelden(db).filter(naam => !inOpslag.includes(naam)), []);
+    assert.deepEqual(inOpslag.filter(naam => !alleBeelden(db).includes(naam)), []);
     for (const naam of lijst('EXTRA_STATIC_URLS')) readFileSync(join(ROOT, 'assets/images', naam));
+});
+
+test('hooguit twintig tekeningen van Arthur, allemaal genoemd en in de kleine versie', () => {
+    const { tekeningen } = JSON.parse(lees('materieel.json')).arthur;
+    assert.ok(tekeningen.length <= 20);
+    const png = readdirSync(join(ROOT, 'assets/images')).filter(f => f.endsWith('.png') && !/icon|manifest/.test(f));
+    assert.deepEqual(png.sort(), [...tekeningen].sort()); // eigen tekeningen zijn svg
+    for (const naam of tekeningen) {
+        const hoogte = readFileSync(join(ROOT, 'assets/images', naam)).readUInt32BE(20);
+        assert.ok(hoogte <= 40, `${naam} is ${hoogte} hoog`);
+    }
 });

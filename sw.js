@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.20.0';
+const VERSION = 'v5.21.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   'assets/fonts/figtree-latin.woff2',
   'assets/js/thema.js',
   'assets/js/iconen.js',
+  'assets/js/beelden.js',
   'assets/js/bord.js',
   'assets/js/app.js',
   'assets/js/state.js',
@@ -45,7 +46,7 @@ const PRECACHE_URLS = [
   'manifest.json',
   'assets/images/favicon.svg',
   'assets/images/apple-touch-icon.png',
-  'assets/images/default-loc.png'
+  'assets/images/loc_neutraal.svg'
 ];
 
 // Zonder deze bestanden start de app niet of rekent hij anders dan online. Lukt er één
@@ -70,8 +71,13 @@ const DATA_URLS = [
 // Fijn om te hebben, maar de app kan zonder: kaart, werkzaamheden en tekeningen
 const EXTRA_DATA_URLS = ['werkzaamheden.json', 'spoorkaart.json', 'nl_omtrek.json', 'spotgroepen.json'];
 const EXTRA_STATIC_URLS = [
-  '10100_.png', '186_.png', '189_.png', '18_.png', '193_.png', '2454.png', '4402.png', '64_.png', '9902.png', '9904.png',
-  'bulk.png', 'container.png', 'dicht.png', 'ketel.png', 'mat24.png', 'mat54.png', 'planv.png', 'trailer.png'
+  '10100_.png', '186_.png', '189_.png', '18_.png', '18_rfo.png', '193_.png', '2454.png', '64_.png',
+  '9904.png', 'ice.png', 'mat24.png', 'mat46.png', 'mat54.png', 'motorpost.png', 'planv.png',
+  'planv_karel.png', 'planv_rrreis.png', 'stopmachine.png', 'v100_rrf.png', 'v100_volkerrail.png',
+  'vectron_dbc.svg', 'vectron_ell.svg', 'vectron_railpool.svg', 'vectron_rfo.svg', 'vectron_rood.svg',
+  'vectron_wit.svg', 'wagon_auto.svg', 'wagon_container.svg', 'wagon_container2.svg', 'wagon_dicht.svg',
+  'wagon_gas.svg', 'wagon_graan.svg', 'wagon_kalk.svg', 'wagon_ketel.svg', 'wagon_ketel2.svg',
+  'wagon_kolen.svg', 'wagon_staal.svg', 'wagon_trailer.svg', 'wagon_trailer2.svg'
 ].map(naam => `assets/images/${naam}`);
 
 const DATA_EXTENSIONS = /\.(csv|json)$/;

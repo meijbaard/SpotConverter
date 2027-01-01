@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.20.0 · **Licentie:** MIT
+**Live:** https://spotconverter.markeijbaard.nl · **Versie:** 5.21.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -128,6 +128,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── app.js          # initialisatie & event handling
 │       ├── state.js        # centrale state
 │       ├── api.js          # data laden (CSV/JSON)
+│       ├── beelden.js      # kiest loc- en wagontekeningen bij een spot
 │       ├── parser.js       # berichtparser (incl. spottersaliassen zoals RH → Rheine)
 │       ├── routing.js      # routeanalyse & ETA-berekening
 │       ├── richting.js     # schat de richting bij een spot met één station
@@ -319,7 +320,7 @@ Issues en pull requests welkom via [GitHub Issues](https://github.com/meijbaard/
 - **[ProRail spoorkaart](https://www.prorail.nl/siteassets/homepage/reizen/documenten/pr_spoorkaart_nl2024_web.pdf)** — basis voor trajecten.json
 - **[ProRail Basiskaart](https://data.overheid.nl/dataset/prorail-basiskaart)** (open data, CC-BY 4.0) — kopie van 31 december 2026 in `afstanden_check/prorail/` (GeoJSON, gzip); spoorligging voor de afstanden langs het spoor en voor de spotplekken Bathmen, Teuge en Assel
 - **[michaeldittrich.de](https://www.michaeldittrich.de/abkuerzungen/index.php)** — Duitse stationsafkortingen
-- **[Arthur's Treinenpagina](https://www.arthurstreinenpagina.nl)** — locomotief- en wagonafbeeldingen
+- **[Arthur's Treinenpagina](https://www.arthurstreinenpagina.nl)** — twintig tekeningen van locs en treinstellen (de namen staan in `materieel.json`). De Vectrons, de neutrale loc en de wagons zijn eigen tekeningen uit `tekeningen/maak_tekeningen.py`
 - **OpenStreetMap / Nominatim** — stationscoördinaten (© OSM-bijdragers)
 
 ---
@@ -331,6 +332,14 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.21.0 — Locs in de goede kleuren
+
+- **Vectrons** in de kleuren van ELL, RFO, Railpool en DB Cargo, en een witte en een rode. Zonder vervoerder is hij wit, of rood bij de nummers 193 3xx. De gele van NS verschijnt alleen nog als het bericht NS noemt
+- **Nieuw**: RFO 1800, V100 van RRF en VolkerRail, ICE, Mat '46, De Karel, Plan V RRReis, motorpost en stopmachine
+- **Wagons** opnieuw getekend als echte types, op dezelfde schaal als de locs: containers, trailers, auto's, ketels, gas, schuifwanden, staal, kolen, graan en kalk
+- **Twee locs** zie je nu allebei, en een onbekende serie krijgt een neutrale grijze loc in plaats van een gele NS 1607
+- De link naar Arthur's treinenpagina gaat bij de 1600, 1700, 1800, 186 en 189 naar de serie zelf
 
 ### v5.20.0 — Berichten beter begrepen
 

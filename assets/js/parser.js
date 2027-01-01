@@ -291,10 +291,12 @@ export function parseMessage(bericht) {
     // ('193 xxx') en de Duitse schrijfwijze '193er'.
     const locos = [];
     for (const m of messageVoorLoco.matchAll(woorden.locRe)) {
-        const serie = woorden.nvr[m[1]] || m[1] || m[3];
+        const serie = woorden.nvr[m[1]] || (m[1] || m[3]).toUpperCase().replace(/\s/g, ''); // 'v 100' -> V100
         const nummer = (m[2] || m[4])?.toLowerCase();
         locos.push(nummer ? `${serie} ${nummer}` : serie);
     }
+    // Een ICE naast een loc is een andere trein ('wacht op de ICE')
+    if (locos.length && parsed.stock === 'ICE') parsed.stock = null;
     if (locos.length) {
         parsed.locomotive = [...new Set(locos)].join(' + ');
         if (/\b(opz|opzending)\b/i.test(message)) {

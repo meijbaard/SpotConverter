@@ -370,8 +370,7 @@ select.input { appearance: auto; }
 .train-info-container { display: flex; flex-direction: column; gap: 0.55rem; }
 .train-visualization { display: flex; align-items: flex-end; overflow-x: auto; white-space: nowrap; padding-bottom: 5px; }
 [data-thema="donker"] .train-visualization { background: var(--tekening); border-radius: var(--hoek); padding: 0.5rem 0.6rem 0.4rem; width: fit-content; max-width: 100%; }
-.train-visualization img { height: 40px; margin-right: -10px; display: inline-block; }
-.train-visualization img:first-child { margin-right: -2px; }
+.train-visualization img { height: 40px; flex-shrink: 0; display: inline-block; }
 .train-details { font-size: var(--letter-bij); line-height: var(--regel); }
 .train-details p { margin: 0; }
 .train-details p:first-child { font-family: var(--display); font-size: var(--letter-kop); color: var(--groen-donker); }

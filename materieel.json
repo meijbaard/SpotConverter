@@ -1,55 +1,147 @@
 {
+  "_comment": "Welke tekening uit assets/images bij een spot hoort (assets/js/beelden.js). exact = volledig nummer; types = serie, met eventueel per vervoerder een eigen kleur: 'genoemd' (woord in het bericht) gaat voor 'vervoerder', dan 'reeks' (begin van het nummer) en 'anders'; zelfdeAls = series die er hetzelfde uitzien; ladingwoorden = woord in de lading dat een andere wagon kiest dan de soort. arthur.tekeningen = tekeningen van Arthur's treinenpagina: hooguit twintig, alleen de kleine versie. De overige maakt tekeningen/maak_tekeningen.py.",
   "exact": {
     "2454": "2454.png",
-    "4402": "4402.png",
-    "9902": "9902.png",
+    "4402": "18_.png",
+    "9902": "18_.png",
     "9904": "9904.png"
   },
   "types": {
-    "18": "18_.png",
+    "18": {
+      "vervoerder": {
+        "RFO": "18_rfo.png"
+      },
+      "anders": "18_.png"
+    },
     "64": "64_.png",
     "186": "186_.png",
     "189": "189_.png",
-    "193": "193_.png",
+    "193": {
+      "genoemd": {
+        "witte?": "vectron_wit.svg",
+        "rode?|rood": "vectron_rood.svg",
+        "NS": "193_.png",
+        "railpool": "vectron_railpool.svg",
+        "ELL": "vectron_ell.svg"
+      },
+      "vervoerder": {
+        "RFO": "vectron_rfo.svg",
+        "DBC": "vectron_dbc.svg"
+      },
+      "reeks": {
+        "1933": "vectron_rood.svg"
+      },
+      "anders": "vectron_wit.svg"
+    },
+    "V100": {
+      "vervoerder": {
+        "RRF": "v100_rrf.png"
+      },
+      "anders": "v100_volkerrail.png"
+    },
     "10100": "10100_.png"
+  },
+  "zelfdeAls": {
+    "16": "18",
+    "17": "18",
+    "192": "193",
+    "194": "193",
+    "383": "193",
+    "5370": "193",
+    "386": "186",
+    "203": "V100"
   },
   "namen": {
     "plan v": "planv.png",
     "mat '64": "planv.png",
     "mat '54": "mat54.png",
     "hondekop": "mat54.png",
-    "mat '24": "mat24.png"
+    "mat '24": "mat24.png",
+    "mat '46": "mat46.png",
+    "de karel": "planv_karel.png",
+    "plan v rrreis": "planv_rrreis.png",
+    "motorpost": "motorpost.png",
+    "ice": "ice.png",
+    "stopmachine": "stopmachine.png"
+  },
+  "ladingwoorden": {
+    "staal": "staal|coil|walsdraad|shimm|plakken"
   },
   "wagons": {
-    "ketel": "ketel.png",
-    "container": "container.png",
-    "trailer": "trailer.png",
-    "auto": "trailer.png",
-    "dicht": "dicht.png",
-    "staal": "dicht.png",
-    "graan": "bulk.png"
+    "container": [
+      "wagon_container.svg",
+      "wagon_container2.svg"
+    ],
+    "trailer": [
+      "wagon_trailer.svg",
+      "wagon_trailer2.svg"
+    ],
+    "auto": "wagon_auto.svg",
+    "ketel": [
+      "wagon_ketel.svg",
+      "wagon_ketel2.svg"
+    ],
+    "gas": "wagon_gas.svg",
+    "dicht": "wagon_dicht.svg",
+    "staal": "wagon_staal.svg",
+    "bulk": "wagon_kolen.svg",
+    "graan": "wagon_graan.svg",
+    "kalk": "wagon_kalk.svg",
+    "uc": [
+      "wagon_ketel.svg",
+      "wagon_dicht.svg",
+      "wagon_staal.svg",
+      "wagon_ketel2.svg"
+    ]
   },
-  "default": "default-loc.png",
+  "default": "loc_neutraal.svg",
   "arthur": {
     "base": "https://www.arthurstreinenpagina.nl/",
     "series": {
-      "186": "Locs/Elektrische%20locomotieven/menu.html",
-      "189": "Locs/Elektrische%20locomotieven/menu.html",
-      "193": "Locs/Elektrische%20locomotieven/menu.html",
-      "18": "Locs/Elektrische%20locomotieven/menu.html",
+      "186": "Locs/Elektrische%20locomotieven/TRAXX%20F140%20MS2/TRAXX%20F140%20MS2/menu.html",
+      "189": "Locs/Elektrische%20locomotieven/Siemens%20ES%2064%20F4/Siemens%20ES%2064%20F4/menu.html",
+      "18": "Locs/Elektrische%20locomotieven/1800/1800/menu.html",
       "10100": "Locs/Elektrische%20locomotieven/menu.html",
       "64": "Locs/Diesel%20locomotieven/menu.html",
       "2454": "Locs/Diesel%20locomotieven/menu.html",
       "4402": "Locs/Diesel%20locomotieven/menu.html",
       "9902": "Locs/Diesel%20locomotieven/menu.html",
-      "9904": "Locs/Diesel%20locomotieven/menu.html"
+      "9904": "Locs/Diesel%20locomotieven/menu.html",
+      "17": "Locs/Elektrische%20locomotieven/1700/1700/menu.html",
+      "16": "Locs/Elektrische%20locomotieven/1600/1600/menu.html",
+      "203": "Locs/Diesel%20locomotieven/menu.html",
+      "V100": "Locs/Diesel%20locomotieven/menu.html"
     },
     "materieel": {
       "plan v": "Treinstellen/Elektrische%20treinstellen/Mat%20%2764/Plan%20V7-V13/menu.html",
       "mat '64": "Treinstellen/Elektrische%20treinstellen/Mat%20%2764/Plan%20V7-V13/menu.html",
       "mat '54": "Treinstellen/Elektrische%20treinstellen/Mat%20%2754/Plan%20Q2-Q3%2C%20ELD2/menu.html",
       "hondekop": "Treinstellen/Elektrische%20treinstellen/Mat%20%2754/Plan%20Q2-Q3%2C%20ELD2/menu.html",
-      "mat '24": "Treinstellen/Elektrische%20treinstellen/Mat%20%2724/ABecm-BCm-Aecm-ABm/menu.html"
-    }
+      "mat '24": "Treinstellen/Elektrische%20treinstellen/Mat%20%2724/ABecm-BCm-Aecm-ABm/menu.html",
+      "de karel": "Treinstellen/Elektrische%20treinstellen/Mat%20%2764/Plan%20V7-V13/menu.html",
+      "plan v rrreis": "Treinstellen/Elektrische%20treinstellen/Mat%20%2764/Plan%20V7-V13/menu.html"
+    },
+    "tekeningen": [
+      "10100_.png",
+      "186_.png",
+      "189_.png",
+      "18_.png",
+      "18_rfo.png",
+      "193_.png",
+      "2454.png",
+      "64_.png",
+      "9904.png",
+      "v100_volkerrail.png",
+      "v100_rrf.png",
+      "mat24.png",
+      "mat46.png",
+      "mat54.png",
+      "planv.png",
+      "planv_karel.png",
+      "planv_rrreis.png",
+      "motorpost.png",
+      "ice.png",
+      "stopmachine.png"
+    ]
   }
 }
