@@ -333,8 +333,9 @@ MIT © 2025–2026 Mark Eijbaard
 
 ## Changelog
 
-### v5.24.1 — Militair vervoer
+### v5.24.1 — Militair vervoer en 64xx
 
+- **64xx, 16xx, 17xx, 18xx en 193 3xx** worden herkend als loc met een deels onbekend nummer, en krijgen dezelfde tekening als het volledige nummer
 - **MVV** wordt herkend als militair vervoer
 
 ### v5.24.0 — Wat SpotConverter niet zeker weet
