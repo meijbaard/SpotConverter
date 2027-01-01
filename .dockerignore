@@ -42,6 +42,7 @@ chatmining/
 beheer/
 spoorkaart/
 spotgroepen/
+reizigers/
 werkzaamheden/
 afstanden_check/*.py
 afstanden_check/out_osm/*.csv

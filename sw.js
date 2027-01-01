@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.24.1';
+const VERSION = 'v5.25.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -31,6 +31,7 @@ const PRECACHE_URLS = [
   'assets/js/api.js',
   'assets/js/parser.js',
   'assets/js/routing.js',
+  'assets/js/reizigers.js',
   'assets/js/richting.js',
   'assets/js/paden.js',
   'assets/js/message.js',
@@ -72,7 +73,7 @@ const DATA_URLS = [
 ];
 
 // Fijn om te hebben, maar de app kan zonder: kaart, werkzaamheden en tekeningen
-const EXTRA_DATA_URLS = ['werkzaamheden.json', 'spoorkaart.json', 'nl_omtrek.json', 'spotgroepen.json'];
+const EXTRA_DATA_URLS = ['reizigerspatroon.json', 'baanvakken.json', 'werkzaamheden.json', 'spoorkaart.json', 'nl_omtrek.json', 'spotgroepen.json'];
 const EXTRA_STATIC_URLS = [
   '10100_.png', '186_.png', '189_.png', '18_.png', '18_rfo.png', '193_.png', '2454.png', '64_.png',
   'kameel.png', 'ice.png', 'mat24.png', 'mat46.png', 'mat54.png', 'motorpost.png', 'planv.png',

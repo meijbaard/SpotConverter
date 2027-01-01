@@ -5,14 +5,15 @@ import { icoon } from './iconen.js';
 import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
 import { kaartSegmentHtml } from './kaart.js';
+import { doorkomstLijst } from './reizigers.js';
 import { renderStationInfo } from './stationinfo.js';
 import { buildGroupMessage, foutUitleg, gemeldeCode, grensmargeTekst, vindDoel } from './message.js';
 import {
     bronregelHtml, margeInDoelkaart,
-    aftelTekst, antwoordZin, doelKaartHtml, escHtml, isLiveReis, meld, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
+    aftelTekst, antwoordZin, doelKaartHtml, doorkomstLijstHtml, escHtml, isLiveReis, meld, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
 import { huidigDoel, kiesDoel } from './doelkiezer.js';
-import { radarHerkomstHtml } from './radar.js';
+import { leesStatus, radarHerkomstHtml } from './radar.js';
 import { foutDetails, herkendHtml, richtingKeuzes } from './herkenning.js';
 import { buildDienstregeling, dienstregelingTekst, stopTijden } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
@@ -151,6 +152,7 @@ export function renderSearchResults(results, hasQuery, totaal = results.length) 
 }
 
 let bordGetoond = '';
+let doorkomstVan = null; // [journey, index, gezien] van het blok rond de doorkomst
 let kaartVan = null; // route en doelstation van de kaart in beeld
 
 /** Verwachtingsbord: welke bekende systemen rijden vandaag doorgaans? */
@@ -478,7 +480,11 @@ export function displayResults(analysis, { doelCode = null } = {}) {
         <div id="onderschepping-output" role="status"></div>
       </div>` : '';
 
-    const somdaHtml = stil ? '' : buildSomdaBlock(doel.station);
+    // Een aankondiging is geen waarneming, ook niet als het bericht gewoon een tijd in de toekomst noemt
+    const gezien = !analysis.radar?.verwacht && leesStatus(analysis.parsedMessage?.originalMessage || '') !== 'verwacht'
+        && analysis.journey[0].finalTime - nu <= 5 * 60000;
+    doorkomstVan = stil ? null : [analysis.journey, doel.index, gezien];
+    const doorkomstHtml = `<div id="doorkomst-blok">${stil ? '' : buildDoorkomstBlok(...doorkomstVan)}</div>`;
 
     // Dienstregeling in doorkomststaat-stijl (Courier, kader, logo erboven)
     const staatOpen = journeyOutput.querySelector('.staat-block')?.open;
@@ -524,7 +530,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
       <div class="resultaat-grid">
         <div class="res-kop">${headerHtml}${werkzaamhedenBlok}</div>
         <div class="res-breed">${timelineSegment}${onderscheppingHtml}${kaartBlok}</div>
-        <div class="res-smal">${stationInfoBlok}${somdaHtml}</div>
+        <div class="res-smal">${stationInfoBlok}${doorkomstHtml}</div>
         <div class="res-onder">${staatHtml}</div>
       </div>
       ${bronregelHtml(getState().werkzaamhedenOpgehaald, nu)}`;
@@ -544,6 +550,12 @@ function setupSomdaZoom() {
     const knop = document.querySelector('.somda-zoom-knop');
     const img = knop?.querySelector('img');
     if (!knop || !img) return;
+    img.addEventListener('error', () => {
+        const alleen = knop.closest('[data-alleen-somda]');
+        if (alleen) { alleen.style.display = 'none'; return; }
+        knop.nextElementSibling.textContent = 'De doorkomststaat van Somda is nu niet bereikbaar.';
+        knop.remove();
+    });
     knop.addEventListener('click', () => {
         const overlay = document.createElement('div');
         overlay.className = 'lichtbak';
@@ -653,29 +665,40 @@ function setupDienstregelingBlock(staat) {
 }
 
 /**
- * Somda-doorkomststaat rond de verwachte doorkomst op het station van de
- * doelkaart. Gebruikt de officiële embedbare
- * afbeeldingsfeed van somda.nl; dagnummer: 1 = maandag ... 7 = zondag.
+ * Wat er rond de verwachte doorkomst rijdt: de eigen lijst met reizigerstreinen, met
+ * daaronder uitklapbaar de doorkomststaat van Somda. Zonder lijst staat die staat open.
  */
-function buildSomdaBlock(station) {
-    if (!station || !station.finalTime) return '';
+function buildDoorkomstBlok(journey, index, gezien) {
+    const station = journey[index];
+    if (!station?.finalTime) return '';
+    const { reizigers, baanvakken } = getState();
+    const lijst = reizigers && doorkomstLijst(reizigers, baanvakken, journey, index, gezien);
+    const titel = `<h2 class="segment-titel">Rond jouw doorkomst in ${escHtml(station.name)}</h2>`;
+    if (!lijst) return `<div class="segment segment-waas somda-block" data-alleen-somda>${titel}${somdaHtml(station)}</div>`;
+    return `
+      <div class="segment segment-waas somda-block">
+        ${titel}
+        ${doorkomstLijstHtml(lijst, station)}
+        <details class="uitklap-klein">
+          <summary>Doorkomststaat van Somda</summary>
+          ${somdaHtml(station)}
+        </details>
+      </div>`;
+}
 
+/** Officiële embedbare afbeeldingsfeed van somda.nl; dagnummer: 1 = maandag ... 7 = zondag. */
+function somdaHtml(station) {
     const start = new Date(station.finalTime.getTime() - 10 * 60000);
     const dag = ((start.getDay() + 6) % 7) + 1;
     const tijd = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
     const code = station.code.toLowerCase();
     const url = `https://somda.nl/feeds/image/${encodeURIComponent(code)}/${dag}/${tijd}/?limit=8&fg-color=22302a&bg-color=ffffff`;
-
     return `
-      <div class="segment segment-waas somda-block">
-        <h2 class="segment-titel">Rond jouw doorkomst in ${station.name}</h2>
         <button class="somda-img-wrap somda-zoom-knop" type="button" title="Tik om te vergroten" aria-label="Doorkomststaat vergroten">
-          <img src="${url}" alt="Doorkomststaat ${station.name} rond ${station.time} (bron: somda.nl)"
-               loading="lazy" onerror="this.closest('.somda-block').style.display='none'" />
+          <img src="${url}" alt="Doorkomststaat ${escHtml(station.name)} rond ${station.time} (bron: somda.nl)"
+               loading="lazy" />
         </button>
-        <p class="somda-bron">Dienstregeling rond ±${station.time} · tik om te vergroten · bron: <a href="https://somda.nl/doorkomststaat/" target="_blank" rel="noopener">somda.nl</a></p>
-      </div>
-    `;
+        <p class="somda-bron">Dienstregeling rond ±${station.time} · tik om te vergroten · bron: <a href="https://somda.nl/doorkomststaat/" target="_blank" rel="noopener">somda.nl</a></p>`;
 }
 
 function setupTimelineToggle(aantalTussen) {
@@ -687,6 +710,20 @@ function setupTimelineToggle(aantalTussen) {
         btn.setAttribute('aria-expanded', String(!ingeklapt));
         btn.textContent = ingeklapt ? `▾ toon ${aantalTussen} tussenstations` : '▴ verberg tussenstations';
     });
+}
+
+/** De reizigerstreinen zijn binnen: vul alleen het blok rond de doorkomst opnieuw. */
+export function werkDoorkomstBij() {
+    const blok = document.getElementById('doorkomst-blok');
+    if (!blok || !doorkomstVan || !getState().reizigers || blok.querySelector('.doorkomst-lijst')) return;
+    // Wie de staat van somda net vergroot of aanwijst, raakt die niet kwijt: dan pas daarna
+    if (blok.contains(document.activeElement) || document.querySelector('.lichtbak')) {
+        blok.addEventListener('focusout', () => setTimeout(werkDoorkomstBij), { once: true });
+        return;
+    }
+    blok.classList.add('ververst'); // niet opnieuw laten invloeien
+    blok.innerHTML = buildDoorkomstBlok(...doorkomstVan);
+    setupSomdaZoom();
 }
 
 /** Tekst bij gegevens uit de opslag; null als alles vers van de server komt. */

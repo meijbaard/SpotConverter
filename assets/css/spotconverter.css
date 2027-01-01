@@ -377,7 +377,7 @@ select.input { appearance: auto; }
 .journey-output > .muted, .journey-output > .error { padding: 0.25rem 0.5rem; }
 .journey-output .error { color: var(--danger); font-weight: 700; }
 .journey-output .segment { animation: aankomst 0.4s ease both; }
-.journey-output.ververst .segment { animation: none; }
+.journey-output.ververst .segment, .journey-output .ververst .segment { animation: none; }
 @keyframes aankomst { from { opacity: 0; transform: translateY(4px); } }
 
 .train-info-container { display: flex; flex-direction: column; gap: 0.55rem; }
@@ -532,6 +532,21 @@ select.input { appearance: auto; }
 .somda-img-wrap img { display: block; max-width: 100%; height: auto; }
 .somda-bron { font-size: var(--letter-klein); color: var(--gedimd); margin: 0.5rem 0 0; }
 .somda-bron a { color: var(--gedimd); }
+
+/* Reizigerstreinen rond de doorkomst */
+.doorkomst-oordeel { margin: 0 0 0.7rem; }
+.doorkomst-let-op { background: var(--amber-zacht); border: 1px solid var(--amber-lijn); border-radius: var(--hoek); padding: 0.55rem 0.75rem; }
+.doorkomst-lijst { list-style: none; margin: 0; padding: 0; }
+.doorkomst-rij {
+  display: grid; grid-template-columns: 3.9rem 1fr; gap: 0.5rem;
+  padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--waas-diep);
+}
+.doorkomst-rij:last-child { border-bottom: 0; }
+.doorkomst-tijd { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.doorkomst-extra { display: block; font-size: var(--letter-klein); color: var(--gedimd); }
+.doorkomst-goederen { background: var(--vulling); color: var(--op-vulling); border-radius: var(--hoek); border-bottom: 0; }
+.uitklap-klein { margin-top: 0.6rem; }
+.uitklap-klein summary { cursor: pointer; padding: 0.7rem 0; font-weight: 600; color: var(--accent); }
 
 /* --------------------------------------------------------------------------
    Doelkaart: het antwoord bovenaan

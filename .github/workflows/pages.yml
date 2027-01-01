@@ -46,7 +46,7 @@ on:
     branches: [ main ]
   workflow_run:
     # Moeten exact gelijk zijn aan de 'name:' van die workflows.
-    workflows: [ "Werkzaamheden verversen", "Spoorkaart verversen" ]
+    workflows: [ "Werkzaamheden verversen", "Spoorkaart verversen", "Reizigerstreinen verversen" ]
     types: [ completed ]
     branches: [ main ]
   workflow_dispatch:   # ← hiermee kun je 'm handmatig starten

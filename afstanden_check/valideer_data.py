@@ -279,6 +279,14 @@ def main():
             if naam not in namen:
                 fouten.append(f"extrapolatie.json {plek}: traject '{naam}' bestaat niet")
 
+    baanvakken = laad_json(os.path.join(ROOT, "baanvakken.json")) or {}
+    buren = {frozenset(p) for route in trajecten.values() for p in zip(route, route[1:])}
+    for rij in baanvakken.get("dubbelspoor", []):
+        for a, b in zip(rij, rij[1:]):
+            if frozenset((a, b)) not in buren:
+                fouten.append(f"baanvakken.json: {a}-{b} zijn geen buren in trajecten.json")
+    laad_json(os.path.join(ROOT, "reizigerspatroon.json"))
+
     controleer_patronen(stations)
     controleer_aliassen({code.upper() for code in stations})
     controleer_paden(trajecten, matrix, alle_traject_codes)
