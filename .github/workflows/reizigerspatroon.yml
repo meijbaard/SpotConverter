@@ -1,0 +1,35 @@
+name: Reizigerstreinen verversen
+
+# Haalt de treindienst op bij het NDOV Loket (openbaar, geen sleutel nodig) en commit
+# reizigerspatroon.json. Het bestand kijkt twee weken vooruit; twee keer per week
+# verversen vangt ook een mislukte run op. De deploy (pages.yml) start daarna via
+# workflow_run op de naam hieronder; hernoem je deze workflow, pas dan ook pages.yml aan.
+
+on:
+  schedule:
+    - cron: '26 2 * * 1,4'   # maandag en donderdag om 02:26 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verversen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Treindienst ophalen
+        run: python3 reizigers/haal_reizigerspatroon.py
+
+      - name: Committen bij wijziging
+        run: |
+          if git diff --quiet reizigerspatroon.json; then
+            echo "Geen wijzigingen."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reizigerspatroon.json
+          git commit -m "reizigerspatroon.json ververst (NDOV Loket)"
+          git push

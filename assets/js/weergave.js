@@ -238,3 +238,34 @@ export function doelKaartHtml(analysis, targetCode, { nu = new Date(), werkzaamh
         </details>
       </section>`;
 }
+
+const klok = d => d.toTimeString().slice(0, 5);
+
+/** "de Intercity naar Enschede", met twee bestemmingen als de trein verderop splitst. */
+const treinNaam = t => `${t.soort} naar ${t.eindpunten.map((code, i) => t.namen[i] || stationNaam(code)).join(' en ')}`;
+
+/** Eén zin: past de goederentrein tussen de reizigerstreinen? */
+export function oordeelTekst({ oordeel, marge, trein, ervoor, van, naar }) {
+    if (!trein) return ['Past ruim.', 'In dezelfde richting rijdt er binnen een halfuur geen reizigerstrein.'];
+    const waar = `Tussen ${van} en ${naar}`;
+    if (oordeel === 'te-krap') return ['Te krap.', `${waar} komt de goederentrein bijna gelijk met de ${treinNaam(trein)}. Een van de twee moet waarschijnlijk wachten.`];
+    const minuten = `${marge} ${marge === 1 ? 'minuut' : 'minuten'}`;
+    return [oordeel === 'krap' ? 'Past, maar krap.' : 'Past ruim.', `${waar} rijdt de goederentrein ${minuten} ${ervoor ? 'achter' : 'vóór'} de ${treinNaam(trein)}.`];
+}
+
+/** De reizigerstreinen rond de doorkomst, met de goederentrein er zelf tussen. */
+export function doorkomstLijstHtml({ treinen, meer, oordeel }, station) {
+    const rijen = treinen.map(t => {
+        if (t.goederen) return `<li class="doorkomst-rij doorkomst-goederen"><span class="doorkomst-tijd">±${klok(t.tijd)}</span><span><strong>Jouw goederentrein</strong></span></li>`;
+        const eindigt = t.eindpunten.includes(station.code);
+        const extra = [!t.stopt && 'rijdt door', t.zelfdeKant && 'zelfde kant op'].filter(Boolean).join(' · ');
+        return `<li class="doorkomst-rij"><span class="doorkomst-tijd">${t.stopt ? '' : '±'}${klok(t.tijd)}</span><span>${escHtml(eindigt ? `${t.soort}, eindigt hier` : treinNaam(t))}${extra ? ` <span class="doorkomst-extra">${extra}</span>` : ''}</span></li>`;
+    });
+    const [kop, zin] = oordeel ? oordeelTekst(oordeel) : [];
+    return `
+        ${oordeel ? `<p class="doorkomst-oordeel${oordeel.oordeel === 'te-krap' ? ' doorkomst-let-op' : ''}"><strong>${kop}</strong> ${escHtml(zin)}</p>` : ''}
+        <ul class="doorkomst-lijst">${rijen.join('')}</ul>
+        ${treinen.length === 1 ? '<p class="somda-bron">Geen reizigerstreinen van 15 minuten ervoor tot 20 minuten erna.</p>' : ''}
+        ${meer > 0 ? `<p class="somda-bron">Alleen de ${treinen.length - 1} dichtstbijzijnde; er rijden er hier nog ${meer} in dit tijdvak.</p>` : ''}
+        <p class="somda-bron">Volgens de geplande dienstregeling, geen spoor- of seingegevens. ± is berekend. Bron: NDOV Loket.</p>`;
+}

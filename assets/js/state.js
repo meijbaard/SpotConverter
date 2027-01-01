@@ -20,6 +20,8 @@ const state = {
     werkzaamhedenOpgehaald: null, // peildatum uit het bestand zelf
     spoorkaart: null,
     nlOmtrek: null,
+    reizigers: null,    // geplande reizigerstreinen (reizigers.js)
+    baanvakken: null,   // waar een oordeel over de ruimte ertussen kan
     materieelDatabase: {
         exact: {},
         types: {},

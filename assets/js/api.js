@@ -1,6 +1,7 @@
 // api.js
 import { updateState } from './state.js';
 import { normaliseerProfielen } from './paden.js';
+import { leesPatroon } from './reizigers.js';
 
 // We gebruiken een relatief pad ('.') zodat hij altijd lokaal zoekt 
 // tijdens het ontwikkelen, en later ook correct werkt op GitHub Pages.
@@ -43,6 +44,23 @@ export function laadKaartdata() {
         if (gelukt.includes(false)) kaartdata = null;
     });
     return kaartdata;
+}
+
+let reizigers = null;
+
+/** De reizigerstreinen, pas na het eerste antwoord. Zonder dit bestand blijft de lijst weg. */
+export function laadReizigers() {
+    reizigers ??= Promise.all([
+        fetchJSON(`${BASE_URL}/reizigerspatroon.json`),
+        fetchJSON(`${BASE_URL}/baanvakken.json`).catch(() => null) // dan alleen de lijst, zonder oordeel
+    ]).then(([patroon, baanvakken]) => {
+        updateState('baanvakken', baanvakken);
+        updateState('reizigers', leesPatroon(patroon));
+    }).catch(error => {
+        console.warn('Kon reizigerspatroon.json niet laden; de lijst met reizigerstreinen blijft weg.', error);
+        reizigers = null;
+    });
+    return reizigers;
 }
 
 // Oudste moment van de gegevens die uit de opslag van de service worker komen

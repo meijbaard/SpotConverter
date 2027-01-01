@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.23.1 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.24.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -45,6 +45,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 - 🧭 **Route-extrapolatie** — voorspelt de eindbestemming uit lading of shuttlenaam, ook zonder `e.v.` in het bericht
 - 💬 **Groepsbericht-generator** — bouwt een bericht volgens de Gouden Formule, optioneel met verwachte doorkomst; kopieer met één tik of deel direct via WhatsApp
 - 🚂 **Materieelvisualisatie** — loc- en wagonafbeeldingen op basis van het herkende materieel, met directe links naar treinposities.nl
+- 🚆 **Reizigerstreinen rond je doorkomst** — de geplande treinen van alle vervoerders vlak voor en na jouw goederentrein, en waar de tijd zeker genoeg is of hij ertussen past
 - 🕐 **Somda-doorkomststaat** — bij elke analyse de dienstregeling rond jouw verwachte doorkomst op het doelstation, via de officiële embedbare feed van [somda.nl](https://somda.nl/feeds/)
 - 📄 **Dienstregeling als PDF** — elke analyse levert ook een doorkomststaat in klassieke stijl (Courier, kader, V/D/A per station, materieel en rijsnelheid), te downloaden als PDF — gegenereerd in de browser, zonder externe bibliotheken
 - 📊 **Extra's** — stationszoeker en bekende treinpatronen
@@ -181,6 +182,8 @@ Alle kennis zit in data, niet in code:
 | `aliassen.json` | Afkortingen, plaatsnamen, vervoerders, locseries en ladingen die de parser kent; nieuwe woorden horen hier, niet in de code |
 | `treinpatronen.json` | Vaste treinen met de kans per weekdag en tijdvensters (basis voor het verwachtingsbord) |
 | `werkzaamheden.json` | Geplande werkzaamheden (NS-opendata) — automatisch ververst door de werkzaamheden-workflow |
+| `reizigerspatroon.json` | Geplande reizigerstreinen van de komende twee weken (NDOV Loket, CC0) — twee keer per week ververst door de workflow `reizigerspatroon.yml`; ontbreekt hij, dan blijft de lijst weg |
+| `baanvakken.json` | Baanvakken met gewoon dubbelspoor: alleen daar geeft de app een oordeel of een goederentrein tussen de reizigerstreinen past |
 | `spoorkaart.json` | Spoorgeometrie (NS Spoorkaart-API) — maandelijks ververst door de spoorkaart-workflow; ontbreekt hij, dan tekent de kaart lijnen tussen de trajectstations |
 | `spotgroepen.json` | Routes en eindpunten van de zes spotgroepen, voor het tabblad Kaart — gemaakt door `spotgroepen/maak_groepskaart.py`, niet met de hand wijzigen |
 | `richtingkennis.json` | Aantallen waaruit de app de rijrichting schat bij een spot met één station — gemaakt door `chatmining/eenstation.mjs --schrijf` |
@@ -270,6 +273,8 @@ Stations die Nominatim niet kent (aansluitingen, emplacementen) staan met handma
 
 De kaart van de spotgroepen komt uit `spotgroepen/maak_groepskaart.py`: dat legt de trajecten uit `trajecten.json` langs het spoor in de bewaarde ProRail-kopie. Draai het opnieuw als een groepstraject wijzigt of om een groep of eindpunt toe te voegen (ongeveer een halve minuut; `--controleer` kijkt alleen of het bestand nog klopt). Groepen delen een lijn als hun spoor op dezelfde plek ligt, ook als ze er andere stations noemen. Het script meldt haarspeldbochten: daar ligt een punt op een zijtak, en dat hoort in `OVERSLAAN`.
 
+De reizigerstreinen komen twee keer per week uit de treindienst van het NDOV Loket (`.github/workflows/reizigerspatroon.yml` met `reizigers/haal_reizigerspatroon.py`). Daar is geen sleutel voor nodig.
+
 Voor de routekaart geldt hetzelfde patroon: `.github/workflows/spoorkaart.yml` haalt maandelijks de spoorgeometrie op (`spoorkaart/haal_spoorkaart.py`) — daarvoor moet het product **Spoorkaart-API** aan dezelfde sleutel gekoppeld zijn. Zonder abonnement meldt de workflow dat en houdt de app de schematische fallback.
 
 Zonder secret slaat de workflow zichzelf netjes over. Parser testen zonder API kan met `python3 werkzaamheden/haal_werkzaamheden.py --zelftest`.
@@ -332,6 +337,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.24.0 — Reizigerstreinen rond jouw doorkomst
+
+- **Welke treinen rijden er vlak voor en na jouw goederentrein?** Bij elke analyse staat een lijst met de geplande reizigerstreinen rond je doorkomst, van alle vervoerders, ook de treinen die doorrijden. Werkt ook offline
+- **Past hij ertussen?** Op een bekend pad en in de eerste tien minuten na de spot staat erbij of de goederentrein ruim, krap of te krap tussen de reizigerstreinen rijdt
+- De doorkomststaat van Somda staat eronder, uitklapbaar
 
 ### v5.23.1 — Nieuwe foto en het juiste icoon
 

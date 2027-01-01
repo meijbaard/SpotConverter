@@ -1,0 +1,8 @@
+{
+  "_comment": "Baanvakken met gewoon dubbelspoor: één spoor per richting, zodat een goederentrein en een reizigerstrein in dezelfde richting elkaar niet kunnen inhalen. Alleen hier geeft de app een oordeel of een goederentrein tussen de reizigerstreinen past. Elke rij is een aaneengesloten stuk van trajecten.json. Staat een baanvak er niet in (viersporig, enkelspoor of onbekend), dan komt er geen oordeel.",
+  "dubbelspoor": [
+    ["VL", "BR", "GKGF", "HRT", "DN", "HMBH", "HM", "HMH", "HMBV", "TGRA", "EHV"],
+    ["ODZ", "DEURNINGEN", "HGLO", "HGL", "BN", "ZDR", "AMRI", "AML", "WDN", "RSN", "HON", "DIJKERHOEK", "BTH", "DVC", "SPA", "DVGE"],
+    ["DV", "TWL", "TUG", "APDO", "APDA", "APD", "ASL", "STO", "BNVA", "BNV", "HVL", "AMA"]
+  ]
+}

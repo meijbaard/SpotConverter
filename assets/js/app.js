@@ -1,5 +1,5 @@
 // app.js
-import { initializeData, gegevensUitOpslag, laadKaartdata } from './api.js';
+import { initializeData, gegevensUitOpslag, laadKaartdata, laadReizigers } from './api.js';
 import { analyseerSpot } from './richting.js';
 import { isGroepschat, leesSpot, radarAnalyse, radarTrein, renderRadar, toonRadarTrein } from './radar.js';
 import { buildGroupMessage } from './message.js';
@@ -165,8 +165,9 @@ async function laadGegevens() {
     // Pas na het antwoord: de kaartachtergrond is groter dan alle andere gegevens samen.
     // De service worker daarna, anders haalt die hetzelfde bestand tegelijk nog eens op
     const teLang = new Promise(los => setTimeout(los, 20000));
-    const kaart = laadKaartdata().then(UI.werkKaartBij);
-    await Promise.race([kaart, teLang]).catch(fout => console.warn('Kaart bijwerken mislukte.', fout));
+    const later = [laadReizigers().then(UI.werkDoorkomstBij), laadKaartdata().then(UI.werkKaartBij)]
+        .map(taak => taak.catch(fout => console.warn('Bijwerken mislukte.', fout)));
+    await Promise.race([Promise.all(later), teLang]);
     registerServiceWorker();
 }
 

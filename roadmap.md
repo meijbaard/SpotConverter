@@ -68,7 +68,8 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 ## Tussenstap — v5.1 & v5.2
 
 - ✅ **v5.1 — Huisstijl "Perron"**: flessengroen met crème, afgeronde segmenten, pill-knoppen, zwevende tabbar; tijdlijn-filter (tussenstations inklapbaar) meegenomen
-- ✅ **v5.2 (eerste stap) — Somda-doorkomststaat**: de officiële embedbare afbeeldingsfeed van somda.nl toont de dienstregeling rond de verwachte doorkomst op het doelstation. 📋 Vervolg: échte conflictdetectie vergt machine-leesbare data — daarvoor de somda-beheerder benaderen over een datafeed
+- ✅ **v5.24 — Reizigerstreinen rond de doorkomst**: lijst uit de treindienst van het NDOV Loket en een oordeel of de goederentrein ertussen past. 📋 Vervolg: vrije sloten op de Bentheimroute en Gooilijn, en live vertragingen via de eigen server
+- ✅ **v5.2 (eerste stap) — Somda-doorkomststaat**: de officiële embedbare afbeeldingsfeed van somda.nl toont de dienstregeling rond de verwachte doorkomst op het doelstation. Vervolg: zie v5.24.
 - 📋 **Resterende fase-1-UX-punten**: parser-chips, betere foutmelding met suggestie, donkere modus
 
 ---

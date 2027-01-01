@@ -153,7 +153,8 @@ echo; echo "Data"
 for bestand in stations.csv aliassen.json afstanden.csv goederenpaden.csv \
                trajecten.json materieel.json overgangen.json snelheden.json \
                treinpatronen.json extrapolatie.json paden.json \
-               nl_omtrek.json spoorkaart.json spotgroepen.json werkzaamheden.json richtingkennis.json; do
+               nl_omtrek.json spoorkaart.json spotgroepen.json werkzaamheden.json richtingkennis.json \
+               reizigerspatroon.json baanvakken.json; do
     status "/$bestand" 200
 done
 # Dit bestand valt onder een .gitignore-regel maar staat wél in git; juist
@@ -180,7 +181,7 @@ header / permissions-policy     "geolocation=(self)"
 echo; echo "Webroot"
 for pad in .git .github .dockerignore Dockerfile README.md roadmap.md \
            HOMESERVER-MIGRATIE.md CNAME tests package.json \
-           chatmining werkzaamheden spoorkaart tekeningen \
+           chatmining werkzaamheden spoorkaart tekeningen reizigers \
            afstanden_check/valideer_data.py afstanden_check/__pycache__ \
            afstanden_check/out_osm/osm_stations_found.csv \
            docker/smoketest.sh; do
