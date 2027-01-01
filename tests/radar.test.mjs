@@ -1,7 +1,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { laadTestData } from './helpers/data.mjs';
-import { splitChat, extractObservations, groupTrains, analyseRadar, leesSpot, radarHtml, verdeelTreinen } from '../assets/js/radar.js';
+import { splitChat, extractObservations, groupTrains, analyseRadar, leesSpot, leesStatus, radarHtml, verdeelTreinen } from '../assets/js/radar.js';
 
 before(() => laadTestData());
 
@@ -261,4 +261,50 @@ test('zelfde loc later terug: nieuwe richting telt, zonder de lading van de heen
     assert.equal(trein.journey.at(-1).code, 'BH');
     assert.equal(trein.cargoRaw, null);
     assert.equal(trein.driftMinuten, null);
+});
+
+test('leesStatus: staat, vertrokken en verwacht, en niet waar het iets anders betekent', () => {
+    for (const [tekst, status] of [['RTB 193 515 staat ri Spa', 'staat'], ['193 515 nog niet vertrokken', 'staat'], ['vetrokken bh 13:07 ri asd', 'vertrokken'],
+        ['stond lang, nu vertrokken', 'vertrokken'], ['14:30 verwacht in Amf', 'verwacht'], ['later dan verwacht door Hgl', null], ['staat gepland', null], ['13:07 Bh ri Asd', null]]) {
+        assert.equal(leesStatus(tekst), status, tekst);
+    }
+});
+
+test('trein die stilstaat: rijtijd na vertrek in plaats van een aftelling', () => {
+    const chat = '11:22 Dvge ri Amf RTB 193 515 staat';
+    const nu = new Date(2026, 2, 4, 13, 0);
+    const { langs } = verdeelTreinen(analyseRadar(chat, nu), 'APD', nu);
+    assert.equal(langs.length, 1, 'ook ruim na de berekende tijd nog niet voorbij');
+    assert.ok(langs[0].doorkomst.naVertrek > 5 && langs[0].doorkomst.naVertrek < 30);
+    assert.equal(langs[0].doorkomst.overMinuten, langs[0].doorkomst.naVertrek);
+    const html = radarHtml(chat, 'APD', nu);
+    assert.match(html, /Staat stil in Deventer[^<]*, gemeld om 11:22/);
+    assert.match(html, /na vertrek/);
+    assert.doesNotMatch(html, /over \d+ min/);
+    const avond = new Date(2026, 2, 4, 18, 0);
+    assert.equal(verdeelTreinen(analyseRadar(chat, avond), 'APD', avond).langs.length, 0);
+});
+
+test('"193 515 vertrokken" zonder station start de klok op de plek waar hij stond', () => {
+    const nu = new Date(2026, 2, 4, 13, 0);
+    const [trein, ...meer] = analyseRadar('11:22 Dvge ri Amf RTB 193 515 staat\n\n12:55 193 515 vertrokken', nu);
+    assert.equal(meer.length, 0);
+    assert.equal(trein.status, 'vertrokken');
+    assert.equal(trein.laatste.station, 'DVGE');
+    assert.equal(trein.journey[0].time, '12:55');
+    assert.equal(trein.journey.at(-1).code, 'AMF');
+    assert.equal(trein.driftMinuten, null);
+    assert.ok(trein.komend[0].overMinuten >= 0 && trein.komend[0].naVertrek === null);
+    assert.equal(analyseRadar('12:55 193 515 vertrokken', nu).length, 0, 'zonder eerdere melding geen plek');
+});
+
+test('een verwachte tijd verschuift een echte waarneming niet', () => {
+    const nu = new Date(2026, 2, 4, 13, 30);
+    const kop = '[04-03-2026, 13:10:00] x: ';
+    const [trein, ...meer] = analyseRadar(`${kop}13:07 Bh ri Amf RFO 193 150\n${kop}15:20 Amf verwacht RFO 193 150`, nu);
+    assert.equal(meer.length, 0);
+    assert.equal(trein.laatste.station, 'BH');
+    assert.equal(trein.verwacht.tijd, '15:20');
+    const [los] = analyseRadar(`${kop}15:20 Amf ri Ut verwacht RFO 193 150`, nu);
+    assert.equal(los.status, 'verwacht');
 });

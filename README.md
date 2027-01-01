@@ -333,6 +333,12 @@ MIT © 2025–2026 Mark Eijbaard
 - **Tabblad Kaart** is breder en hoger: op een computer vult de kaart het scherm, met de knoppen en uitleg ernaast; op een telefoon loopt hij van rand tot rand
 - Radar en Spot zitten elkaar niet meer in de weg als je in allebei typt, en een bericht dat niet te verwerken is geeft een melding
 
+### v5.18.0 — Radar weet of een trein stilstaat
+
+- **"Staat in Dvge"**: de radar toont hoe lang het na vertrek nog rijden is naar je doelstation, in plaats van af te tellen alsof de trein al rijdt
+- **"193 515 vertrokken"** mag zonder station: de klok start op de plek waar hij stond
+- **"Verwacht"** is geen waarneming en verschuift de tijden van een gespotte trein niet; de verwachte tijd staat er wel bij
+
 ### v5.17.1 — Radar volgt een trein door
 
 - **Vervolgmelding zonder richting** ("14:10 Rsn RFO 193 150") houdt de richting en de lading van de eerdere melding. Eerst raakte de radar de trein dan kwijt
