@@ -113,7 +113,7 @@
   },
   "shuttles": [
     "lovosice", "magdeburg", "poznań", "poznan", "pcc", "rzepin", "chengdu", "nanjing", "kąty", "katy",
-    "nosta", "brwinów", "brwinow", "praag", "praha"
+    "nosta", "brwinów", "brwinow", "praag", "praha", ["osnabr(?:ü|ue?)ck[\\s-]*shuttle", "nosta"]
   ],
   "unitcargo": {
     "onnen": "UC Onnen", "buna": "UC Buna Werke"

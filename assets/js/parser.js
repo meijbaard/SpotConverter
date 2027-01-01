@@ -26,7 +26,8 @@ function getWoorden() {
         materieel: (a.materieel || []).map(([patroon, naam]) => [new RegExp(patroon, 'i'), naam]),
         ladingen: Object.entries(a.ladingen || {}).map(([woord, soort]) => [los(woord), woord, soort]),
         stammen: Object.entries(a.ladingstammen || {}).map(([stam, soort]) => [new RegExp(`(?<![A-Za-zÀ-ÿ])${stam}[a-zà-ÿ]*`, 'i'), soort]),
-        shuttles: (a.shuttles || []).map(naam => [los(naam), naam]),
+        // een naam, of [patroon, naam] als de groep er een andere naam voor gebruikt
+        shuttles: (a.shuttles || []).map(s => (Array.isArray(s) ? [los(s[0]), s[1]] : [los(s), s])),
         unitcargo: Object.entries(a.unitcargo || {}).map(([woord, naam]) => [los(woord), naam]),
         twijfelcodes: new Set(voorbehoud.twijfelcodes), zinswoorden: new Set(voorbehoud.zinswoorden),
         gewoneWoorden: new Set(voorbehoud.gewoneWoorden), hoofdletters: new Set(voorbehoud.hoofdletters),

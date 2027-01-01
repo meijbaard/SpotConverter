@@ -171,7 +171,12 @@ def controleer_aliassen(stations):
         for naam, code in aliassen.get(groep, {}).items():
             if code not in stations:
                 fouten.append(f"aliassen.json {groep}: {naam} -> {code} staat niet in stations.csv")
-    for naam in aliassen.get("shuttles", []):
+    for shuttle in aliassen.get("shuttles", []):
+        patroon, naam = shuttle if isinstance(shuttle, list) else (shuttle, shuttle)
+        try:
+            re.compile(patroon)
+        except re.error as e:
+            fouten.append(f"aliassen.json shuttles: {patroon} is geen geldig patroon ({e})")
         if naam not in aliassen.get("ladingen", {}):
             fouten.append(f"aliassen.json shuttles: {naam} heeft geen soort in 'ladingen'")
     for code in aliassen.get("voorbehoud", {}).get("veldplaatsen", []):
