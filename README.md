@@ -190,6 +190,7 @@ Alle kennis zit in data, niet in code:
 | `reizigerspatroon.json` | Geplande reizigerstreinen van de komende twee weken (NDOV Loket, CC0) — twee keer per week ververst door de workflow `reizigerspatroon.yml`; ontbreekt hij, dan blijft de lijst weg |
 | `baanvakken.json` | Baanvakken met gewoon dubbelspoor: alleen daar geeft de app een oordeel of een goederentrein tussen de reizigerstreinen past |
 | `spoorkaart.json` | Spoorgeometrie (NS Spoorkaart-API) — maandelijks ververst door de spoorkaart-workflow; ontbreekt hij, dan tekent de kaart lijnen tussen de trajectstations |
+| `spoorlijnen.json` | Het echte spoor tussen elk paar buurstations, voor de route op de kaart bij een spot — gemaakt door `spotgroepen/maak_spoorlijnen.py`, niet met de hand wijzigen |
 | `spotgroepen.json` | Routes en eindpunten van de zes spotgroepen, voor het tabblad Kaart — gemaakt door `spotgroepen/maak_groepskaart.py`, niet met de hand wijzigen |
 | `gaten.json` | In welke gaten tussen de reizigerstreinen goederentreinen op de Bentheimroute rijden en hoe ver de berekening er meestal naast zit — gemaakt door `chatmining/gaten.mjs --schrijf`; ontbreekt hij, dan blijft de berekende tijd staan |
 | `richtingkennis.json` | Aantallen waaruit de app de rijrichting schat bij een spot met één station — gemaakt door `chatmining/eenstation.mjs --schrijf` |
@@ -287,7 +288,7 @@ Stations die Nominatim niet kent (aansluitingen, emplacementen) staan met handma
 2. Kopieer de *primary key* en zet hem in de repo als secret: *Settings → Secrets and variables → Actions → New repository secret*, naam `NS_API_KEY`
 3. Start de workflow één keer handmatig (*Actions → Werkzaamheden verversen → Run workflow*) om de eerste echte vulling op te halen
 
-De kaart van de spotgroepen komt uit `spotgroepen/maak_groepskaart.py`: dat legt de trajecten uit `trajecten.json` langs het spoor in de bewaarde ProRail-kopie. Draai het opnieuw als een groepstraject wijzigt of om een groep of eindpunt toe te voegen (ongeveer een halve minuut; `--controleer` kijkt alleen of het bestand nog klopt). Groepen delen een lijn als hun spoor op dezelfde plek ligt, ook als ze er andere stations noemen. Het script meldt haarspeldbochten: daar ligt een punt op een zijtak, en dat hoort in `OVERSLAAN`.
+Na een wijziging in `trajecten.json` maak je ook `spoorlijnen.json` opnieuw met `python3 spotgroepen/maak_spoorlijnen.py`. De kaart van de spotgroepen komt uit `spotgroepen/maak_groepskaart.py`: dat legt de trajecten uit `trajecten.json` langs het spoor in de bewaarde ProRail-kopie. Draai het opnieuw als een groepstraject wijzigt of om een groep of eindpunt toe te voegen (ongeveer een halve minuut; `--controleer` kijkt alleen of het bestand nog klopt). Groepen delen een lijn als hun spoor op dezelfde plek ligt, ook als ze er andere stations noemen. Het script meldt haarspeldbochten: daar ligt een punt op een zijtak, en dat hoort in `OVERSLAAN`.
 
 De reizigerstreinen komen twee keer per week uit de treindienst van het NDOV Loket (`.github/workflows/reizigerspatroon.yml` met `reizigers/haal_reizigerspatroon.py`). Daar is geen sleutel voor nodig.
 
@@ -411,6 +412,7 @@ MIT © 2025–2026 Mark Eijbaard
 - **Het echte goederenpad van Amersfoort naar Rotterdam**, met de minuten per station zoals een spotter ze doorgaf. Er zijn er twee: doordeweeks overdag staat de trein bij de Amsterdam ArenA (Asdar, 24 minuten) en bij Harmelen (Hmlba, 5 minuten) stil en duurt het anderhalf uur tot Woerden, in de avond en het weekend een uur en twee minuten. De app kiest zelf welk pad geldt. In Rotterdam Centraal kan het tot 8 minuten later worden
 - **Asdar, de Hoge Gouwebrug (Hgwbr), de IVO-wissels bij Nieuwerkerk (Nwki) en de Westelijke splitsing in Rotterdam (Wspl)** zijn nu ook spotplek en doelstation
 - Gespot terwijl hij bij de ArenA of in Harmelen stilstaat? De tijdlijn zegt dan tot hoe laat hij daar meestal staat, en de tijden erna houden daar rekening mee
+- **De route op de kaart volgt het echte spoor** van ProRail, met alle bochten, in plaats van rechte lijnen van station naar station. Ook de stip van de trein rijdt daarover mee
 - **Contact** in de voettekst gaat rechtstreeks naar het contactformulier van Tijmen op Stoom
 
 ### v5.28.0 — Doorkomst in het waarschijnlijkste gat

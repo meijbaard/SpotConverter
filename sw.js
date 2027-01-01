@@ -77,7 +77,7 @@ const DATA_URLS = [
 ];
 
 // Fijn om te hebben, maar de app kan zonder: kaart, werkzaamheden en tekeningen
-const EXTRA_DATA_URLS = ['reizigerspatroon.json', 'baanvakken.json', 'gaten.json', 'werkzaamheden.json', 'spoorkaart.json', 'nl_omtrek.json', 'spotgroepen.json'];
+const EXTRA_DATA_URLS = ['reizigerspatroon.json', 'baanvakken.json', 'gaten.json', 'werkzaamheden.json', 'spoorkaart.json', 'spoorlijnen.json', 'nl_omtrek.json', 'spotgroepen.json'];
 const EXTRA_STATIC_URLS = [
   '10100_.png', '186_.png', '189_.png', '18_.png', '18_rfo.png', '193_.png', '2454.png', '64_.png',
   'kameel.png', 'ice.png', 'mat24.png', 'mat46.png', 'mat54.png', 'motorpost.png', 'planv.png',
