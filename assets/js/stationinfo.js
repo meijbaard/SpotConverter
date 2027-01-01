@@ -5,6 +5,7 @@
 // de andere zichtbaar. Valt alles weg, dan zegt het blok dat kort, in plaats
 // van stil te verdwijnen.
 
+import { icoon } from './iconen.js';
 import { getStationByCode } from './state.js';
 import { escHtml, stationNaam } from './weergave.js';
 
@@ -89,12 +90,12 @@ export function infoHtml(code, info, mislukt = []) {
     if (info.ovfiets) {
         const status = info.ovfiets.open ? '' : ' (nu gesloten)';
         const spreiding = info.ovfiets.locaties > 1 ? ` op ${info.ovfiets.locaties} plekken` : '';
-        regels.push(`🚲 <strong>${info.ovfiets.aantal} OV-fietsen</strong>${spreiding}${status}`);
+        regels.push(`${icoon('fiets')}<strong>${info.ovfiets.aantal} OV-fietsen</strong>${spreiding}${status}`);
     }
-    if (info.eten.length) regels.push(`☕ ${info.eten.map(escHtml).join(' · ')}`);
-    if (info.winkels) regels.push(`🛒 ${info.winkels} winkel${info.winkels > 1 ? 's' : ''}`);
-    const overig = [info.toilet && '🚻 toilet', info.kluizen && '🔒 kluizen',
-                    info.wachtruimte && '🪑 wachtruimte', info.lift && '♿ lift']
+    if (info.eten.length) regels.push(`${icoon('koffie')}${info.eten.map(escHtml).join(' · ')}`);
+    if (info.winkels) regels.push(`${icoon('winkel')}${info.winkels} winkel${info.winkels > 1 ? 's' : ''}`);
+    const overig = [info.toilet && 'toilet', info.kluizen && 'kluizen',
+                    info.wachtruimte && 'wachtruimte', info.lift && 'lift']
         .filter(Boolean).join(' · ');
     if (overig) regels.push(overig);
     const ontbreekt = { ovfiets: 'OV-fietsen', voorzieningen: 'voorzieningen' };

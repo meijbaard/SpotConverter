@@ -1,4 +1,5 @@
 // ui.js
+import { icoon } from './iconen.js';
 import { getState, getStationByCode } from './state.js';
 import { werkzaamhedenOpRoute } from './routing.js';
 import { kaartSegmentHtml } from './kaart.js';
@@ -111,7 +112,7 @@ export function werkzaamhedenHtml(lijst, { context = 'route' } = {}) {
         : 'Systemen over dit gebied rijden vandaag waarschijnlijk om, of niet.';
     return `
       <div class="segment werkzaamheden-block" role="alert">
-        <div class="werkzaamheden-kop">🚧 Werkzaamheden op ${context === 'route' ? 'deze route' : 'de corridor'}</div>
+        <div class="werkzaamheden-kop">${icoon('letop')}Werkzaamheden op ${context === 'route' ? 'deze route' : 'de corridor'}</div>
         <ul class="werkzaamheden-lijst">${items}</ul>
         <p class="werkzaamheden-uitleg">${uitleg} <span class="werkzaamheden-bron">Bron: NS-opendata.</span></p>
       </div>`;
@@ -490,7 +491,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
       <div class="segment segment-groen onderschepping-block">
         <h2 class="segment-titel">Haal ik hem nog?</h2>
         <p class="somda-bron">Op basis van je locatie en de verwachte doorkomsten.</p>
-        <button id="onderschepping-btn" class="btn" type="button">📍 Check vanaf mijn locatie</button>
+        <button id="onderschepping-btn" class="btn" type="button">${icoon('plaats')}<span>Check vanaf mijn locatie</span></button>
         <div id="onderschepping-output"></div>
       </div>` : '';
 
@@ -598,6 +599,7 @@ function setupOnderschepping(analysis) {
     const btn = document.getElementById('onderschepping-btn');
     const output = document.getElementById('onderschepping-output');
     if (!btn || !output) return;
+    const label = btn.querySelector('span');
 
     btn.addEventListener('click', () => {
         if (!navigator.geolocation) {
@@ -605,10 +607,10 @@ function setupOnderschepping(analysis) {
             return;
         }
         btn.disabled = true;
-        btn.textContent = 'Locatie bepalen…';
+        label.textContent = 'Locatie bepalen…';
         navigator.geolocation.getCurrentPosition(pos => {
             btn.disabled = false;
-            btn.textContent = '📍 Check vanaf mijn locatie';
+            label.textContent = 'Check vanaf mijn locatie';
             const { latitude, longitude } = pos.coords;
             const coords = getState().stationCoords || {};
             const nu = new Date();
@@ -641,7 +643,7 @@ function setupOnderschepping(analysis) {
             <p class="somda-bron">Afstand hemelsbreed × 1,3; fiets ±16 km/u, auto ±42 km/u. Kom veilig en blijf van het spoor.</p>`;
         }, () => {
             btn.disabled = false;
-            btn.textContent = '📍 Check vanaf mijn locatie';
+            label.textContent = 'Check vanaf mijn locatie';
             output.innerHTML = '<p class="muted">Locatie niet beschikbaar — sta locatietoegang toe en probeer opnieuw.</p>';
         }, { enableHighAccuracy: true, timeout: 8000 });
     });

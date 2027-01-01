@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.14.0';
+const VERSION = 'v5.15.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -20,6 +20,8 @@ const PRECACHE_URLS = [
   'assets/css/spotconverter.css',
   'assets/fonts/bricolage-latin.woff2',
   'assets/fonts/figtree-latin.woff2',
+  'assets/js/thema.js',
+  'assets/js/iconen.js',
   'assets/js/app.js',
   'assets/js/state.js',
   'assets/js/api.js',
