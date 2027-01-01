@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.25.2 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.26.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -45,11 +45,11 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 - 🧭 **Route-extrapolatie** — voorspelt de eindbestemming uit lading of shuttlenaam, ook zonder `e.v.` in het bericht
 - 💬 **Groepsbericht-generator** — bouwt een bericht volgens de Gouden Formule, optioneel met verwachte doorkomst; kopieer met één tik of deel direct via WhatsApp
 - 🚂 **Materieelvisualisatie** — loc- en wagonafbeeldingen op basis van het herkende materieel, met directe links naar treinposities.nl
-- 🚆 **Reizigerstreinen rond je doorkomst** — de geplande treinen van alle vervoerders vlak voor en na jouw goederentrein, en waar de tijd zeker genoeg is of hij ertussen past
+- 🚆 **Reizigerstreinen rond je doorkomst** — de treinen van alle vervoerders vlak voor en na jouw goederentrein, met actuele vertraging en uitval van NS, en waar de tijd zeker genoeg is of hij ertussen past
 - 🕐 **Somda-doorkomststaat** — bij elke analyse de dienstregeling rond jouw verwachte doorkomst op het doelstation, via de officiële embedbare feed van [somda.nl](https://somda.nl/feeds/)
 - 📄 **Dienstregeling als PDF** — elke analyse levert ook een doorkomststaat in klassieke stijl (Courier, kader, V/D/A per station, materieel en rijsnelheid), te downloaden als PDF — gegenereerd in de browser, zonder externe bibliotheken
 - 📊 **Extra's** — stationszoeker en bekende treinpatronen
-- 📱 **Offline & installeerbaar** — PWA met service worker; werkt ook langs het spoor met slecht bereik. Volledig client-side: geen account, geen backend, geen tracking
+- 📱 **Offline & installeerbaar** — PWA met service worker; werkt ook langs het spoor met slecht bereik. De app rekent in je browser: geen account, geen tracking
 
 ---
 
@@ -143,6 +143,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── iconen.js      # lijniconen (inline SVG)
 │       ├── thema.js       # lichte of donkere weergave, vóór de stylesheet geladen
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
+│       ├── live.js         # actuele treintijden van NS, via /live/ op de eigen server
 │       ├── dienstregeling.js # doorkomststaat (V/D/A-rijen, materieel, snelheid)
 │       ├── pdfstaat.js     # PDF-generator (Courier, kader, logo; geen dependencies)
 │       └── ui.js           # rendering (incl. somda-doorkomststaat)
@@ -275,6 +276,14 @@ De kaart van de spotgroepen komt uit `spotgroepen/maak_groepskaart.py`: dat legt
 
 De reizigerstreinen komen twee keer per week uit de treindienst van het NDOV Loket (`.github/workflows/reizigerspatroon.yml` met `reizigers/haal_reizigerspatroon.py`). Daar is geen sleutel voor nodig.
 
+**Actuele treintijden** komen van de NS Reisinformatie API. De browser vraagt ze aan onze eigen server (`/live/vertrek/AMF`, `/live/aankomst/AMF`); die geeft het verzoek door met de sleutel erbij en bewaart het antwoord 30 seconden (`docker/nginx.conf`, `assets/js/live.js`). De sleutel zit niet in het image. Hij staat op de server in een map die als `/etc/nginx/geheim` aan de container gekoppeld is, in het bestand `ns.conf`:
+
+```nginx
+set $ns_sleutel "de sleutel van apiportal.ns.nl";
+```
+
+Zonder dat bestand, en op GitHub Pages, blijft de geplande dienstregeling staan.
+
 Voor de routekaart geldt hetzelfde patroon: `.github/workflows/spoorkaart.yml` haalt maandelijks de spoorgeometrie op (`spoorkaart/haal_spoorkaart.py`) — daarvoor moet het product **Spoorkaart-API** aan dezelfde sleutel gekoppeld zijn. Zonder abonnement meldt de workflow dat en houdt de app de schematische fallback.
 
 Zonder secret slaat de workflow zichzelf netjes over. Parser testen zonder API kan met `python3 werkzaamheden/haal_werkzaamheden.py --zelftest`.
@@ -319,11 +328,15 @@ Issues en pull requests welkom via [GitHub Issues](https://github.com/meijbaard/
 
 ## Bronvermeldingen
 
-- **Rijdende Treinen / Open Data** — basislijst stations en afstanden
+- **[Rijden de Treinen](https://www.rijdendetreinen.nl/open-data)** (open data, CC BY 4.0) — basislijst van stations en de eerste versie van de afstanden
+- **[NS Reisinformatie API](https://apiportal.ns.nl)** — actuele treintijden (via onze server) en werkzaamheden
+- **[NS Spoorkaart-API](https://apiportal.ns.nl)** — achtergrond van de routekaart
+- **[NDOV Loket](https://data.ndovloket.nl)** (CC0) — dienstregeling van de reizigerstreinen
 - **Nico Spilt** — spottersafkortingen
 - **[treinposities.nl](https://treinposities.nl/)** — vervoerders- en locomotiefdatabase
 - **[ProRail spoorkaart](https://www.prorail.nl/siteassets/homepage/reizen/documenten/pr_spoorkaart_nl2024_web.pdf)** — basis voor trajecten.json
-- **[ProRail Basiskaart](https://data.overheid.nl/dataset/prorail-basiskaart)** (open data, CC-BY 4.0) — kopie van 31 december 2026 in `afstanden_check/prorail/` (GeoJSON, gzip); spoorligging voor de afstanden langs het spoor en voor de spotplekken Bathmen, Teuge en Assel
+- **[ProRail Basiskaart](https://data.overheid.nl/dataset/prorail-basiskaart)** (open data, CC BY 4.0) — kopie van 31 december 2026 in `afstanden_check/prorail/` (GeoJSON, gzip); hartlijnen van het spoor voor de afstanden, de kaart van de spotgroepen en de spotplekken Bathmen, Teuge en Assel, en de overwegen voor Eempolder
+- **[ProRail Gebiedsindelingen](https://maps.prorail.nl/arcgis/rest/services/Gebiedsindelingen_ProRail/MapServer)** (vrij te gebruiken met bronvermelding) — dienstregelpunten, in dezelfde map; 56 daarvan staan in `stations.csv`
 - **[michaeldittrich.de](https://www.michaeldittrich.de/abkuerzungen/index.php)** — Duitse stationsafkortingen
 - **[Arthur's Treinenpagina](https://www.arthurstreinenpagina.nl)** — twintig tekeningen van locs en treinstellen (de namen staan in `materieel.json`). De Vectrons, de neutrale loc en de wagons zijn eigen tekeningen uit `tekeningen/maak_tekeningen.py`
 - **OpenStreetMap / Nominatim** — stationscoördinaten (© OSM-bijdragers)
@@ -337,6 +350,13 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.26.0 — Actuele treintijden
+
+- **Vertraging en uitval** van de reizigerstreinen rond je doorkomst staan in de lijst, met de actuele tijden van NS. Ze verversen elke minuut, en het oordeel of de goederentrein ertussen past rekent ermee. Komt de trein pas over meer dan anderhalf uur of is er geen internet, dan zie je de geplande dienstregeling
+- De tijden lopen via onze eigen server. Die stuurt niets over jou mee naar NS
+- **Bronnen & spelregels** bijgewerkt: wat we van ProRail gebruiken staat er nu per onderdeel, en per bron staat erbij wie de gegevens ophaalt
+- De laag met goederenlijnen is uit de bewaarde ProRail-kopie gehaald: de app gebruikte hem niet en er staan geen voorwaarden bij
 
 ### v5.25.2 — Graantrein en Nosta op het verwachtingsbord
 

@@ -68,7 +68,8 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 ## Tussenstap — v5.1 & v5.2
 
 - ✅ **v5.1 — Huisstijl "Perron"**: flessengroen met crème, afgeronde segmenten, pill-knoppen, zwevende tabbar; tijdlijn-filter (tussenstations inklapbaar) meegenomen
-- ✅ **v5.25 — Reizigerstreinen rond de doorkomst**: lijst uit de treindienst van het NDOV Loket en een oordeel of de goederentrein ertussen past. 📋 Vervolg: vrije sloten op de Bentheimroute en Gooilijn, en live vertragingen via de eigen server
+- ✅ **v5.25 — Reizigerstreinen rond de doorkomst**: lijst uit de treindienst van het NDOV Loket en een oordeel of de goederentrein ertussen past. 📋 Vervolg: vrije sloten op de Bentheimroute en Gooilijn
+- ✅ **v5.26 — Actuele treintijden**: vertraging en uitval van NS in die lijst en in het oordeel, via een doorgeefluik op de eigen server
 - ✅ **v5.2 (eerste stap) — Somda-doorkomststaat**: de officiële embedbare afbeeldingsfeed van somda.nl toont de dienstregeling rond de verwachte doorkomst op het doelstation. Vervolg: zie v5.25.
 - 📋 **Resterende fase-1-UX-punten**: parser-chips, betere foutmelding met suggestie, donkere modus
 
@@ -89,7 +90,7 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 ## 🧊 Bewust geparkeerd
 
 - **Goederenpaden.csv uitbreiden** — wacht op verzamelde waarnemingen per corridor; geen aanpassingen aan het bestand tot die er zijn (besluit aug 2026)
-- **Backend/accounts** — de tool blijft bewust volledig client-side: geen server, geen accounts, geen tracking
+- **Accounts en opslag op een server** — het rekenwerk blijft in de browser. De server geeft alleen actuele treintijden door en bewaart niets van bezoekers
 
 ---
 

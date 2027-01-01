@@ -543,6 +543,9 @@ select.input { appearance: auto; }
 }
 .doorkomst-rij:last-child { border-bottom: 0; }
 .doorkomst-tijd { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.doorkomst-live .doorkomst-rij { grid-template-columns: 3.9rem 2.1rem 1fr; }
+.doorkomst-later { font-weight: 600; font-variant-numeric: tabular-nums; }
+.doorkomst-vervalt .doorkomst-tijd { text-decoration: line-through; color: var(--gedimd); }
 .doorkomst-extra { display: block; font-size: var(--letter-klein); color: var(--gedimd); }
 .doorkomst-goederen { background: var(--vulling); color: var(--op-vulling); border-radius: var(--hoek); border-bottom: 0; }
 .uitklap-klein { margin-top: 0.6rem; }

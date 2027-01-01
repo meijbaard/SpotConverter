@@ -39,7 +39,6 @@ LAGEN = {
     "kruisingen": BASIS + "8",
     "spoortakdelen": BASIS + "9",
     "hoofdspoor_goederen": GEBIED + "42",
-    "goederenlijnen": "Goederenlijnen/MapServer/11",
 }
 STAP = 1000
 

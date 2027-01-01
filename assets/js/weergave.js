@@ -254,20 +254,24 @@ export function oordeelTekst({ oordeel, marge, trein, ervoor, van, naar }) {
 }
 
 /** De reizigerstreinen rond de doorkomst, met de goederentrein er zelf tussen. */
-export function doorkomstLijstHtml({ treinen, meer, oordeel }, station) {
+export function doorkomstLijstHtml({ treinen, meer, oordeel, live }, station) {
     const rijen = treinen.map(t => {
-        if (t.goederen) return `<li class="doorkomst-rij doorkomst-goederen"><span class="doorkomst-tijd">±${klok(t.tijd)}</span><span><strong>Jouw goederentrein</strong></span></li>`;
+        if (t.goederen) return `<li class="doorkomst-rij doorkomst-goederen"><span class="doorkomst-tijd">±${klok(t.tijd)}</span>${live ? '<span></span>' : ''}<span><strong>Jouw goederentrein</strong></span></li>`;
         const eindigt = t.eindpunten.includes(station.code);
         // Het oordeel rekent met de aankomst; zonder die tijd lijkt het niet te kloppen
-        const binnen = t.zelfdeKant && t.stopt && t.vorige && klok(t.aankomst) !== klok(t.tijd);
-        const extra = [!t.stopt && 'rijdt door', t.zelfdeKant && 'zelfde kant op', binnen && `komt aan om ${klok(t.aankomst)}`].filter(Boolean).join(' · ');
-        return `<li class="doorkomst-rij"><span class="doorkomst-tijd">${t.stopt ? '' : '±'}${klok(t.tijd)}</span><span>${escHtml(eindigt ? `${t.soort}, eindigt hier` : treinNaam(t))}${extra ? ` <span class="doorkomst-extra">${extra}</span>` : ''}</span></li>`;
+        const binnen = !t.vervalt && t.zelfdeKant && t.stopt && t.vorige && klok(t.aankomst) !== klok(t.tijd);
+        const laat = live && !t.vervalt && t.later > 0;
+        const onbekend = live && t.later === null && t.gepland > live;
+        const extra = [t.vervalt && '<strong>rijdt niet</strong>', onbekend && 'geen actuele tijd', !t.stopt && !t.vervalt && 'rijdt door', t.zelfdeKant && !t.vervalt && 'zelfde kant op', binnen && `komt aan om ${klok(t.aankomst)}`].filter(Boolean).join(' · ');
+        const tijd = `${t.stopt ? '' : '±'}${klok(live ? t.gepland : t.tijd)}`;
+        const verschil = live ? `<span class="doorkomst-later">${laat ? `<span aria-hidden="true">+${t.later}</span><span class="alleen-voorlezen">${t.later} ${t.later === 1 ? 'minuut' : 'minuten'} te laat</span>` : ''}</span>` : '';
+        return `<li class="doorkomst-rij${t.vervalt ? ' doorkomst-vervalt' : ''}"><span class="doorkomst-tijd">${tijd}</span>${verschil}<span>${escHtml(eindigt ? `${t.soort}, eindigt hier` : treinNaam(t))}${extra ? ` <span class="doorkomst-extra">${extra}</span>` : ''}</span></li>`;
     });
     const [kop, zin] = oordeel ? oordeelTekst(oordeel) : [];
     return `
         ${oordeel ? `<p class="doorkomst-oordeel${oordeel.oordeel === 'te-krap' ? ' doorkomst-let-op' : ''}"><strong>${kop}</strong> ${escHtml(zin)}</p>` : ''}
-        <ul class="doorkomst-lijst">${rijen.join('')}</ul>
+        <ul class="doorkomst-lijst${live ? ' doorkomst-live' : ''}">${rijen.join('')}</ul>
         ${treinen.length === 1 ? '<p class="somda-bron">Geen reizigerstreinen van 15 minuten ervoor tot 20 minuten erna.</p>' : ''}
         ${meer > 0 ? `<p class="somda-bron">Alleen de ${treinen.length - 1} dichtstbijzijnde; er rijden er hier nog ${meer} in dit tijdvak.</p>` : ''}
-        <p class="somda-bron">Volgens de geplande dienstregeling, geen spoor- of seingegevens. ± is berekend. Bron: NDOV Loket.</p>`;
+        <p class="somda-bron">${live ? `Actuele tijden van NS, ${klok(live)}.${rijen.some(r => r.includes('aria-hidden')) ? ' Achter de tijd staat hoeveel minuten te laat.' : ''}` : 'Volgens de geplande dienstregeling.'} Geen spoor- of seingegevens. ± is berekend. Bron: NDOV Loket${live ? ' en NS' : ''}.</p>`;
 }
