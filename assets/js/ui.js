@@ -148,12 +148,13 @@ export function renderSearchResults(results, hasQuery, totaal = results.length) 
 }
 
 let bordGetoond = '';
+let kaartVan = null; // route en doelstation van de kaart in beeld
 
 /** Verwachtingsbord: welke bekende systemen rijden vandaag doorgaans? */
 export function renderVerwachtingsbord(nu = new Date()) {
     const container = document.getElementById("verwachtingsbord-output");
     const { trainPatterns, werkzaamheden } = getState();
-    if (!container || !trainPatterns) return;
+    if (!container || !Object.keys(trainPatterns).length) return;
 
     const verwacht = verwachtVandaag(trainPatterns, nu);
     const rijen = verwacht.map(p => {
@@ -193,7 +194,12 @@ globalThis.addEventListener?.('afterprint', () => {
 export function renderPatronen() {
     const container = document.getElementById("patronen-output");
     const trainPatterns = getState().trainPatterns;
-    if (!container || !trainPatterns) return;
+    if (!container) return;
+    if (!Object.keys(trainPatterns).length) {
+        const bord = document.getElementById('verwachtingsbord-output');
+        if (bord) bord.innerHTML = '<p class="muted">De patronen konden niet geladen worden. Open de app opnieuw als je weer bereik hebt.</p>';
+        return;
+    }
 
     container.innerHTML = Object.values(trainPatterns).filter(p => p.name).map(p => {
         const dagen = Array.isArray(p.frequentDays) ? p.frequentDays.join(', ') : '';
@@ -532,7 +538,8 @@ export function displayResults(analysis, { doelCode = null } = {}) {
         tijdelijk: !!doelCode && bewaardDoel !== doelCode,
         tijdelijkVoor: doelCode && bewaardDoel !== doelCode ? bewaardDoel : null
     });
-    const kaartBlok = kaartSegmentHtml(analysis.journey, targetCode);
+    kaartVan = [analysis.journey, targetCode];
+    const kaartBlok = kaartSegmentHtml(...kaartVan);
     const stationInfoBlok = '<div id="stationinfo-block"></div>';
 
     // Bovenaan het antwoord: de doelkaart, over de volle breedte. Daaronder
@@ -711,9 +718,24 @@ export function toonOfflineMelding(moment) {
     el.hidden = !tekst;
 }
 
-export function toggleLoader(show) {
-    const overlay = document.getElementById("loader-overlay");
-    if (overlay) overlay.style.display = show ? "flex" : "none";
+/** Melding boven de tabbladen als de gegevens niet te laden zijn; null haalt hem weg. */
+export function toonLaadfout(tekst, bezig = false) {
+    const vak = document.getElementById('laad-melding');
+    if (!vak) return;
+    if (!tekst && vak.contains(document.activeElement)) document.getElementById('inhoud')?.focus({ preventScroll: true });
+    vak.querySelector('p').textContent = tekst || '';
+    vak.querySelector('button').setAttribute('aria-disabled', bezig);
+    vak.hidden = !tekst;
+}
+
+/** De kaartachtergrond is binnen: teken alleen de kaart in het resultaat opnieuw. */
+export function werkKaartBij() {
+    const blok = document.querySelector('#journey-output .kaart-block');
+    if (!blok || !kaartVan) return;
+    const nieuw = document.createElement('div');
+    nieuw.innerHTML = kaartSegmentHtml(...kaartVan);
+    const inhoud = nieuw.querySelector('.kaart-block');
+    if (inhoud) blok.replaceChildren(...inhoud.childNodes);
 }
 
 export function showError(message) {
