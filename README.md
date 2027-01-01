@@ -402,6 +402,7 @@ MIT © 2025–2026 Mark Eijbaard
 ### v5.29.1 — Duidelijker padminuut
 
 - Het vinkje bij een station noemt nu de minuut waarop het goederenpad **op dat station** langskomt. Eerst stond overal de vertrekminuut van het begin van het pad: naast 20:46 bij de ArenA stond "pad .44", alsof de trein 2 minuten te laat was
+- De dienstregeling noemt bij een trein die onderweg op het pad komt het station waar dat is ("vanaf Amsterdam ArenA, pad .46"), en niet meer een vertrek uit Amersfoort
 
 ### v5.29.0 — Januari 2027
 
