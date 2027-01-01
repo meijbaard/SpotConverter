@@ -401,6 +401,10 @@ MIT © 2025–2026 Mark Eijbaard
 ### v5.29.0 — Januari 2027
 
 - **Willemsdorp** (Wld) is een spotplek tussen Dordrecht Zuid en Lage Zwaluwe, ook als doelstation te kiezen en te zien op de kaart. Ligging en afstanden komen uit de gegevens van ProRail
+- **Amsterdam Muiderpoort** ligt nu ook op de lijn Amsterdam - Utrecht. Een trein van Muiderpoort richting Breukelen gaat direct door naar Amstel, en niet meer eerst terug naar Centraal
+- Hetzelfde is hersteld bij de aansluitingen **Harmelen, Breukelen, Utrecht Zuid, Moordrecht, Vught, Tongelre, Apeldoorn, Radarweg, Houtrakpolder, Coevorden en Roodeschool**, en bij Utrecht Vaartsche Rijn, Heerlen Woonboulevard en Uithuizermeeden
+- **Flevolijn**: Almere Poort en Almere Parkwijk stonden verwisseld. Amsterdam - Zwolle loopt nu via Almere, Lelystad en de Hanzelijn
+- **`e.v.`** wordt ook herkend als er een komma of ander leesteken achter staat
 - **Stops bij de ArenA en Harmelen**: van Amersfoort naar Woerden duurt doordeweeks overdag anderhalf uur. De app rekent nu op zo'n 20 minuten stilstand bij de Amsterdam ArenA (Asdar) en 8 minuten bij Harmelen (Hmla). In het weekend en na ongeveer 20 uur rijdt de trein door, net als in de andere richting. Asdar is ook een spotplek en doelstation
 - **Contact** in de voettekst gaat rechtstreeks naar het contactformulier van Tijmen op Stoom
 

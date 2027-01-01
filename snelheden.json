@@ -30,7 +30,7 @@
       "dagen": [1, 2, 3, 4, 5],
       "van": "06:00",
       "tot": "20:00",
-      "nietVia": ["DVD"]
+      "nietVia": ["DVD", "VTN"]
     }
   ],
   "grensmarge": {

@@ -333,12 +333,16 @@
 	],
 	"Amsterdam - Utrecht": [
 		"ASD",
+		"ODS",
+		"DGRW",
+		"ASDM",
 		"ASA",
 		"DVD",
 		"ASB",
 		"ASHD",
 		"AC",
 		"BKL",
+		"BKLA",
 		"MAS",
 		"UTZL",
 		"UT"
@@ -394,12 +398,14 @@
 		"VB",
 		"ZTM",
 		"ZTMO",
+		"MDA",
 		"GD"
 	],
 	"Gouda - Utrecht": [
 		"GD",
 		"GDG",
 		"WD",
+		"HMLA",
 		"VTN",
 		"UTT",
 		"UTLR",
@@ -472,6 +478,8 @@
 	],
 	"Utrecht - Arnhem": [
 		"UT",
+		"UTVR",
+		"UTZA",
 		"BNK",
 		"DB",
 		"MRN",
@@ -506,6 +514,7 @@
 	],
 	"Den Bosch - Eindhoven": [
 		"HT",
+		"VGA",
 		"VG",
 		"BTL",
 		"BET",
@@ -567,6 +576,7 @@
 	],
 	"Apeldoorn - Zutphen": [
 		"APD",
+		"APDA",
 		"KBK",
 		"ZP"
 	],
@@ -627,6 +637,8 @@
 		"MRB",
 		"HDB",
 		"GBG",
+		"COETA",
+		"COA",
 		"CO",
 		"DLN",
 		"NA",
@@ -657,10 +669,10 @@
 	],
 	"Flevolijn (Weesp - Lelystad)": [
 		"WP",
-		"ALMP",
-		"ALM",
-		"ALMM",
 		"AMPO",
+		"ALMM",
+		"ALM",
+		"ALMP",
 		"ALMB",
 		"ALMO",
 		"LLS"
@@ -713,6 +725,9 @@
 		"WSM",
 		"BF",
 		"UST",
+		"UHZ",
+		"UHM",
+		"RDA",
 		"RD"
 	],
 	"Groningen - Bad Nieuweschans": [
@@ -750,6 +765,8 @@
 	],
 	"Zaanlijn (Amsterdam - Alkmaar)": [
 		"ASS",
+		"RDWA",
+		"HRPA",
 		"ZD",
 		"KZ",
 		"ZZS",
@@ -793,6 +810,7 @@
 	],
 	"Eindhoven - Maastricht": [
 		"EHV",
+		"TGRA",
 		"GP",
 		"HZE",
 		"MZ",
@@ -823,6 +841,7 @@
 		"MES",
 		"VK",
 		"KMR",
+		"HRLW",
 		"HRL"
 	],
 	"Heerlen - Kerkrade": [
@@ -1006,6 +1025,7 @@
 	],
 	"Limburgroute (Eindhoven - Vise)": [
 		"EHV",
+		"TGRA",
 		"GP",
 		"HZE",
 		"MZ",
@@ -1028,6 +1048,7 @@
 	],
 	"Limburgroute (Eindhoven - Aachen)": [
 		"EHV",
+		"TGRA",
 		"GP",
 		"HZE",
 		"MZ",
@@ -1202,6 +1223,7 @@
 		"UHZ",
 		"UHM",
 		"RDA",
+		"RD",
 		"EEMIA",
 		"EEM"
 	],
