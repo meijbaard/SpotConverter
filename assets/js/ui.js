@@ -9,7 +9,7 @@ import { renderStationInfo } from './stationinfo.js';
 import { buildGroupMessage, foutUitleg, gemeldeCode, grensmargeTekst, vindDoel } from './message.js';
 import {
     bronregelHtml, margeInDoelkaart,
-    aftelTekst, doelKaartHtml, escHtml, isLiveReis, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
+    aftelTekst, antwoordZin, doelKaartHtml, escHtml, isLiveReis, meld, overTekst, padBadgeHtml, stationNaam, tijdlijnBadgeHtml
 } from './weergave.js';
 import { huidigDoel, kiesDoel } from './doelkiezer.js';
 import { radarHerkomstHtml } from './radar.js';
@@ -72,7 +72,7 @@ export function geenRouteHtml(analysis) {
     const knoppen = richtingKeuzes(analysis).map(({ naam, bericht }) =>
         `<button type="button" class="btn btn-ghost richting-knop" data-bericht="${escHtml(bericht)}">ri ${escHtml(naam)}</button>`);
     return `
-      <div class="segment segment-wit geen-route" role="status">
+      <div class="segment segment-wit geen-route">
         <h2 class="segment-titel">${escHtml(titel)}</h2>
         <p>${escHtml(tekst)}</p>
         ${knoppen.length ? `<div class="richting-keuze" role="group" aria-label="Vul de richting aan">${knoppen.join('')}</div>` : ''}
@@ -122,7 +122,7 @@ export function werkzaamhedenHtml(lijst, { context = 'route' } = {}) {
         ? 'Grote kans dat de trein wordt omgeleid of niet rijdt; de tijden hieronder gelden alleen zonder omleiding.'
         : 'Deze treinen rijden vandaag mogelijk om, of niet.';
     return `
-      <div class="segment werkzaamheden-block" role="alert">
+      <div class="segment werkzaamheden-block">
         <div class="werkzaamheden-kop">${icoon('letop')}Werkzaamheden op ${context === 'route' ? 'deze route' : 'de route van een vaste trein'}</div>
         <ul class="werkzaamheden-lijst">${items}</ul>
         <p class="werkzaamheden-uitleg">${uitleg} <span class="werkzaamheden-bron">Bron: NS-opendata.</span></p>
@@ -133,6 +133,7 @@ export function werkzaamhedenHtml(lijst, { context = 'route' } = {}) {
 export function renderSearchResults(results, hasQuery, totaal = results.length) {
     const container = document.getElementById("stationSearchResults");
     if (!container) return;
+    meld('station-status', !hasQuery ? '' : !totaal ? 'Geen stations gevonden.' : `${totaal} ${totaal === 1 ? 'station' : 'stations'} gevonden.`);
     if (!hasQuery) {
         container.innerHTML = '<p class="muted">Typ een afkorting of naam om te zoeken.</p>';
         return;
@@ -143,7 +144,7 @@ export function renderSearchResults(results, hasQuery, totaal = results.length) 
     }
     container.innerHTML = results.map(e => `
         <div class="station-card">
-            <h3>${escHtml(e.name_long || "Onbekend")}</h3>
+            <h2>${escHtml(e.name_long || "Onbekend")}</h2>
             <span class="station-code">${escHtml(e.code || "N/A")}</span>
         </div>`).join("")
         + (totaal > results.length ? `<p class="muted zoek-rest">De eerste ${results.length} van ${totaal}. Typ verder om te verfijnen.</p>` : '');
@@ -241,12 +242,14 @@ function setupWhatsAppBlock(analysis, targetCode) {
             try {
                 await navigator.clipboard.writeText(msgEl.textContent);
                 copyBtn.textContent = 'Gekopieerd!';
+                meld('spot-status', 'Bericht gekopieerd.');
             } catch (e) {
                 // Geen toegang tot het klembord: toon de tekst, alvast geselecteerd
                 const details = document.getElementById('wa-details');
                 if (details) details.open = true;
                 window.getSelection()?.selectAllChildren(msgEl);
                 copyBtn.textContent = 'Kopieer zelf hieronder';
+                meld('spot-status', 'Kopiëren lukte niet. Het bericht staat hieronder geselecteerd.');
             }
             setTimeout(() => { copyBtn.textContent = 'Kopieer bericht'; }, 2500);
         });
@@ -310,8 +313,12 @@ export function scrollNaarResultaat() {
     const blok = document.querySelector('#journey-output .radar-herkomst') || antwoord;
     const { top } = blok.getBoundingClientRect(), { bottom } = antwoord.getBoundingClientRect();
     if (top >= 0 && bottom <= window.innerHeight) return;
+    schuifInBeeld(blok);
+}
+
+export function schuifInBeeld(blok) {
     const rustig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    blok.scrollIntoView({ behavior: rustig ? 'auto' : 'smooth', block: 'start' });
+    blok?.scrollIntoView({ behavior: rustig ? 'auto' : 'smooth', block: 'start' });
 }
 
 /**
@@ -326,6 +333,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     const journeyOutput = document.getElementById('journey-output');
     if (!analysis.journey || analysis.journey.length === 0) {
         journeyOutput.innerHTML = herkendHtml(analysis) + geenRouteHtml(analysis);
+        meld('spot-status', journeyOutput.querySelector('.geen-route .segment-titel')?.textContent);
         return;
     }
 
@@ -348,12 +356,12 @@ export function displayResults(analysis, { doelCode = null } = {}) {
 
     const carrierSlug = carrier ? CARRIER_SLUGS[carrier] : null;
     const carrierLinkHtml = carrierSlug
-        ? `<a href="https://treinposities.nl/materieel/${carrierSlug}" target="_blank" rel="noopener">Info Vervoerder</a>`
+        ? `<a href="https://treinposities.nl/materieel/${carrierSlug}" target="_blank" rel="noopener">Over de vervoerder</a>`
         : '';
 
     const firstLoco = locomotive ? locomotive.split(/\s*\+\s*/)[0].replace(/\s/g, '') : null;
     const locoLinkHtml = firstLoco
-        ? `<a href="https://treinposities.nl/?q=${encodeURIComponent(firstLoco)}" target="_blank" rel="noopener">Zoek Locnummer</a>`
+        ? `<a href="https://treinposities.nl/?q=${encodeURIComponent(firstLoco)}" target="_blank" rel="noopener">Zoek locnummer</a>`
         : '';
 
     // Deep-link naar de tekeningenpagina op Arthur's treinenpagina
@@ -389,7 +397,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     const headerHtml = `
       <div class="segment segment-wit journey-header">
         <div class="train-info-container">
-            <div class="train-visualization">${imagesHtml}</div>
+            <div class="train-visualization" role="img" aria-label="Tekening van de trein" tabindex="0">${imagesHtml}</div>
             <div class="train-details">
                 <p><strong>${carrier ? `${carrier} ${cargoText}` : (analysis.parsedMessage.stock ? 'Treinstel' : `Onbekende ${cargoText}`)}</strong></p>
                 <p>${analysis.parsedMessage.stock ? 'Materieel' : 'Locomotief'}: <strong>${escHtml(locomotive || analysis.parsedMessage.stock || "Onbekend")}</strong> · richting ${escHtml(richtingNaam)}${doorgetrokkenKop}</p>
@@ -449,7 +457,7 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     });
     timelineHtml += '</div>';
     if (inklappen) {
-        timelineHtml += `<div class="timeline-toggle"><button id="timeline-toggle-btn" type="button">▾ toon ${aantalTussen} tussenstations</button></div>`;
+        timelineHtml += `<div class="timeline-toggle"><button id="timeline-toggle-btn" type="button" aria-expanded="false" aria-controls="journey-timeline">▾ toon ${aantalTussen} tussenstations</button></div>`;
     }
     const timelineSegment = `
       <div class="segment segment-wit timeline-block">
@@ -466,8 +474,8 @@ export function displayResults(analysis, { doelCode = null } = {}) {
       <div class="segment segment-waas onderschepping-block">
         <h2 class="segment-titel">Haal ik hem nog?</h2>
         <p class="somda-bron">Op basis van je locatie en de verwachte doorkomsten.</p>
-        <button id="onderschepping-btn" class="btn" type="button">${icoon('plaats')}<span>Check vanaf mijn locatie</span></button>
-        <div id="onderschepping-output"></div>
+        <button id="onderschepping-btn" class="btn" type="button">${icoon('plaats')}<span>Kijk vanaf mijn locatie</span></button>
+        <div id="onderschepping-output" role="status"></div>
       </div>` : '';
 
     const somdaHtml = stil ? '' : buildSomdaBlock(doel.station);
@@ -507,17 +515,20 @@ export function displayResults(analysis, { doelCode = null } = {}) {
     const stationInfoBlok = '<div id="stationinfo-block"></div>';
 
     // Bovenaan het antwoord: de doelkaart, over de volle breedte. Daaronder
-    // op brede schermen twee kolommen: het compacte (treininfo,
-    // werkzaamheden, stationsinfo, somda) en het grote werk (tijdlijn, kaart,
-    // dienstregeling). Op mobiel bepaalt CSS de volgorde per blok.
+    // op brede schermen twee kolommen: links het grote werk (tijdlijn, kaart),
+    // rechts het compacte. De volgorde hier is die op mobiel, en ook die waarin
+    // een schermlezer en het toetsenbord er langs gaan.
     journeyOutput.innerHTML = `
       ${analysis.radar ? radarHerkomstHtml(analysis.radar) : herkendHtml(analysis)}
       ${doelkaart}
       <div class="resultaat-grid">
-        <div class="res-smal">${headerHtml}${werkzaamhedenBlok}${stationInfoBlok}${somdaHtml}</div>
-        <div class="res-breed">${timelineSegment}${onderscheppingHtml}${kaartBlok}${staatHtml}</div>
+        <div class="res-kop">${headerHtml}${werkzaamhedenBlok}</div>
+        <div class="res-breed">${timelineSegment}${onderscheppingHtml}${kaartBlok}</div>
+        <div class="res-smal">${stationInfoBlok}${somdaHtml}</div>
+        <div class="res-onder">${staatHtml}</div>
       </div>
       ${bronregelHtml(getState().werkzaamhedenOpgehaald, nu)}`;
+    meld('spot-status', antwoordZin(analysis, targetCode, { nu, werkzaamheden }));
     setupWhatsAppBlock(analysis, targetCode);
     setupDoelkeuze(analysis);
     startAftellen();
@@ -537,16 +548,26 @@ function setupSomdaZoom() {
         const overlay = document.createElement('div');
         overlay.className = 'lichtbak';
         overlay.setAttribute('role', 'dialog');
-        overlay.setAttribute('aria-label', 'Vergrote doorkomststaat — tik om te sluiten');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.tabIndex = -1;
+        overlay.setAttribute('aria-label', 'Vergrote doorkomststaat. Sluit met Escape of een tik.');
         const groot = document.createElement('img');
         groot.src = img.src;
         groot.alt = img.alt;
         overlay.appendChild(groot);
-        const sluit = () => { overlay.remove(); document.removeEventListener('keydown', opEsc); };
-        const opEsc = e => { if (e.key === 'Escape') sluit(); };
+        const sluit = () => {
+            overlay.remove();
+            document.removeEventListener('keydown', opToets);
+            knop.focus({ preventScroll: true });
+        };
+        const opToets = e => {
+            if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) sluit(); }
+            if (e.key === 'Tab') e.preventDefault(); // er is hier niets anders om heen te gaan
+        };
         overlay.addEventListener('click', sluit);
-        document.addEventListener('keydown', opEsc);
+        document.addEventListener('keydown', opToets);
         document.body.appendChild(overlay);
+        overlay.focus({ preventScroll: true });
     });
 }
 
@@ -583,7 +604,7 @@ function setupOnderschepping(analysis) {
         label.textContent = 'Locatie bepalen…';
         navigator.geolocation.getCurrentPosition(pos => {
             btn.disabled = false;
-            label.textContent = 'Check vanaf mijn locatie';
+            label.textContent = 'Kijk vanaf mijn locatie';
             const { latitude, longitude } = pos.coords;
             const coords = getState().stationCoords || {};
             const nu = new Date();
@@ -616,8 +637,8 @@ function setupOnderschepping(analysis) {
             <p class="somda-bron">Afstand hemelsbreed × 1,3; fiets ±16 km/u, auto ±42 km/u. Kom veilig en blijf van het spoor.</p>`;
         }, () => {
             btn.disabled = false;
-            label.textContent = 'Check vanaf mijn locatie';
-            output.innerHTML = '<p class="muted">Locatie niet beschikbaar — sta locatietoegang toe en probeer opnieuw.</p>';
+            label.textContent = 'Kijk vanaf mijn locatie';
+            output.innerHTML = '<p class="muted">Je locatie is niet beschikbaar. Geef de app toegang tot je locatie en probeer het opnieuw.</p>';
         }, { enableHighAccuracy: true, timeout: 8000 });
     });
 }
@@ -663,6 +684,7 @@ function setupTimelineToggle(aantalTussen) {
     if (!btn || !timeline) return;
     btn.addEventListener('click', () => {
         const ingeklapt = timeline.classList.toggle('ingeklapt');
+        btn.setAttribute('aria-expanded', String(!ingeklapt));
         btn.textContent = ingeklapt ? `▾ toon ${aantalTussen} tussenstations` : '▴ verberg tussenstations';
     });
 }
@@ -710,4 +732,5 @@ export function showError(message) {
     p.className = "error";
     p.textContent = message; // textContent: geen HTML-injectie via foutmeldingen
     journeyOutput.appendChild(p);
+    meld('spot-status', message);
 }

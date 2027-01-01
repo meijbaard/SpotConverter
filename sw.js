@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.22.1';
+const VERSION = 'v5.23.0';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -84,6 +84,7 @@ const EXTRA_STATIC_URLS = [
 const DATA_EXTENSIONS = /\.(csv|json)$/;
 const NETWERK_WACHT = 3000; // ms; daarna de bewaarde kopie, als die er is
 const KORTE_WACHT = 300;    // zolang het netwerk net nog te traag bleek
+const MAX_GEDEELD = 100000; // tekens; van een lange chat telt het einde
 const TRAAG_GEHEUGEN = 20000;
 const OPGEVEN = 20000;      // een hangend verzoek houdt anders een verbinding bezet
 
@@ -171,11 +172,39 @@ async function paginaUitOpslag(url) {
     || caches.match('index.html');
 }
 
+/**
+ * Tekst die via het deelmenu van het toestel binnenkomt. Hij blijft in het geheugen
+ * tot de app erom vraagt: zo komt het bericht niet op de server, niet in het adres
+ * en dus ook niet in de browsergeschiedenis.
+ */
+let gedeeld = '';
+
+async function neemGedeeldeTekst(request) {
+  let tekst = '';
+  try {
+    const velden = await request.formData();
+    tekst = ['text', 'title', 'url'].map(veld => String(velden.get(veld) || '').trim()).find(Boolean) || '';
+  } catch { /* niets leesbaars gedeeld: dan gewoon de app */ }
+  gedeeld = tekst.slice(-MAX_GEDEELD);
+  return Response.redirect(new URL(tekst ? '/#gedeeld' : '/', self.location.origin), 303);
+}
+
+// De app haalt de tekst één keer op
+self.addEventListener('message', event => {
+  if (event.data !== 'gedeelde-tekst') return;
+  event.ports[0]?.postMessage(gedeeld);
+  gedeeld = '';
+});
+
 self.addEventListener('fetch', event => {
   const { request } = event;
+  const url = new URL(request.url);
+  if (request.method === 'POST' && url.origin === self.location.origin && url.pathname === '/delen') {
+    event.respondWith(neemGedeeldeTekst(request));
+    return;
+  }
   if (request.method !== 'GET') return;
 
-  const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // fonts e.d. aan de browser laten
 
   // Databestanden; no-cache: altijd bij de server valideren zodat data echt vers is

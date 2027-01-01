@@ -81,7 +81,7 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 - 📋 Vervolgspots koppelen: een tweede melding over dezelfde trein bevestigt/corrigeert de voorspelling
 - 📋 Optionele live-verrijking via treinposities.nl (link is er al; denk aan actuele positie naast de voorspelling)
 - 📋 Spot-geschiedenis op het apparaat (localStorage): "mijn spots van vandaag"
-- 📋 Android share-target (delen vanuit WhatsApp direct naar de PWA)
+- ✅ Android-deelmenu: tekst uit een andere app direct naar de PWA (v5.22.0)
 
 ---
 

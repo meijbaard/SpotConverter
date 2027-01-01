@@ -1,4 +1,6 @@
 {
+  "id": "/",
+  "lang": "nl",
   "name": "SpotConverter",
   "short_name": "SpotConverter",
   "description": "Analyseer WhatsApp-spotberichten over goederentreinen",
@@ -16,6 +18,36 @@
       "src": "assets/images/web-app-manifest-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "assets/images/web-app-manifest-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "shortcuts": [
+    {
+      "name": "Groepsradar",
+      "url": "/radar"
+    },
+    {
+      "name": "Vandaag verwacht",
+      "url": "/patronen"
+    },
+    {
+      "name": "Kaart van de spotgroepen",
+      "url": "/kaart"
+    }
+  ],
+  "share_target": {
+    "action": "/delen",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

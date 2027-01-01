@@ -1,11 +1,12 @@
 // app.js
 import { initializeData, gegevensUitOpslag, laadKaartdata } from './api.js';
 import { analyseerSpot } from './richting.js';
-import { leesSpot, radarAnalyse, radarTrein, renderRadar, toonRadarTrein } from './radar.js';
+import { isGroepschat, leesSpot, radarAnalyse, radarTrein, renderRadar, toonRadarTrein } from './radar.js';
 import { buildGroupMessage } from './message.js';
 import { huidigDoel, initDoelkiezer, kiesDoel } from './doelkiezer.js';
 import { toonGroepenkaart } from './groepenkaart.js';
 import { zoekStations } from './zoeker.js';
+import { meld } from './weergave.js';
 import * as UI from './ui.js';
 
 const TITEL = document.title;
@@ -15,6 +16,7 @@ let spotWacht = null;
 let radarWacht = null;
 let searchDebounceTimeout = null;
 let uitRadar = null; // { trein, tekst } als de analyse uit de radar komt en het bericht niet is aangepast
+let leegTekst = 'Plak een spotbericht. Hier komt te staan wanneer de trein langskomt.';
 let laatsteAnalyse = null; // voor de stations op de route in het zoekveld
 
 const MAX_ZOEKRESULTATEN = 60;
@@ -26,11 +28,12 @@ const tabUitAdres = () => Object.keys(TABPADEN).find(tab => TABPADEN[tab] === wi
 // De pagina is meteen te gebruiken; rekenen kan zodra de gegevens er zijn
 let klaar = false;
 let bezigMetLaden = false;
-let naarResultaat = false; // geplakt tijdens het laden: straks naar het antwoord schuiven
+let naarResultaat = false; // geplakt of gedeeld tijdens het laden: straks naar het antwoord schuiven
 let meldKlaar;
 const gegevensKlaar = new Promise(los => { meldKlaar = los; });
 let mislukt = false;
-const wachtHtml = () => `<p class="muted">${mislukt ? 'Nog geen gegevens: zie de melding bovenaan.' : 'Gegevens laden…'}</p>`;
+const wachtTekst = () => (mislukt ? 'Nog geen gegevens: zie de melding bovenaan.' : 'Gegevens laden…');
+const wachtHtml = () => `<p class="muted">${wachtTekst()}</p>`;
 
 function initApp() {
     setupEventListeners();
@@ -38,16 +41,77 @@ function initApp() {
     document.querySelector('#laad-melding button')?.addEventListener('click', laadGegevens);
     window.addEventListener('online', () => { if (!klaar) laadGegevens(); });
 
-    // Lees ?q= URL-parameter in (voor iOS Shortcut-integratie).
+    // Een bericht in het adres: #q= (deelmenu op Android, iOS-opdracht) of het oudere ?q=.
     // Let op: URLSearchParams decodeert al, dus NIET nogmaals decoderen.
-    const sharedText = new URLSearchParams(window.location.search).get('q');
-    const messageInput = document.getElementById('whatsappMessage');
-    if (sharedText && messageInput) {
-        messageInput.value = sharedText;
-        naarResultaat = true;
-    }
+    if (!volgHekje()) ontvang(new URLSearchParams(window.location.search).get('q'));
+    window.addEventListener('hashchange', volgHekje);
     laadGegevens();
 }
+
+/**
+ * Een bericht achter het hekje (#q=) of uit het deelmenu (#gedeeld, de service worker
+ * bewaart de tekst). True als het adres een bericht had.
+ */
+function volgHekje() {
+    const hekje = window.location.hash;
+    const gedeeld = hekje === '#gedeeld';
+    if (!gedeeld && !hekje.startsWith('#q=')) return false;
+    // Uit het adres halen: anders komt het bericht bij verversen terug
+    history.replaceState(null, '', window.location.pathname);
+    if (gedeeld) {
+        haalGedeeldeTekst().then(tekst => {
+            if (ontvang(tekst)) return;
+            leegTekst = 'Het gedeelde bericht kwam niet door. Deel het nog een keer, of plak het hierboven.';
+            tabKnop('spot')?.click();
+            verwerkSpot();
+            meld('spot-status', leegTekst);
+        });
+        return true;
+    }
+    let tekst = hekje.slice(3).replace(/%(?![0-9a-f]{2})/gi, '%25'); // "50% vol" zonder codering
+    try { tekst = decodeURIComponent(tekst); } catch { /* dan zoals het er staat */ }
+    return ontvang(tekst);
+}
+
+/** Vraagt de service worker om de tekst uit het deelmenu; leeg als die er niet (meer) is. */
+function haalGedeeldeTekst() {
+    return new Promise(klaarMee => {
+        const worker = navigator.serviceWorker?.controller;
+        if (!worker) { klaarMee(''); return; }
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = e => klaarMee(e.data);
+        setTimeout(() => klaarMee(''), 3000);
+        worker.postMessage('gedeelde-tekst', [port2]);
+    });
+}
+
+/**
+ * Een bericht dat van buiten de app komt. Het komt in het spotveld; blijken het na het
+ * laden meer waarnemingen te zijn, dan verhuist het naar de radar.
+ */
+function ontvang(tekst) {
+    const veld = document.getElementById('whatsappMessage');
+    if (!tekst?.trim() || !veld) return false;
+    veld.value = tekst.replace(/\r\n?/g, '\n'); // een formulier maakt van elke nieuwe regel \r\n
+    const ontvangen = veld.value;
+    tabKnop('spot')?.click();
+    if (!klaar) verwerkSpot();
+    gegevensKlaar.then(() => {
+        if (veld.value !== ontvangen) return; // intussen aangepast
+        const radar = document.getElementById('radarInput');
+        if (radar && isGroepschat(ontvangen)) {
+            veld.value = '';
+            radar.value = ontvangen;
+            tabKnop('radar')?.click();
+            verwerkRadar();
+        }
+        verwerkSpot();
+        schuifNaarResultaat();
+    });
+    return true;
+}
+
+const tabKnop = naam => [...document.querySelectorAll('.tab-btn')].find(knop => knop.dataset.tab === naam);
 
 /** Zet in elk vak dat op gegevens wacht waar het op wacht. */
 function toonWachten() {
@@ -96,7 +160,7 @@ async function laadGegevens() {
     UI.toonOfflineMelding(gegevensUitOpslag());
     // Niet wegschuiven van een ander veld waarin intussen getypt wordt
     const elders = document.activeElement?.matches('input, textarea:not(#whatsappMessage)');
-    if (naarResultaat && !elders) requestAnimationFrame(UI.scrollNaarResultaat);
+    if (naarResultaat && !elders) requestAnimationFrame(schuifNaarResultaat);
 
     // Pas na het antwoord: de kaartachtergrond is groter dan alle andere gegevens samen.
     // De service worker daarna, anders haalt die hetzelfde bestand tegelijk nog eens op
@@ -149,6 +213,7 @@ function setupEventListeners() {
             document.querySelectorAll('.tab-btn').forEach(b => {
                 b.classList.toggle('active', b === btn);
                 b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+                b.tabIndex = b === btn ? 0 : -1; // Tab gaat naar het open tabblad, de pijltjes naar de andere
             });
             document.querySelectorAll('.tab-panel').forEach(panel => {
                 panel.classList.toggle('hidden', !panel.id.endsWith(tabId));
@@ -163,6 +228,17 @@ function setupEventListeners() {
             });
         });
     }
+
+    tabContainer?.addEventListener('keydown', e => {
+        const knoppen = [...tabContainer.querySelectorAll('.tab-btn')];
+        const nu = knoppen.indexOf(document.activeElement);
+        const naar = { ArrowRight: nu + 1, ArrowLeft: nu - 1, Home: 0, End: knoppen.length - 1 }[e.key];
+        if (nu < 0 || naar === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+        e.preventDefault();
+        const knop = knoppen[(naar + knoppen.length) % knoppen.length];
+        knop.click();
+        knop.focus({ preventScroll: true });
+    });
 
     const messageInput = document.getElementById('whatsappMessage');
     if (messageInput) {
@@ -239,8 +315,9 @@ function setupEventListeners() {
         link.addEventListener('click', e => {
             if (e.ctrlKey || e.metaKey || e.shiftKey) return; // in een nieuw tabblad openen
             e.preventDefault();
-            const doel = link.getAttribute('data-tab-link');
-            document.querySelector(`.tab-btn[data-tab="${doel}"]`)?.click();
+            const knop = tabKnop(link.getAttribute('data-tab-link'));
+            knop?.click();
+            knop?.focus({ preventScroll: true }); // anders blijft het toetsenbord onderaan de pagina
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
     });
@@ -296,7 +373,9 @@ function kiesDoelEnToonSpot(code) {
 
 /** Naar het antwoord; tijdens het laden gebeurt dat zodra het er is. */
 function schuifNaarResultaat() {
-    if (klaar) UI.scrollNaarResultaat(); else naarResultaat = true;
+    if (!klaar) naarResultaat = true;
+    else if (tabKnop('radar')?.classList.contains('active')) UI.schuifInBeeld(document.getElementById('radar-output'));
+    else UI.scrollNaarResultaat();
 }
 
 function verwerkRadar() {
@@ -304,7 +383,10 @@ function verwerkRadar() {
     const tekst = document.getElementById('radarInput')?.value || '';
     const uitvoer = document.getElementById('radar-output');
     if (!klaar) {
-        if (uitvoer && tekst.trim()) uitvoer.innerHTML = wachtHtml();
+        if (uitvoer && tekst.trim()) {
+            uitvoer.innerHTML = wachtHtml();
+            meld('radar-status', wachtTekst());
+        }
         return;
     }
     try {
@@ -312,6 +394,7 @@ function verwerkRadar() {
     } catch (fout) {
         console.error('De radar liep vast op deze berichten.', fout);
         if (uitvoer) uitvoer.innerHTML = '<p class="error">Deze berichten kan de radar niet verwerken. Probeer een kleiner stuk.</p>';
+        meld('radar-status', uitvoer?.textContent);
     }
 }
 
@@ -336,8 +419,9 @@ function processMessage() {
 
     if (!messageInput || !messageInput.trim()) {
         laatsteAnalyse = null;
+        meld('spot-status', '');
         const journeyOutput = document.getElementById('journey-output');
-        if (journeyOutput) journeyOutput.innerHTML = '<p class="muted">Plak een spotbericht om het reisoverzicht te genereren.</p>';
+        if (journeyOutput) journeyOutput.innerHTML = `<p class="muted">${leegTekst}</p>`;
         const parsedOutput = document.getElementById('parsed-data-output');
         if (parsedOutput) parsedOutput.textContent = '';
         return;
@@ -346,6 +430,7 @@ function processMessage() {
     if (!klaar) {
         const uitvoer = document.getElementById('journey-output');
         if (uitvoer) uitvoer.innerHTML = wachtHtml();
+        meld('spot-status', wachtTekst());
         return;
     }
 

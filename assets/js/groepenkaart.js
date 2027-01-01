@@ -269,7 +269,7 @@ export function infoHtml(data, { groep = null, punt = null } = {}, inNetwerk = (
     if (punt) {
         const bij = data.groepen.filter(g => punt.groepen.includes(g.id));
         const soort = punt.soort === 'eindpunt' ? 'Eindpunt van goederentreinen' : 'Station of spoorpunt op de route';
-        return `<h3 class="gk-titel" tabindex="-1">${escHtml(punt.naam)}${punt.soort === 'plaats' ? ` <span class="gk-code">${escHtml(korteCode(punt.code))}</span>` : ''}</h3>
+        return `<h2 class="gk-titel" tabindex="-1">${escHtml(punt.naam)}${punt.soort === 'plaats' ? ` <span class="gk-code">${escHtml(korteCode(punt.code))}</span>` : ''}</h2>
             <p class="muted">${soort}${punt.gebied ? ` · ${escHtml(punt.gebied)}` : ''}</p>
             ${bij.length ? `<div class="gk-knoppen">${bij.map(g => groepKnop(g, groep)).join('')}</div>` : '<p class="muted">Geen eigen spotgroep.</p>'}
             ${punt.code && inNetwerk(punt.code) ? `<button type="button" class="btn" data-gk-doel="${escHtml(punt.code)}">${icoon('plaats')}Kies als doelstation</button>` : ''}`;
@@ -280,9 +280,9 @@ export function infoHtml(data, { groep = null, punt = null } = {}, inNetwerk = (
     for (const p of data.eindpunten.filter(x => x.groepen.includes(g.id))) {
         perGebied.set(p.gebied || '', [...(perGebied.get(p.gebied || '') || []), p]);
     }
-    return `<h3 class="gk-titel" tabindex="-1">${staal(g.id)}${escHtml(g.naam)}</h3>
+    return `<h2 class="gk-titel" tabindex="-1">${staal(g.id)}${escHtml(g.naam)}</h2>
         <p>${escHtml(g.route)}</p>
-        ${[...perGebied].map(([gebied, lijst]) => `<h4 class="gk-gebied">${escHtml(gebied || 'Eindpunten')}</h4>
+        ${[...perGebied].map(([gebied, lijst]) => `<h3 class="gk-gebied">${escHtml(gebied || 'Eindpunten')}</h3>
         <ul class="gk-lijst">${lijst.map(p => `<li><button type="button" class="gk-punt" data-gk-punt="${p.i}">${escHtml(p.naam)}</button></li>`).join('')}</ul>`).join('')}`;
 }
 

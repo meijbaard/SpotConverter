@@ -83,6 +83,35 @@ export function aftelTekst(finalTime, nu, vroegst = false) {
         : `waarschijnlijk ${tekst} langsgekomen`;
 }
 
+const meldKlok = {};
+/**
+ * Laat een schermlezer een korte melding voorlezen. Die verdwijnt daarna weer: dan
+ * staat er geen verouderde tijd naast het antwoord, en klinkt dezelfde tekst een
+ * volgende keer opnieuw.
+ */
+export function meld(id, tekst) {
+    const vak = document.getElementById(id);
+    if (!vak) return;
+    clearTimeout(meldKlok[id]);
+    if (vak.textContent !== (tekst || '')) vak.textContent = tekst || '';
+    if (tekst) meldKlok[id] = setTimeout(() => { vak.textContent = ''; }, 5000);
+}
+
+/** Het antwoord in één zin, voor wie het scherm niet ziet. */
+export function antwoordZin(analysis, targetCode, { nu = new Date(), werkzaamheden = [] } = {}) {
+    const { station, status } = vindDoel(analysis, targetCode);
+    const vroegst = !!analysis.grensmarge?.gespot;
+    const zinnen = [];
+    if (status === 'niet-op-route') zinnen.push(`${stationNaam(targetCode)} ligt niet op deze route.`);
+    if (analysis.naVertrek) zinnen.push(`${station.name}: ${duurTekst(Math.max(1, station.naVertrek))} na vertrek.`);
+    else {
+        const aftel = isLiveReis(analysis.journey, nu) ? `, ${aftelTekst(station.finalTime, nu, vroegst)}` : '';
+        zinnen.push(`${station.name}: ${vroegst ? 'vanaf ' : ''}${station.time || 'tijd onbekend'}${aftel}.`);
+    }
+    if (werkzaamheden.length) zinnen.push('Let op: werkzaamheden op de route.');
+    return zinnen.join(' ');
+}
+
 /**
  * Stations op de route om uit te kiezen als het doelstation er niet op ligt:
  * het eindpunt, de gemelde richting en de grotere stations, in rijvolgorde.
