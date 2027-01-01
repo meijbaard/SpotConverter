@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.25.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.25.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -337,6 +337,10 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.25.1 — Osnabrück-shuttle is de Nosta
+
+- De **Osnabrück-shuttle** wordt herkend als Nosta shuttle en rijdt dus door naar Sloehaven. Alleen "ri Osnabrück" blijft een richting
 
 ### v5.25.0 — Reizigerstreinen rond jouw doorkomst
 
