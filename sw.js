@@ -8,7 +8,7 @@
 //   cache: de app werkt na het eerste bezoek meteen offline.
 // Verhoog VERSION bij elke release om oude caches op te ruimen.
 
-const VERSION = 'v5.23.0';
+const VERSION = 'v5.23.1';
 const STATIC_CACHE = `spotconverter-static-${VERSION}`;
 const DATA_CACHE = `spotconverter-data-${VERSION}`;
 
@@ -20,6 +20,7 @@ const PRECACHE_URLS = [
   'assets/css/spotconverter.css',
   'assets/fonts/bricolage-latin.woff2',
   'assets/fonts/figtree-latin.woff2',
+  'assets/fonts/caveat-merk.woff2',
   'assets/js/thema.js',
   'assets/js/iconen.js',
   'assets/js/beelden.js',
@@ -45,8 +46,8 @@ const PRECACHE_URLS = [
   'assets/js/ui.js',
   'manifest.json',
   'assets/images/logo.webp',
-  'assets/images/favicon-96x96.png',
-  'assets/images/apple-touch-icon.png',
+  'assets/images/icoon-96.png',
+  'assets/images/icoon-apple.png',
   'assets/images/loc_neutraal.svg'
 ];
 

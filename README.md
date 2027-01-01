@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.23.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.23.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -123,7 +123,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 ├── sw.js                   # service worker (offline & caching)
 ├── assets/
 │   ├── css/spotconverter.css   # huisstijl "Perron" (flessengroen + crème)
-│   ├── fonts/              # Bricolage Grotesque + Figtree (zelf gehost, woff2)
+│   ├── fonts/              # Bricolage Grotesque, Figtree en Caveat (zelf gehost, woff2)
 │   └── js/
 │       ├── app.js          # initialisatie & event handling
 │       ├── state.js        # centrale state
@@ -332,6 +332,12 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.23.1 — Nieuwe foto en het juiste icoon
+
+- Nieuwe foto van Oma Stoomlok op de startpagina, ook bij gedeelde links
+- Onder de naam staat in handschrift "by tijmenopstoom.nl"
+- De iconen hebben nieuwe bestandsnamen, zodat browsers het oude groene icoon niet uit hun cache blijven tonen
 
 ### v5.23.0 — Delen, toegankelijkheid en een nieuwe 404-pagina
 
