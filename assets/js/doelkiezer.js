@@ -38,7 +38,7 @@ export function kiesDoel(code) {
  * Koppelt het zoekveld. `getAnalyse` geeft de huidige analyse, voor de
  * stations op de route; `onKies` draait na elke keuze.
  */
-export function initDoelkiezer({ getAnalyse = () => null, onKies = () => {} } = {}) {
+export function initDoelkiezer({ getAnalyse = () => null, tijdOp, onKies = () => {} } = {}) {
     bijKeuze = onKies;
     doel = getStationByCode(lees(DOEL_SLEUTEL))?.code || '';
     // Een doelstation van vóór de lijst met eerdere keuzes hoort er ook in
@@ -126,7 +126,7 @@ export function initDoelkiezer({ getAnalyse = () => null, onKies = () => {} } = 
             if (!totaal) html = '<li class="doel-leeg" role="presentation">Geen station gevonden. Zoek op naam of afkorting, bijvoorbeeld Amf.</li>';
             else if (totaal > resultaten.length) html += `<li class="doel-leeg" role="presentation">Nog ${totaal - resultaten.length} — typ verder om te kiezen</li>`;
         } else {
-            html = suggesties({ analysis: getAnalyse(), recent }).map((groep, g) => `
+            html = suggesties({ analysis: getAnalyse(), recent, tijdOp: tijdOp?.(getAnalyse()) }).map((groep, g) => `
               <li role="presentation"><ul role="group" aria-labelledby="doelstation-groep-${g}">
                 <li class="doel-groep" role="presentation" id="doelstation-groep-${g}">${escHtml(groep.titel)}</li>
                 ${groep.items.map(optieHtml).join('')}

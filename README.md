@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.27.1 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.28.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -41,7 +41,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 - 🚉 **Doelstation-info** — live OV-fietsaantallen en voorzieningen (koffie, winkels, toilet, kluizen, lift) van je doelstation, via de publieke NS places-dienst — geen sleutel nodig
 - 🚧 **Werkzaamheden-waarschuwing** — loopt de berekende route door een werkgebied (NS-opendata), dan waarschuwen analyse, radar en verwachtingsbord dat omleiding of uitval waarschijnlijk is
 - 🛤️ **Landelijke routeherkenning** — de trajecten vormen samen een spoorweggraaf die heel Nederland dekt (70 baanvakken, van Roodeschool tot Vlissingen). Benoemde goederencorridors winnen waar ze de rit dekken; daarbuiten zoekt een kortste-padalgoritme de route over willekeurig veel trajecten (bijv. Leeuwarden → Den Haag)
-- ⏱️ **Doorkomsttijden** — berekend uit afstanden (75 km/u, per traject anders), rijtijden van vaste goederenpaden en uitlijning op padminuten, inclusief wachttijden; elke tijd toont ✓ pad of ± schatting
+- ⏱️ **Doorkomsttijden** — berekend uit afstanden (75 km/u, per traject anders), rijtijden van vaste goederenpaden en uitlijning op padminuten, inclusief wachttijden; tussen Oldenzaal en Amersfoort verschoven naar het waarschijnlijkste gat tussen de reizigerstreinen; elke tijd toont ✓ pad of ± schatting
 - 🧭 **Route-extrapolatie** — voorspelt de eindbestemming uit lading of shuttlenaam, ook zonder `e.v.` in het bericht
 - 💬 **Groepsbericht-generator** — bouwt een bericht volgens de Gouden Formule, optioneel met verwachte doorkomst; kopieer met één tik of deel direct via WhatsApp
 - 🚂 **Materieelvisualisatie** — loc- en wagonafbeeldingen op basis van het herkende materieel, met directe links naar treinposities.nl
@@ -145,6 +145,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── iconen.js      # lijniconen (inline SVG)
 │       ├── thema.js       # lichte of donkere weergave, vóór de stylesheet geladen
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
+│       ├── gat.js          # schuift een doorkomst naar het waarschijnlijkste gat
 │       ├── live.js         # actuele treintijden van NS, via /live/ op de eigen server
 │       ├── dienstregeling.js # doorkomststaat (V/D/A-rijen, materieel, snelheid)
 │       ├── pdfstaat.js     # PDF-generator (Courier, kader, logo; geen dependencies)
@@ -189,6 +190,7 @@ Alle kennis zit in data, niet in code:
 | `baanvakken.json` | Baanvakken met gewoon dubbelspoor: alleen daar geeft de app een oordeel of een goederentrein tussen de reizigerstreinen past |
 | `spoorkaart.json` | Spoorgeometrie (NS Spoorkaart-API) — maandelijks ververst door de spoorkaart-workflow; ontbreekt hij, dan tekent de kaart lijnen tussen de trajectstations |
 | `spotgroepen.json` | Routes en eindpunten van de zes spotgroepen, voor het tabblad Kaart — gemaakt door `spotgroepen/maak_groepskaart.py`, niet met de hand wijzigen |
+| `gaten.json` | In welke gaten tussen de reizigerstreinen goederentreinen op de Bentheimroute rijden en hoe ver de berekening er meestal naast zit — gemaakt door `chatmining/gaten.mjs --schrijf`; ontbreekt hij, dan blijft de berekende tijd staan |
 | `richtingkennis.json` | Aantallen waaruit de app de rijrichting schat bij een spot met één station — gemaakt door `chatmining/eenstation.mjs --schrijf` |
 | `materieel.json` | Koppeling vervoerder/loctype → afbeelding |
 
@@ -234,6 +236,16 @@ node chatmining/patronen.mjs chatmining/_chat-archief.txt
 
 ```bash
 node chatmining/eenstation.mjs chatmining/_chat-archief.txt --schrijf
+```
+
+**`chatmining/gaten.mjs`** — leert in welke gaten tussen de reizigerstreinen goederentreinen rijden, en toetst dat met de code van de app op maanden die niet voor het leren zijn gebruikt. Nodig zijn de maandbestanden uit het [treinarchief van Rijden de Treinen](https://www.rijdendetreinen.nl/open-data/treinarchief); `gereden_treinen.py` maakt ze klein. Met `--schrijf` komt het model (alleen aantallen) in `gaten.json`. Ververs het alleen als de toets beter is dan de regel zonder verschuiven.
+
+```bash
+python3 chatmining/gereden_treinen.py /map/treinen services-2026-*.csv.gz
+```
+
+```bash
+node chatmining/gaten.mjs chatmining/_chat-archief.txt /map/treinen --schrijf
 ```
 
 In `afstanden_check/` (allemaal zonder externe dependencies, tenzij vermeld):
@@ -333,7 +345,7 @@ Issues en pull requests welkom via [GitHub Issues](https://github.com/meijbaard/
 
 ## Bronvermeldingen
 
-- **[Rijden de Treinen](https://www.rijdendetreinen.nl/open-data)** (open data, CC BY 4.0) — basislijst van stations en de eerste versie van de afstanden
+- **[Rijden de Treinen](https://www.rijdendetreinen.nl/open-data)** (open data, CC BY 4.0) — basislijst van stations, de eerste versie van de afstanden, en het treinarchief waaruit `gaten.json` is geleerd
 - **[NS Reisinformatie API](https://apiportal.ns.nl)** — actuele treintijden (via onze server) en werkzaamheden
 - **[NS Spoorkaart-API](https://apiportal.ns.nl)** — achtergrond van de routekaart
 - **[NDOV Loket](https://data.ndovloket.nl)** (CC0) — dienstregeling van de reizigerstreinen
@@ -355,6 +367,13 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.28.0 — Doorkomst in het waarschijnlijkste gat
+
+- **De tijd schuift naar het gat tussen de reizigerstreinen waar een goederentrein waarschijnlijk rijdt**, tussen Oldenzaal en Amersfoort en hooguit 8 minuten. De doelkaart zegt tussen welke treinen, met de eerder berekende tijd erbij. De hele reis, het groepsbericht, de dienstregeling en de radar gaan mee. Bij vertraging rekent hij met de actuele tijden; op de radar alleen voor de trein die je net hebt geopend
+- In de meting op andere maanden dan waaruit het geleerd is zat daarna 41% van de tijden er hooguit 3 minuten naast, tegen 35% ervoor (333 voorspelde doorkomsten). Het aandeel dat ruim te laat voorspeld werd bleef ongeveer gelijk: 5%. Bij treinen vanaf de grens is de berekening te onzeker om te schuiven; die tijden blijven zoals ze waren
+- Geen **✓ pad** meer op een vaste goederentijd waar die dag al een reizigerstrein dezelfde kant op rijdt
+- **Meetlat**: `chatmining/gaten.mjs` leert en toetst de gaten, met de gereden treinen uit `chatmining/gereden_treinen.py`
 
 ### v5.27.1 — Bezoek tellen na een update
 

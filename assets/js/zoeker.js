@@ -2,7 +2,7 @@
 // Gebruikt door het zoekveld voor het doelstation en door de Stations-tab.
 
 import { getState, getStationByCode } from './state.js';
-import { keuzeStations } from './weergave.js';
+import { keuzeStations, keuzeTijden } from './weergave.js';
 
 /** Hoeveel eerder gekozen doelstations we op het apparaat onthouden. */
 export const MAX_RECENT = 5;
@@ -142,13 +142,14 @@ export function leesRecent(json) {
  * Wat het zoekveld laat zien zolang er nog niets getypt is: stations op de
  * route van de huidige spot (met de verwachte tijd) en eerder gekozen stations.
  */
-export function suggesties({ analysis = null, recent = [], nu = new Date() } = {}) {
+export function suggesties({ analysis = null, recent = [], nu = new Date(), tijdOp } = {}) {
     const groepen = [];
     const gehad = new Set();
     if (analysis?.journey?.length > 1) {
-        const items = keuzeStations(analysis, { nu }).map(s => {
+        const keuzes = keuzeStations(analysis, { nu }), tijden = keuzeTijden(keuzes, tijdOp);
+        const items = keuzes.map((s, i) => {
             gehad.add(s.code);
-            return { code: s.code, naam: s.name, tijd: s.time };
+            return { code: s.code, naam: s.name, tijd: tijden[i] };
         });
         if (items.length) groepen.push({ titel: 'Op deze route', items });
     }

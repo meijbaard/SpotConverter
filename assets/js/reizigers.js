@@ -187,7 +187,7 @@ export function reizigersRond(patroon, code, van, tot, live = null) {
 }
 
 /** Ligt dit baanvak in de lijst met gewoon dubbelspoor (baanvakken.json)? */
-const isDubbelspoor = (baanvakken, a, b) => (baanvakken?.dubbelspoor || []).some(rij => {
+export const isDubbelspoor = (baanvakken, a, b) => (baanvakken?.dubbelspoor || []).some(rij => {
     const i = rij.indexOf(a);
     return i >= 0 && (rij[i + 1] === b || rij[i - 1] === b);
 });

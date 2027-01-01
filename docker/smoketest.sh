@@ -159,7 +159,7 @@ for bestand in stations.csv aliassen.json afstanden.csv goederenpaden.csv \
                trajecten.json materieel.json overgangen.json snelheden.json \
                treinpatronen.json extrapolatie.json paden.json \
                nl_omtrek.json spoorkaart.json spotgroepen.json werkzaamheden.json richtingkennis.json \
-               reizigerspatroon.json baanvakken.json; do
+               reizigerspatroon.json baanvakken.json gaten.json; do
     status "/$bestand" 200
 done
 # Dit bestand valt onder een .gitignore-regel maar staat wél in git; juist

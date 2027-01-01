@@ -148,7 +148,7 @@ async function laadGegevens() {
     // Wat er al in het zoekveld getypt is, blijft staan
     const doelveld = document.getElementById('doelstation');
     const getypt = document.activeElement === doelveld ? doelveld.value : '';
-    initDoelkiezer({ getAnalyse: () => laatsteAnalyse, onKies: () => { verwerkSpot(); verwerkRadar(); } });
+    initDoelkiezer({ getAnalyse: () => laatsteAnalyse, tijdOp: UI.tijdOp, onKies: () => { verwerkSpot(); verwerkRadar(); } });
     if (getypt) {
         doelveld.value = getypt;
         doelveld.dispatchEvent(new Event('input', { bubbles: true }));

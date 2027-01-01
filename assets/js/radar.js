@@ -7,8 +7,9 @@
 import { icoon } from './iconen.js';
 import { parseMessage } from './parser.js';
 import { analyzeTrajectory, netwerkAfstand, spotMoment, werkzaamhedenOpRoute } from './routing.js';
-import { getStationByCode } from './state.js';
-import { shortCode, grensmargeTekst } from './message.js';
+import { getState, getStationByCode } from './state.js';
+import { shortCode, grensmargeTekst, vindDoel } from './message.js';
+import { naarGat, werkPadenBij } from './gat.js';
 import { padLabel } from './paden.js';
 import { analyseerSpot } from './richting.js';
 import { duurTekst, escHtml as esc, meld, overTekst, stationNaam } from './weergave.js';
@@ -743,10 +744,41 @@ export function renderRadar(raw, doelCode = null) {
     ververser = setInterval(ververs, 30000);
 }
 
+/** Dezelfde doorkomst als in de volledige analyse: in het waarschijnlijkste gat (gat.js). */
+function metGat(trein, doelCode, nu) {
+    if (!trein.journey || trein.status === 'staat') return trein;
+    const basis = radarAnalyse(trein, nu), analyse = inGat(basis, doelCode, { nu });
+    return analyse === basis ? trein : { ...trein, ...projectTrain({ ...trein, rit: { ...trein.rit, journey: analyse.journey } }, nu) };
+}
+
+/** Een aankondiging is geen waarneming, ook niet als het bericht gewoon een tijd in de toekomst noemt. */
+export const isGezien = (analysis, nu) => !analysis.radar?.verwacht && leesStatus(analysis.parsedMessage?.originalMessage || '') !== 'verwacht'
+    && analysis.journey[0].finalTime - nu <= 5 * 60000;
+
+// Geeft de actuele tijden voor (reis, index) als de app ze heeft; zie zetLiveBron
+let liveBron = () => null;
+export const zetLiveBron = bron => { liveBron = bron; };
+
+// De verschuiving die in beeld staat: overal anders in de app moet dezelfde minuut staan
+let inBeeld = null;
+const reisSleutel = (journey, index) => `${+journey[index].finalTime}|${journey.map(s => s.code).join()}`;
+export const onthoudGat = (basis, doelCode, minuten) => {
+    inBeeld = { sleutel: reisSleutel(basis.journey, vindDoel(basis, doelCode).index), minuten };
+};
+
+/** De analyse zoals hij op het scherm komt, ook op de radar: de doorkomst in het waarschijnlijkste gat. */
+export function inGat(basis, doelCode, { nu = new Date() } = {}) {
+    if (!getState().reizigers || basis.naVertrek) return basis;
+    const { index } = vindDoel(basis, doelCode);
+    const gezien = isGezien(basis, nu) && (basis.radar || leesStatus(basis.parsedMessage?.originalMessage || '') !== 'staat');
+    const vast = inBeeld?.sleutel === reisSleutel(basis.journey, index) ? inBeeld.minuten : null;
+    return werkPadenBij(naarGat(basis, index, { gezien, vast, live: liveBron(basis.journey, index) }));
+}
+
 /** De hele radar als HTML, voor het moment `nu`. */
 export function radarHtml(raw, doelCode, nu, geplakt = nu) {
     const doelNaam = doelCode ? stationNaam(doelCode) : '';
-    const treinen = analyseRadar(raw, nu, geplakt);
+    const treinen = analyseRadar(raw, nu, geplakt).map(trein => metGat(trein, doelCode, nu));
     if (!treinen.length) return '<p class="muted">Geen treinen herkend in de geplakte tekst.</p>';
 
     const kaart = trein => {

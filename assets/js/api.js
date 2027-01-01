@@ -52,8 +52,10 @@ let reizigers = null;
 export function laadReizigers() {
     reizigers ??= Promise.all([
         fetchJSON(`${BASE_URL}/reizigerspatroon.json`),
-        fetchJSON(`${BASE_URL}/baanvakken.json`).catch(() => null) // dan alleen de lijst, zonder oordeel
-    ]).then(([patroon, baanvakken]) => {
+        fetchJSON(`${BASE_URL}/baanvakken.json`).catch(() => null), // dan alleen de lijst, zonder oordeel
+        fetchJSON(`${BASE_URL}/gaten.json`).catch(() => null) // dan blijft de berekende tijd staan
+    ]).then(([patroon, baanvakken, gaten]) => {
+        updateState('gaten', gaten);
         updateState('baanvakken', baanvakken);
         updateState('reizigers', leesPatroon(patroon));
     }).catch(error => {
