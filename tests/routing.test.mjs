@@ -293,6 +293,7 @@ test('Muiderpoort ligt aan twee lijnen: naar Utrecht direct over Amstel', () => 
     assert.deepEqual(route('20:35 Ut ri Asd').slice(-5), ['ASA', 'ASDM', 'DGRW', 'ODS', 'ASD']);
     assert.ok(route('20:35 Asdm ri Amf').includes('WGMW'), 'naar het Gooi via Watergraafsmeer');
     assert.ok(!route('20:35 Dmnz ri Asa').join(' ').includes('VSPA ASDAR DVD'), 'bij Asdar niet keren naar Duivendrecht');
+    for (const r of ['12:16 Alm ri Rtd', '12:16 Rtd ri Alm']) assert.ok(route(r).includes('DMNZ') && !route(r).includes('DVD'), `${r} via Diemen Zuid`);
     assert.ok(!route('20:35 Amf ri Asa').includes('ASDM'), 'uit het Gooi niet doorsteken bij Muiderpoort');
 });
 

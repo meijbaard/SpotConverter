@@ -1,6 +1,6 @@
 // routing.js
 import { getState, getStationByCode } from './state.js';
-import { padSegmenten, dichtstbijzijndPad, wachtOpRegelpunt, isVerouderd, geldendeVariant, staatNog } from './paden.js';
+import { padSegmenten, dichtstbijzijndPad, wachtOpRegelpunt, isVerouderd, geldendeVariant, staatNog, VERTROKKEN } from './paden.js';
 
 // --- Spoorweggraaf -----------------------------------------------------------
 // De trajecten in trajecten.json worden bij het eerste gebruik omgezet naar een
@@ -692,6 +692,9 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     const segmentVanBaanvak = i => segmenten.find(seg => seg.van < i && i <= seg.tot);
     const segmentVanStation = i => segmenten.find(seg => seg.van <= i && i <= seg.tot);
 
+    // Regelpunt onderweg op het pad, dus niet het begin ervan
+    const wachtplek = (s, i) => s.minuten.get(i).vertrek > 0 && s.profiel.regelpunten.has(journeyStations[i]);
+
     // Tijden worden exact doorgerekend en pas bij het tonen op hele minuten
     // afgerond; afronden per baanvak telt over een lange reis op tot minuten
     const MINUUT = 60000;
@@ -763,9 +766,12 @@ export function analyzeTrajectory(parsedData, opties = {}) {
 
         vertrekMs = aankomstMs + wachtMinuten * MINUUT + kopMinuten * MINUUT;
 
-        // Gespot op een vaste stop, in de minuten dat hij er volgens het pad staat
-        const hier = i === 0 ? segmentVanStation(0) : null;
-        const staat = hier ? staatNog(hier.profiel, hier.minuten.get(0), new Date(vertrekMs).getMinutes()) : 0;
+        // Gespot waar hij volgens het pad stilstaat: op een vaste stop, of onderweg op een
+        // regelpunt buiten een pad. Aan het begin van het pad kan hij net binnenkomen
+        // of al vertrokken zijn: daar telt de spottijd
+        const hier = i === 0 && !VERTROKKEN.test(parsedData.originalMessage || '') ? segmentVanStation(0) : null;
+        const punt = hier?.minuten.get(0), minuut = new Date(vertrekMs).getMinutes();
+        const staat = !hier ? 0 : wachtplek(hier, 0) ? wachtOpRegelpunt(hier.profiel, punt, minuut) : staatNog(hier.profiel, punt, minuut);
         if (staat) {
             vertrekMs += staat * MINUUT;
             journey[0].staatNog = staat;
@@ -839,8 +845,12 @@ export function analyzeTrajectory(parsedData, opties = {}) {
     // Rijdt hier op dit moment een ander pad (doordeweeks overdag)? Dan opnieuw met dat pad
     if (!varianten) {
         const anders = new Map(segmenten.map(s => {
-            const aankomst = exactMs[s.van] - (s.van ? journey[s.van].waitTime * MINUUT : 0);
-            return [s.profiel, geldendeVariant(s.profiel, pathProfiles, journeyStations[s.van], new Date(aankomst), s.van > 0)];
+            // Op het laatste regelpunt van het stuk blijkt op welk pad hij verder gaat
+            let i = s.tot - 1;
+            while (i > s.van && !s.profiel.regelpunten.has(journeyStations[i])) i--;
+            const aankomst = exactMs[i] - (i ? journey[i].waitTime * MINUUT : 0);
+            return [s.profiel, geldendeVariant(s.profiel, pathProfiles, journeyStations[i], new Date(aankomst), i > 0 || wachtplek(s, 0),
+                s.profielPunt.has(s.van) ? journeyStations[s.van] : undefined)];
         }).filter(([, v]) => v));
         if (anders.size) return analyzeTrajectory(parsedData, { nu, spotDatum, varianten: profielen.map(p => anders.get(p) || p) });
     }

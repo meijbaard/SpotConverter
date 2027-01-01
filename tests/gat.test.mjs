@@ -258,3 +258,23 @@ test('verschuiven voor het pad Amersfoort - Rotterdam: in Amersfoort past hij op
         }
     }
 });
+
+test('verschoven rond 20 uur: vanaf Amersfoort hetzelfde pad als een trein die daar dan gespot is', () => {
+    let gewisseld = 0;
+    for (let m = 0; m < 40; m++) {
+        const a = spot(`${klok(op(17, 50 + m))} Hgl ri Rtd RFO 193 150`, 20), i = bij(a, 'DV'), dv = a.journey[i].finalTime;
+        for (const naast of [-6, -4, -2, 2, 4, 6]) {
+            zet(patroon(...[-30, 0, 30].map(x => rond(dv, naast + x))), echt);
+            const b = naarGat(a, i);
+            if (!b.gat) continue;
+            const amf = b.journey[bij(b, 'AMF')], los = spot(`${amf.time} Amf ri Rtd RFO 193 150`, 22);
+            if (amf.pad.id !== a.journey[bij(a, 'AMF')].pad.id) gewisseld++;
+            for (const code of ['HVS', 'WP', 'ASDAR', 'BKL', 'HMLBA', 'WD', 'RTD']) {
+                const x = b.journey[bij(b, code)], y = los.journey[bij(los, code)];
+                assert.ok(Math.abs(x.finalTime - y.finalTime) <= 60000 && x.pad.id === y.pad.id && x.waitTime === y.waitTime,
+                    `${a.journey[0].time} ${naast}: ${code} ${x.time} (${x.pad.id}, w${x.waitTime}) tegen ${y.time} (${y.pad.id}, w${y.waitTime}), Amf ${amf.time}`);
+            }
+        }
+    }
+    assert.ok(gewisseld > 0);
+});

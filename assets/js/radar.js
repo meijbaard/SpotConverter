@@ -10,7 +10,7 @@ import { analyzeTrajectory, netwerkAfstand, spotMoment, werkzaamhedenOpRoute } f
 import { getState, getStationByCode } from './state.js';
 import { shortCode, grensmargeTekst, vindDoel } from './message.js';
 import { naarGat, werkPadenBij } from './gat.js';
-import { padLabel } from './paden.js';
+import { padLabel, VERTROKKEN } from './paden.js';
 import { analyseerSpot } from './richting.js';
 import { duurTekst, escHtml as esc, meld, overTekst, stationNaam } from './weergave.js';
 
@@ -102,7 +102,7 @@ export function leesSpot(raw, nu = new Date()) {
 export function leesStatus(tekst) {
     const t = tekst.toLowerCase();
     if (/\b(nog niet|niet|klaar voor|wacht op) (vertrek|ver?trokken)\b/.test(t)) return 'staat';
-    if (/\b(ver?trokken|vertrok|vertrekt|rijdt weer|weer (rijdend|onderweg|gaan rijden))\b/.test(t)) return 'vertrokken';
+    if (VERTROKKEN.test(t)) return 'vertrokken';
     // "later dan verwacht" is wel een waarneming
     if (/(?<!\b(?:dan|als) )\b(verwacht|verwachting)\b/.test(t)) return 'verwacht';
     if (/\b(staat|stond|stil|stilstaand|wacht|geparkeerd)\b(?! (gepland|op de planning|in de planning))/.test(t)) return 'staat';

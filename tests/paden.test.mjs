@@ -314,7 +314,13 @@ test('Gespot terwijl hij bij Asdar stilstaat: de rest van de stop telt mee', () 
     }
     const weg = opDag('12:47 Asdar ri Rtd', MAANDAG);
     assert.deepEqual([weg[0].staatTot, weg.find(s => s.code === 'WD').time], [undefined, '13:17']);
-    assert.equal(opDag('12:35 Asdar ri Rtd', ZATERDAG)[0].staatTot, undefined);
+    // In het weekend rijdt het pad er door; staat hij er toch, dan wacht hij op het volgende
+    assert.equal(opDag('12:35 Asdar ri Rtd', ZATERDAG)[0].staatTot, '12:55');
+    assert.equal(opDag('12:28 Asdar ri Rtd', ZATERDAG)[0].staatTot, undefined);
+    for (const dag of [MAANDAG, ZATERDAG]) {
+        assert.equal(opDag('12:35 Asdar vertrokken ri Rtd', dag)[0].staatTot, undefined, 'vertrokken is vertrokken');
+        assert.ok(opDag('12:35 Asdar ri Rtd, nog niet vertrokken', dag)[0].staatTot);
+    }
 });
 
 test('Het pad geldt niet vanaf Utrecht of Alphen, niet terug en niet voor museummaterieel', () => {
@@ -360,10 +366,51 @@ test('Elke trein volgt het pad waar het ligt: uit Amsterdam wacht hij bij Asdar'
         ['12:25 Asdm ri Bkl', ZATERDAG, '12:30', 0, '12:43'],
         // de overgang tussen dagpad en avondpad
         ['06:20 Asdm ri Bkl', MAANDAG, '06:25', 0, '06:38'],
-        ['20:44 Asdm ri Bkl', MAANDAG, '20:55', 6, '21:08'],
+        ['06:33 Asdm ri Bkl', MAANDAG, '06:55', 17, '07:08'],
+        ['06:27 Wp ri Bkl', MAANDAG, '06:55', 16, '07:08'],
+        ['20:34 Asdm ri Bkl', MAANDAG, '20:46', 7, '21:01'],
+        ['20:27 Wp ri Bkl', MAANDAG, '20:46', 8, '21:01'],
+        ['20:44 Asdm ri Bkl', MAANDAG, '20:49', 0, '21:04'],
+        ['12:18 Asdm ri Bkl', ZATERDAG, '12:25', 2, '12:38'],
         // ook een trein uit het Gooi die naast het pad rijdt
         ['12:30 Brn ri Rtd', MAANDAG, '13:16', 15, '13:31']
     ]) assert.deepEqual(bij(msg, dag), verwacht, `${msg} (dag ${dag})`);
     const rtd = opDag('20:35 Asdm ri Rtd', MAANDAG);
     assert.equal(rtd.at(-1).time, opDag('19:44 Amf ri Rtd', MAANDAG).at(-1).time, 'daarna hetzelfde pad als uit Amersfoort');
+});
+
+test('Opnieuw gemeld terwijl hij bij Asdar wacht: daarna dezelfde tijden', () => {
+    for (const dag of [MAANDAG, ZATERDAG]) for (let m = 0; m < 1440; m += 7) {
+        if (dag === MAANDAG && m >= 380 && m < 440) continue; // rond 6:50 gaat het avondpad over in het dagpad
+        const klok = x => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+        const j = opDag(`${klok(m)} Asdm ri Rtd`, dag), s = j.find(s => s.code === 'ASDAR');
+        if (!s.waitTime || s.time < klok(m)) continue;
+        const weg = Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3));
+        for (let w = weg - s.waitTime + 1; w < weg; w += 3) {
+            if (w < 0) continue;
+            const k = opDag(`${klok(w)} Asdar ri Rtd`, dag);
+            assert.deepEqual([k[0].staatTot, k.at(-1).time], [s.time, j.at(-1).time], `dag ${dag}: ${klok(m)} Asdm, daarna ${klok(w)} Asdar`);
+        }
+    }
+});
+
+test('Een latere trein komt nooit eerder aan, en wie tegelijk bij Asdar is vertrekt tegelijk', () => {
+    const min = d => +d / 60000;
+    for (const dag of [MAANDAG, ZATERDAG]) {
+        const weg = new Map(), aan = new Map();
+        for (const van of ['Asdm', 'Wp', 'Asdar']) {
+            let vorige = -Infinity;
+            for (let m = 0; m < 1440; m++) {
+                const j = opDag(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')} ${van} ri Bkl`, dag);
+                const s = j.find(s => s.code === 'ASDAR'), eind = min(j.at(-1).finalTime);
+                assert.ok(eind >= vorige - 1, `dag ${dag}: ${j[0].time} ${van} is ${j.at(-1).time} in Bkl, de trein ervoor was er later`);
+                vorige = eind;
+                const aankomst = min(s.finalTime) - (van === 'Asdar' ? 0 : s.waitTime), vertrek = min(s.finalTime) + (s.staatNog || 0);
+                if (dag === MAANDAG && s.finalTime.getHours() === 6 && j[0].time >= '06:30') continue; // rond 6:50 gaat het avondpad over in het dagpad
+                const eerder = weg.get(aankomst);
+                if (eerder !== undefined) assert.ok(Math.abs(eerder - vertrek) <= 1, `dag ${dag}: ${j[0].time} ${van} vertrekt anders bij Asdar (${s.time}) dan ${aan.get(aankomst)}`);
+                else { weg.set(aankomst, vertrek); aan.set(aankomst, `${j[0].time} ${van}`); }
+            }
+        }
+    }
 });
