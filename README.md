@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.24.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.24.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -332,6 +332,11 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.24.1 — Militair vervoer en 64xx
+
+- **64xx, 16xx, 17xx, 18xx en 193 3xx** worden herkend als loc met een deels onbekend nummer, en krijgen dezelfde tekening als het volledige nummer
+- **MVV** wordt herkend als militair vervoer
 
 ### v5.24.0 — Wat SpotConverter niet zeker weet
 

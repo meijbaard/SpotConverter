@@ -20,8 +20,8 @@ function getWoorden() {
         vervoerders: kaal(a.vervoerders), vervoerderRe: heel(Object.keys(a.vervoerders || {}).map(naam => naam.replaceAll(' ', '\\s+'))),
         // Typenummers uit losse patronen: langste eerst, anders kaapt 18 de series 186/189
         // (E186 942 en BR193 150 mogen aan elkaar)
-        locRe: new RegExp(`(?<![A-Za-zÀ-ÿ\\d])(?:BR|E)?(?:(${(loc.patronen || ['(?!)']).join('|')})(?:[\\s\\-.]?(\\d{3}|xxx))?(?:er)?`
-            + `|(${(loc.metNummer || ['(?!)']).join('|')})[\\s\\-.]?(\\d{3}|xxx))\\b`, 'gi'),
+        locRe: new RegExp(`(?<![A-Za-zÀ-ÿ\\d])(?:BR|E)?(?:(${(loc.patronen || ['(?!)']).join('|')})(?:[\\s\\-.]?(\\d{3}|\\d\\dx|\\dxx|xxx))?(?:er)?`
+            + `|(${(loc.metNummer || ['(?!)']).join('|')})[\\s\\-.]?(\\d{3}|\\d\\dx|\\dxx|xxx))\\b`, 'gi'),
         nvr: loc.nvr || {}, series: new Set(loc.naVervoerder || []),
         materieel: (a.materieel || []).map(([patroon, naam]) => [new RegExp(patroon, 'i'), naam]),
         ladingen: Object.entries(a.ladingen || {}).map(([woord, soort]) => [los(woord), woord, soort]),
@@ -288,10 +288,10 @@ export function parseMessage(bericht) {
 
     // Locherkenning: langste typenummers eerst (anders kaapt 18 de series 186/189).
     // Ondersteunt ook NVR-prefixen (6193 190 -> 193 190), onbekende nummers
-    // ('193 xxx') en de Duitse schrijfwijze '193er'.
+    // ('193 xxx', '193 3xx', '64xx') en de Duitse schrijfwijze '193er'.
     const locos = [];
     for (const m of messageVoorLoco.matchAll(woorden.locRe)) {
-        const serie = woorden.nvr[m[1]] || (m[1] || m[3]).toUpperCase().replace(/\s/g, ''); // 'v 100' -> V100
+        const serie = woorden.nvr[m[1]] || (m[1] || m[3]).toUpperCase().replace(/\s/g, '').replace('XX', 'xx'); // 'v 100' -> V100, '64XX' -> 64xx
         const nummer = (m[2] || m[4])?.toLowerCase();
         locos.push(nummer ? `${serie} ${nummer}` : serie);
     }
