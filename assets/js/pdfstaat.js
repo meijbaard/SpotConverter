@@ -146,11 +146,15 @@ export function dienstregelingPdf(staat) {
 
 /** Genereert de PDF en biedt hem als download aan. */
 export function downloadDienstregelingPdf(staat) {
-    const blob = new Blob([dienstregelingPdf(staat)], { type: 'application/pdf' });
+    bewaarBestand(new Blob([dienstregelingPdf(staat)], { type: 'application/pdf' }), staat.bestandsnaam);
+}
+
+/** Biedt een bestand als download aan. */
+export function bewaarBestand(blob, naam) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = staat.bestandsnaam;
+    a.download = naam;
     document.body.appendChild(a);
     a.click();
     a.remove();

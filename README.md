@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.26.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.27.0 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -49,7 +49,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 - 🕐 **Somda-doorkomststaat** — bij elke analyse de dienstregeling rond jouw verwachte doorkomst op het doelstation, via de officiële embedbare feed van [somda.nl](https://somda.nl/feeds/)
 - 📄 **Dienstregeling als PDF** — elke analyse levert ook een doorkomststaat in klassieke stijl (Courier, kader, V/D/A per station, materieel en rijsnelheid), te downloaden als PDF — gegenereerd in de browser, zonder externe bibliotheken
 - 📊 **Extra's** — stationszoeker en bekende treinpatronen
-- 📱 **Offline & installeerbaar** — PWA met service worker; werkt ook langs het spoor met slecht bereik. De app rekent in je browser: geen account, geen tracking
+- 📱 **Offline & installeerbaar** — PWA met service worker; werkt ook langs het spoor met slecht bereik. De app rekent in je browser: geen account, geen cookies
 
 ---
 
@@ -140,6 +140,8 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── doelkiezer.js   # zoekveld voor het doelstation
 │       ├── bord.js        # verwachtingsbord: wat rijdt vandaag en nu (zonder DOM)
 │       ├── groepenkaart.js # interactieve kaart van de zes spotgroepen
+│       ├── kaartposter.js  # de kaart als poster: PNG en PDF
+│       ├── meting.js      # bezoekcijfers (Umami), alleen vaste paden en namen
 │       ├── iconen.js      # lijniconen (inline SVG)
 │       ├── thema.js       # lichte of donkere weergave, vóór de stylesheet geladen
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
@@ -283,7 +285,7 @@ De reizigerstreinen komen twee keer per week uit de treindienst van het NDOV Lok
       - ./geheim:/etc/nginx/geheim:ro
 ```
 
-De container leest het bestand bij de start (`docker/40-ns-sleutel.sh`): na het plaatsen of vervangen van de sleutel dus `docker compose up -d --force-recreate`. In `docker logs spotconverter` staat of hij gevonden is, nooit de sleutel zelf. Samen doen alle bezoekers hooguit 120 vragen per minuut aan NS.
+De gebruiker waaronder de container draait moet het bestand kunnen lezen, en de container moet naar buiten mogen (niet alleen aan een intern Docker-netwerk hangen). De container leest het bestand bij de start (`docker/40-ns-sleutel.sh`): na het plaatsen of vervangen van de sleutel dus `docker compose up -d --force-recreate`. In `docker logs spotconverter-site` staat of hij gevonden is, nooit de sleutel zelf. Samen doen alle bezoekers hooguit 120 vragen per minuut aan NS.
 
 Zonder dat bestand, en op GitHub Pages, blijft de geplande dienstregeling staan.
 
@@ -297,10 +299,10 @@ Commit & push naar `main` publiceert. `.github/workflows/pages.yml` levert daarn
 
 | Doel | Wat | Waar het landt |
 |---|---|---|
-| GitHub Pages | de repo als Pages-artefact | `spotconverter.tijmenopstoom.nl` (CNAME + `.nojekyll`); de homeserver verwijst `spotconverter.markeijbaard.nl` door |
-| GHCR | een nginx-image met de repo erin | `ghcr.io/meijbaard/spotconverter:main` |
+| GitHub Pages | de repo als Pages-artefact | reserve: het domein wijst naar de VPS, niet naar Pages |
+| GHCR | een nginx-image met de repo erin | `ghcr.io/meijbaard/spotconverter:main`; de VPS draait dit op `spotconverter.tijmenopstoom.nl` en verwijst `spotconverter.markeijbaard.nl` door |
 
-De homeserver haalt dat image elke tien minuten op en draait het als container `spotconverter-site`. Beide doelen staan los van elkaar: gaat het publiceren van het image mis, dan wordt Pages gewoon bijgewerkt, en andersom. Zolang dat zo blijft, is terugvallen op Pages één DNS-wijziging. De serverkant staat in [`homemachines/spotconverter/`](https://github.com/meijbaard/homemachines); de achtergrond bij de verhuizing in [HOMESERVER-MIGRATIE.md](HOMESERVER-MIGRATIE.md).
+De VPS haalt dat image zelf op en draait het als container `spotconverter-site`. Beide doelen staan los van elkaar: gaat het publiceren van het image mis, dan wordt Pages gewoon bijgewerkt, en andersom. Zolang dat zo blijft, is terugvallen op Pages één DNS-wijziging. De serverkant staat in [`homemachines/spotconverter/`](https://github.com/meijbaard/homemachines); de achtergrond bij de verhuizing in [HOMESERVER-MIGRATIE.md](HOMESERVER-MIGRATIE.md).
 
 Er is geen build-stap: de repo *ís* de site. Wat er in het image belandt is dus precies wat `.dockerignore` overlaat — de HTML, `assets/`, de CSV- en JSON-bestanden in de root en `afstanden_check/out_osm/osm_stations_coords.json`. De Python-scripts, de testsuite en de documentatie blijven erbuiten.
 
@@ -353,6 +355,15 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.27.0 — Kaart als poster, havens en bezoekcijfers
+
+- De **Rotterdamse havens** hebben op de kaart een eigen kleur vanaf Barendrecht. Daar komen twee routes samen: de Bentheimroute over Rotterdam, met een eigen boog, en de Betuweroute over Kijfhoek
+- Waar groepen hetzelfde spoor gebruiken lopen hun kleuren **naast elkaar** in plaats van om en om, bij elke zoom even breed
+- De kaart is **op te slaan als poster**, als PNG of als PDF: heel Nederland met een inzet van Amsterdam, de Rotterdamse havens met genummerde terminals en een legenda. Je browser maakt hem zelf, ook zonder internet
+- De **1831** krijgt zijn eigen blauwe tekening, ook als RFO niet in het bericht staat
+- De hoofdpagina noemt nu ook de **live treintijden**
+- **Bezoekcijfers** met onze eigen Umami, zonder cookies: pagina's, tabbladen en zes tellers zoals "analyse gelukt". Berichten, stations, locnummers, tijden en locatie gaan nooit mee, en wie "niet volgen" aan heeft staan telt niet mee (`assets/js/meting.js`)
 
 ### v5.26.0 — Actuele treintijden
 

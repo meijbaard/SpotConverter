@@ -47,6 +47,8 @@
     <link rel="modulepreload" href="assets/js/live.js" />
     <link rel="modulepreload" href="assets/js/doelkiezer.js" />
     <link rel="modulepreload" href="assets/js/groepenkaart.js" />
+    <link rel="modulepreload" href="assets/js/kaartposter.js" />
+    <link rel="modulepreload" href="assets/js/meting.js" />
     <link rel="modulepreload" href="assets/js/herkenning.js" />
     <link rel="modulepreload" href="assets/js/iconen.js" />
     <link rel="modulepreload" href="assets/js/kaart.js" />
@@ -153,11 +155,12 @@
             <figcaption>Foto: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></figcaption>
           </figure>
           <h2 class="panel-title">Wat kan SpotConverter?</h2>
-          <p class="uitleg-intro">Plak een spotbericht uit de WhatsApp-groep en SpotConverter vertaalt het naar route, verwachte doorkomsttijden en een kant-en-klaar groepsbericht. Je bericht blijft in je browser: geen account, geen tracking, en de app werkt ook offline langs de baan.</p>
-          <div class="uitleg-grid">
+          <p class="uitleg-intro">Plak een spotbericht uit de WhatsApp-groep en SpotConverter vertaalt het naar route, verwachte doorkomsttijden en een kant-en-klaar groepsbericht. Je bericht blijft in je browser: geen account, geen cookies, en de app werkt ook offline langs de baan.</p>
+          <div class="uitleg-grid uitleg-grid-twee">
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><h3>Zie wanneer hij langskomt</h3><p>Plak een spotbericht. Je krijgt de route en de verwachte tijd op jouw station.</p></div>
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 11.5Z"/></svg><h3>Deel het met de groep</h3><p>Er staat een bericht klaar volgens de Gouden Formule. Kopieer het of deel het via WhatsApp.</p></div>
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/></svg><h3>Volg de hele groep</h3><p>Plak een stuk groepschat in de Radar en zie welke treinen nog langs jouw station komen.</p></div>
+            <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M7 8.5h6M7 12.5h6M16.9 8.5h.1M16.9 12.5h.1M12 17v4M8.5 21h7"/></svg><h3>Live treintijden</h3><p>Zie welke reizigerstreinen rond de doorkomst rijden, met de vertraging van dit moment, en of de goederentrein ertussen past.</p></div>
           </div>
           <details class="uitklap uitleg-meer">
             <summary>Meer mogelijkheden</summary>
@@ -188,7 +191,7 @@
             <button id="radar-btn" class="btn" type="button">Analyseer groep</button>
           </div>
           <p class="field-hint">Doelstation: <strong id="radar-doelstation">nog niet gekozen</strong>. Treinen die daar nog langs komen staan bovenaan. <a href="/" data-tab-link="spot">Kies of wijzig</a></p>
-          <p class="field-hint">Alles blijft op je eigen apparaat; er wordt niets verstuurd of opgeslagen.</p>
+          <p class="field-hint">Je berichten blijven op je eigen apparaat; ze worden niet verstuurd of opgeslagen.</p>
         </div>
         <p id="radar-status" class="alleen-voorlezen" role="status"></p>
         <div id="radar-output" class="journey-output">
@@ -217,7 +220,7 @@
         <div class="gk-indeling">
           <div class="gk-bediening">
             <h1 class="panel-title">Spotgroepen op de kaart</h1>
-            <p class="gk-inleiding">Zes groepen, hun routes en de eindpunten van de treinen.</p>
+            <p class="gk-inleiding">Zes groepen, hun routes en de eindpunten van de treinen. In de Rotterdamse havens komen twee routes samen.</p>
             <div id="gk-groepen" class="gk-knoppen" role="group" aria-label="Kies een spotgroep"></div>
             <div id="gk-gebieden" class="gk-knoppen" role="group" aria-label="Ga naar een gebied">
               <button type="button" class="gk-groep" data-gk-gebied="heel">Nederland</button>
@@ -236,11 +239,16 @@
           </div>
           <div id="gk-info" class="gk-info" aria-live="polite"><p class="muted">Kaart laden…</p></div>
         </div>
+        <div id="gk-bewaar" class="gk-knoppen gk-bewaar hidden" role="group" aria-label="Kaart opslaan als poster">
+          <button type="button" class="gk-groep" data-gk-bewaar="png">Opslaan als PNG</button>
+          <button type="button" class="gk-groep" data-gk-bewaar="pdf">Opslaan als PDF</button>
+          <span class="gk-bewaar-melding muted" role="status"></span>
+        </div>
         <p class="kaart-legenda">
           <span class="kaart-leg"><svg viewBox="0 0 16 16" aria-hidden="true"><rect class="gk-eindpunt" x="3.5" y="3.5" width="9" height="9"/></svg>eindpunt: haven, terminal of emplacement</span>
           <span class="kaart-leg"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="gk-plaats" cx="8" cy="8" r="4"/></svg>station</span>
           <span class="kaart-leg"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="gk-overig" d="M0 8H16"/></svg>andere goederenroute, geen eigen groep</span>
-          <span class="kaart-leg"><svg class="gk-leg-samen" viewBox="0 0 32 16" aria-hidden="true"><path class="gk-lijn gk-hoofd gk-samen-a" d="M0 8H32"/><path class="gk-lijn gk-hoofd gk-samen-b" d="M0 8H32"/></svg>wisselende kleuren: route van meer groepen</span>
+          <span class="kaart-leg"><svg class="gk-leg-samen" viewBox="0 0 32 16" aria-hidden="true"><path class="gk-lijn gk-samen-a" d="M0 5.7H32"/><path class="gk-lijn gk-samen-b" d="M0 10.3H32"/></svg>kleuren naast elkaar: groepen delen het spoor</span>
           <span class="kaart-bron">Zoomen: twee vingers, de knoppen, of Ctrl en scrollen. Spoor: ProRail (CC BY 4.0) en NS Spoorkaart-API; landgrens: CBS/Kadaster via cartomap. <a href="bronnen.html">Alle bronnen</a></span>
         </p>
       </section>
@@ -278,7 +286,7 @@
         </nav>
       </div>
       <div class="container footer-onder">
-        <p>Versie 5.26.0 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
+        <p>Versie 5.27.0 · &copy; 2025–2026 Mark Eijbaard · <a href="https://github.com/meijbaard/SpotConverter/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a></p>
         <p>Gebouwd op openbare bronnen — zie <a href="bronnen.html">Bronnen &amp; spelregels</a>. Geen officiële dienst van NS of ProRail.</p>
         <p>Fotografie: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></p>
       </div>

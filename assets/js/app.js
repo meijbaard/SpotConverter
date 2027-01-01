@@ -7,6 +7,7 @@ import { huidigDoel, initDoelkiezer, kiesDoel } from './doelkiezer.js';
 import { toonGroepenkaart } from './groepenkaart.js';
 import { zoekStations } from './zoeker.js';
 import { meld } from './weergave.js';
+import { telNaRust, telPagina } from './meting.js';
 import * as UI from './ui.js';
 
 const TITEL = document.title;
@@ -210,6 +211,7 @@ function setupEventListeners() {
             if (!btn) return;
             const tabId = btn.getAttribute('data-tab');
             if (tabUitAdres() !== tabId) window.history.pushState(null, '', TABPADEN[tabId]);
+            telPagina(TABPADEN[tabId]);
             document.title = tabId === 'spot' ? TITEL : `${btn.textContent.trim()} – SpotConverter`;
             document.querySelectorAll('.tab-btn').forEach(b => {
                 b.classList.toggle('active', b === btn);
@@ -394,6 +396,7 @@ function verwerkRadar() {
     }
     try {
         renderRadar(tekst, huidigDoel());
+        telNaRust('radar', tekst.trim() ? 'radar gebruikt' : null, tekst);
     } catch (fout) {
         console.error('De radar liep vast op deze berichten.', fout);
         if (uitvoer) uitvoer.innerHTML = '<p class="error">Deze berichten kan de radar niet verwerken. Probeer een kleiner stuk.</p>';
@@ -408,6 +411,7 @@ function verwerkSpot() {
     } catch (fout) {
         console.error('De analyse liep vast op dit bericht.', fout);
         laatsteAnalyse = null;
+        telNaRust('spot', 'analyse mislukt', document.getElementById('whatsappMessage')?.value);
         UI.showError('Dit bericht kan de app niet verwerken. Controleer de tekst of probeer een ander bericht.');
     }
 }
@@ -421,6 +425,7 @@ function processMessage() {
     if (uitleg) uitleg.style.display = (!messageInput || !messageInput.trim()) ? '' : 'none';
 
     if (!messageInput || !messageInput.trim()) {
+        telNaRust('spot', null);
         laatsteAnalyse = null;
         meld('spot-status', '');
         const journeyOutput = document.getElementById('journey-output');
@@ -445,6 +450,8 @@ function processMessage() {
         laatsteAnalyse = analyseerSpot(parsed, { spotDatum });
     }
     UI.displayResults(laatsteAnalyse);
+    const gelukt = laatsteAnalyse.journey?.length > 0;
+    telNaRust('spot', messageInput === EXAMPLE_MESSAGE ? null : `analyse ${gelukt ? 'gelukt' : 'mislukt'}`, messageInput);
 }
 
 function searchStations() {

@@ -27,7 +27,7 @@ const contrast = (a, b) => {
     return (x + 0.05) / (y + 0.05);
 };
 
-const GROEPEN = ['bentheim', 'betuwe', 'brabant', 'ijssel', 'limburg', 'zeeland'].map(g => `groep-${g}`);
+const GROEPEN = ['bentheim', 'betuwe', 'haven', 'brabant', 'ijssel', 'limburg', 'zeeland'].map(g => `groep-${g}`);
 
 // [voorgrond, achtergronden]
 const VLAKKEN = ['papier', 'vlak', 'wit', 'waas'];

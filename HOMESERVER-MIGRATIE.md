@@ -25,6 +25,10 @@ vóór je begint, want twee ervan kosten je anders een avond.
 Hieronder heet dat `<DOMEIN>`, `<IMAGE>`, `<CONTAINER>` en `<MAP>`. `<PAKKET>` is
 het laatste stuk van `<IMAGE>` — dus `tijmenopstoom-nl` of `spotconverter`.
 
+> [!note] Stand voor SpotConverter, 1 januari 2027
+> De site draait inmiddels op de VPS, op `spotconverter.tijmenopstoom.nl`. Waar
+> hieronder "homeserver" staat, is dat voor SpotConverter de stand van toen.
+
 > [!note] Stand voor SpotConverter, 12 september 2026
 > Hoofdstuk 1 is uitgevoerd in deze repo: `docker/nginx.conf`, `Dockerfile`,
 > `.dockerignore` en de job `image` in `.github/workflows/pages.yml` staan

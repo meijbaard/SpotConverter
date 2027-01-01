@@ -14,6 +14,7 @@ spotgroepen.json niet meer klopt met trajecten.json. Draai het script opnieuw na
 een wijziging in trajecten.json of in de lijsten hieronder.
 """
 import heapq
+import itertools
 import json
 import math
 import sys
@@ -51,25 +52,34 @@ OVERSLAAN = {
     "Betuweroute (Kijfhoek - Emmerich)": {"KFHAZ", "MBTWAN"},
     "Limburgroute (Eindhoven - Aachen)": {"HRLW", "EGH", "HANG"},
     "Zeeuws-Vlaanderen (Terneuzen - Gent)": {"AXA"},
+    "Gooilijn-Rotterdam Haven (Havens in passeervolgorde)": {"BRDVA"},
 }
 DEEL = 25          # meter; spoor dat zo dicht bij elkaar ligt, geldt als hetzelfde
 DEEL_MIN = 16      # punten (± 300 m); korter samen is een kruising, geen gedeeld traject
+
+HAVENSPOOR = ("Betuweroute-havenspoorlijn (Kijfhoek - Maasvlakte)",)
+HAVENBOOG = ("Gooilijn-Rotterdam Haven (Havens in passeervolgorde)", "RLB", "WHZAN")
 
 # Per groep: hoofdroute en zijtakken als (traject, van, tot), zonder van/tot het hele
 # traject; op `label` komt de groepsnaam in de lijn te staan. `havens` zijn gebieden (GEOCODE_NAAM) waarvan al het spoor getekend wordt.
 GROEPEN = [
     {"id": "bentheim", "naam": "Bentheimroute Spots",
-     "label": "HON BTH BKL HVS HWZB RTN", "route": "Bad Bentheim – Hoogovens / Kijfhoek / Tilburg",
+     "label": "HON BTH BKL HVS HWZB RTN", "route": "Bad Bentheim – Hoogovens / Maasvlakte / Kijfhoek / Tilburg",
      "hoofd": [("Bentheimroute", "BH", "AMF"), ("Gooilijn-Beverwijk", "AMF", "BV"), ("Gooilijn-Kijfhoek (noord)",),
-               ("Tilburg/Sloe-route", "AMF", "TB")],
+               ("Tilburg/Sloe-route", "AMF", "TB"), HAVENBOOG],
      "zij": [("Gooilijn-Beverwijk", "BV", "BVHC"), ("Gooilijn-Amsterdam", "ASS", "AWHVG"), ("Haven Amsterdam Houtrak",),
              ("Ponlijn (Amersfoort Goederen - Pon)",)],
      "havens": ["Amsterdam Westhaven (gebied)", "Amsterdam Hemhaven (gebied)", "Amsterdam Houtrakpolder (gebied)",
                 "Beverwijk Hoogovens, Van Gelder"]},
     {"id": "betuwe", "naam": "Betuweroute Spots",
-     "label": "BROPO BRGND ERP BOT", "route": "Maasvlakte – Kijfhoek – Zevenaar – Emmerich",
-     "hoofd": [("Betuweroute (Kijfhoek - Emmerich)",), ("Betuweroute-havenspoorlijn (Kijfhoek - Maasvlakte)",)],
-     "zij": [],
+     "label": "BROPO BRGND BRVALW", "route": "Maasvlakte – Kijfhoek – Zevenaar – Emmerich",
+     "hoofd": [("Betuweroute (Kijfhoek - Emmerich)",), HAVENSPOOR],
+     "zij": [], "havens": []},
+    # Geen spotgroep maar een gebied: het havenspoor vanaf Barendrecht, waar treinen van de
+    # Bentheimroute (over Rotterdam) en van de Betuweroute (over Kijfhoek) samenkomen
+    {"id": "haven", "naam": "Rotterdamse havens", "van": ["bentheim", "betuwe"],
+     "label": "ERP BOT PS", "route": "Barendrecht – Waalhaven – Botlek – Europoort – Maasvlakte",
+     "hoofd": [], "zij": [],
      "havens": ["Maasvlakte 2", "Maasvlakte Zuid", "Rotterdam Maasvlakte", "Rotterdam Europoort 1",
                 "Rotterdam Europoort 2", "Rotterdam Europoort 3", "Rotterdam Europoort 4", "Botlek", "Pernis",
                 "Rotterdam Eemhaven", "Rotterdam Waalhaven Oost", "Waalhaven Zuid aansl. Noord - Waalhaven Zuid"]},
@@ -105,18 +115,18 @@ EINDPUNTEN = [
     ("Tilburg Industrie", "TBI", "bentheim", ""),
     ("Houtrak", "HRP", *ASD), ("Westhaven", "AWHVO", *ASD), ("Petroleumhaven", [4.8481, 52.4151], *ASD),
     ("CUP Valburg", "BRCUP", "betuwe", ""),
-    ("Maasvlakte emplacement", "MVT", "betuwe", "Maasvlakte", "Maasvlakte"),
-    ("Maasvlakte Oost", [4.0536, 51.9419], "betuwe", "Maasvlakte"), ("ECT Delta", [4.0527, 51.9528], "betuwe", "Maasvlakte"),
-    ("Europahaven Noord", "MVTEN", "betuwe", "Maasvlakte"), ("Yangtzehaven Zuid", "MVTYZ", "betuwe", "Maasvlakte"),
-    ("Yangtzehaven Noord", "MVTYN", "betuwe", "Maasvlakte"), ("Amaliahaven West", "MVTAHW", "betuwe", "Maasvlakte"),
-    ("Merwedeweg", [4.1010, 51.9572], "betuwe", "Europoort"), ("Elbeweg", [4.1214, 51.9603], "betuwe", "Europoort"),
-    ("Europoort Oost", [4.1898, 51.9313], "betuwe", "Europoort"), ("Europoort emplacement", "ERP", "betuwe", "Europoort"),
-    ("Botlek West", [4.2430, 51.8932], "betuwe", "Botlek"), ("Theemsweg", "BOTTH", "betuwe", "Botlek"),
-    ("Botlek Noord", [4.3006, 51.8930], "betuwe", "Botlek"), ("Botlek Oost", [4.3157, 51.8879], "betuwe", "Botlek"),
-    ("Botlek emplacement", "BOT", "betuwe", "Botlek"), ("Pernis West", [4.3390, 51.8927], "betuwe", "Pernis"),
-    ("Pernis Oost", [4.3690, 51.8944], "betuwe", "Pernis"), ("Pernis emplacement", "PS", "betuwe", "Pernis"),
-    ("RSC Waalhaven", "RSCW", "betuwe", "Waalhaven"), ("Waalhaven Zuid", "RWHV", "betuwe", "Waalhaven"),
-    ("Eemhaven", [4.4330, 51.8986], "betuwe", "Waalhaven"), ("Waalhaven Oost", [4.4598, 51.8915], "betuwe", "Waalhaven"),
+    ("Maasvlakte emplacement", "MVT", "haven", "Maasvlakte", "Maasvlakte"),
+    ("Maasvlakte Oost", [4.0536, 51.9419], "haven", "Maasvlakte"), ("ECT Delta", [4.0527, 51.9528], "haven", "Maasvlakte"),
+    ("Europahaven Noord", "MVTEN", "haven", "Maasvlakte"), ("Yangtzehaven Zuid", "MVTYZ", "haven", "Maasvlakte"),
+    ("Yangtzehaven Noord", "MVTYN", "haven", "Maasvlakte"), ("Amaliahaven West", "MVTAHW", "haven", "Maasvlakte"),
+    ("Merwedeweg", [4.1010, 51.9572], "haven", "Europoort"), ("Elbeweg", [4.1214, 51.9603], "haven", "Europoort"),
+    ("Europoort Oost", [4.1898, 51.9313], "haven", "Europoort"), ("Europoort emplacement", "ERP", "haven", "Europoort"),
+    ("Botlek West", [4.2430, 51.8932], "haven", "Botlek"), ("Theemsweg", "BOTTH", "haven", "Botlek"),
+    ("Botlek Noord", [4.3006, 51.8930], "haven", "Botlek"), ("Botlek Oost", [4.3157, 51.8879], "haven", "Botlek"),
+    ("Botlek emplacement", "BOT", "haven", "Botlek"), ("Pernis West", [4.3390, 51.8927], "haven", "Pernis"),
+    ("Pernis Oost", [4.3690, 51.8944], "haven", "Pernis"), ("Pernis emplacement", "PS", "haven", "Pernis"),
+    ("RSC Waalhaven", "RSCW", "haven", "Waalhaven"), ("Waalhaven Zuid", "RWHV", "haven", "Waalhaven"),
+    ("Eemhaven", [4.4330, 51.8986], "haven", "Waalhaven"), ("Waalhaven Oost", [4.4598, 51.8915], "haven", "Waalhaven"),
     ("Acht", "AT", "brabant", ""), ("Venlo Greenport", "GKGF", "brabant", ""), ("Blerick", "BRECT", "brabant", ""),
     ("Born", "BON", "limburg", ""), ("Chemelot", "LUTDSM", "limburg", ""), ("Beatrixhaven", "MTTRIX", "limburg", ""),
     ("Moerdijk", "MDK", "zeeland", ""), ("Sloehaven", "SLOE", "zeeland", ""),
@@ -255,6 +265,58 @@ def haarspelden(pad):
     return uit
 
 
+def zijde(a, b, p, richting):
+    """Waar gaat route b heen ten opzichte van a, voorbij punt p in `richting`?
+
+    1 is links, -1 rechts, 0 onbekend: een van beide houdt op of ze blijven samen."""
+    def verder(pad):
+        i = min(range(len(pad)), key=lambda k: math.dist(pad[k], p))
+        if math.dist(pad[i], p) > 2 * DEEL:
+            return []
+        voor, terug = pad[i:], pad[i::-1]
+        def mee(stuk_):
+            q = stuk_[min(8, len(stuk_) - 1)]
+            return (q[0] - p[0]) * richting[0] + (q[1] - p[1]) * richting[1]
+        return max((voor, terug), key=mee)
+    va, vb = verder(a), verder(b)
+    if not va or not vb:
+        return 0
+    bij_b = Raster(vb)
+    for i, q in enumerate(va):
+        if i < 8 or bij_b.bij(q):
+            continue
+        # Pas op enige afstand is te zien aan welke kant b ligt
+        ax, ay = va[i - 8]
+        bx, by = va[min(i + 15, len(va) - 1)]
+        ver = math.dist((bx, by), p)
+        r = min(vb, key=lambda s: abs(math.dist(s, p) - ver))
+        if abs(math.dist(r, p) - ver) > 200:
+            return 0  # b houdt hier op
+        kruis = (bx - ax) * (r[1] - ay) - (by - ay) * (r[0] - ax)
+        return (kruis > 0) - (kruis < 0)
+    return 0
+
+
+def volgorde(groepen, punten, hoofd):
+    """De groepen op gedeeld spoor van links naar rechts, zo dat ze aan de uiteinden uit
+    elkaar gaan zonder elkaar te kruisen."""
+    k = min(8, len(punten) - 1)
+    einden = [(punten[-1], (punten[-1][0] - punten[-1 - k][0], punten[-1][1] - punten[-1 - k][1]), 1),
+              (punten[0], (punten[0][0] - punten[k][0], punten[0][1] - punten[k][1]), -1)]
+    wens = {}
+    for a, b in itertools.combinations(groepen, 2):
+        for p, richting, teken in einden:
+            for pa, pb in itertools.product(hoofd[a], hoofd[b]):
+                kant = zijde(pa, pb, p, richting)
+                if kant:
+                    wens[a, b] = wens.get((a, b), 0) + kant * teken
+                    break
+    def kruisingen(rij):
+        # Positief: b ligt links van a en hoort dus eerder in de rij
+        return sum(max(0, w if rij.index(a) < rij.index(b) else -w) for (a, b), w in wens.items())
+    return list(min(itertools.permutations(groepen), key=kruisingen))
+
+
 def lengte(pad):
     return sum(math.dist(a, b) for a, b in zip(pad, pad[1:]))
 
@@ -317,6 +379,13 @@ def maak():
         return punten
 
     hoofd = {g["id"]: [route(k) for k in g["hoofd"]] for g in GROEPEN}
+    # Het havenspoor begint waar de boog van Rotterdam en die van Kijfhoek samenkomen
+    boog, spoorlijn = hoofd["bentheim"][-1], hoofd["betuwe"][-1]
+    op_spoor = Raster(spoorlijn)
+    i = next(k for k in range(len(boog)) if all(op_spoor.bij(p) for p in boog[k:]))
+    j = min(range(len(spoorlijn)), key=lambda k: math.dist(spoorlijn[k], boog[i]))
+    hoofd["bentheim"][-1], hoofd["betuwe"][-1] = boog[:i] + [spoorlijn[j]], spoorlijn[:j + 1]
+    hoofd["haven"] = [spoorlijn[j:]]
     ligging = {i: Raster(p for pad in paden for p in pad) for i, paden in hoofd.items()}
     bochten = [(i, *naar_wgs(*q)) for i, paden in hoofd.items() for pad in paden for q in haarspelden(pad)]
 
@@ -330,6 +399,8 @@ def maak():
 
     def bewaar(groepen, soort, punten):
         if len(punten) > 1:
+            if len(groepen) > 1:
+                groepen = volgorde(groepen, punten, hoofd)
             uit.append({"groepen": groepen, "soort": soort, "punten": [naar_wgs(*p) for p in vereenvoudig(punten)]})
             alles.voeg(punten)
             for g in groepen:
@@ -374,6 +445,8 @@ def maak():
     bij, naast = {}, set()
     for g in GROEPEN:
         for keuze in g["hoofd"]:
+            if keuze == HAVENBOOG:
+                continue
             mee = stuk(trajecten, *keuze)
             for c in stuk(trajecten, *keuze, alles=True):
                 bij.setdefault(c, set()).update([g["id"]] if c in mee else [])
@@ -385,6 +458,9 @@ def maak():
     for c, groepen in bij.items():
         # Ook hier telt de ligging: een station op gedeeld spoor hoort bij beide groepen
         knoop = netten[0].knoop(plek[c])
+        if knoop is not None and ligging["haven"].bij(netten[0].punten[knoop]):
+            groepen.clear()
+            groepen.add("haven")  # voorbij Barendrecht: bij de havens, niet bij één groep
         if (groepen or c in naast) and knoop is not None:
             groepen |= {i for i in ligging if ligging[i].bij(netten[0].punten[knoop])}
         if c in naast and not groepen:
@@ -395,7 +471,7 @@ def maak():
     return {
         "_comment": "Gemaakt door spotgroepen/maak_groepskaart.py; niet met de hand wijzigen.",
         "bron": "Ligging spoor: ProRail (CC BY 4.0) en NS Spoorkaart-API",
-        "groepen": [{k: g[k] for k in ("id", "naam", "route")} | {"label": g["label"].split()} for g in GROEPEN],
+        "groepen": [{k: g[k] for k in ("id", "naam", "route", "van") if k in g} | {"label": g["label"].split()} for g in GROEPEN],
         "lijnen": uit, "eindpunten": eindpunten, "plaatsen": plaatsen,
     }, recht, bochten
 
