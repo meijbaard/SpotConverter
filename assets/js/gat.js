@@ -4,7 +4,7 @@
 // Zonder DOM.
 import { getState } from './state.js';
 import { heeftDag, isDubbelspoor, reizigersRond } from './reizigers.js';
-import { dichtstbijzijndPad, wachtTotVolgendPad } from './paden.js';
+import { dichtstbijzijndPad, geldendeVariant, wachtOpRegelpunt } from './paden.js';
 import { PAD_MARGE, padMinuten, regelPaden } from './routing.js';
 
 const MINUUT = 60000;
@@ -79,7 +79,7 @@ const klok = d => d.toTimeString().slice(0, 5);
  * aangekondigde treinen (`gezien` uit), museummaterieel of een aangeleverd pad.
  */
 export function naarGat(analysis, index, { gezien = true, live = null, vast = null } = {}) {
-    const { reizigers, gaten, trajectories } = getState();
+    const { reizigers, gaten, trajectories, pathProfiles } = getState();
     const { journey } = analysis;
     const lijn = trajectories?.Bentheimroute || [];
     const spot = journey?.[0], station = journey?.[index];
@@ -102,22 +102,47 @@ export function naarGat(analysis, index, { gezien = true, live = null, vast = nu
     const factor = (voorspeld + minuten) / voorspeld;
     const codes = journey.map(s => s.code);
     let rest = minuten; // wat er na het doelstation nog van het verschil over is
-    const profielVan = s => s.pad && getState().pathProfiles.find(p => p.id === s.pad.id);
+    const profielVan = s => s.pad && pathProfiles.find(p => p.id === s.pad.id);
+    // Komt hij door de verschuiving op het andere pad van de dag (dagpad of avondpad), dan
+    // rijdt hij vanaf dat regelpunt met de minuten daarvan: { profiel, punt, vertrek }
+    let ander = null;
+    const opAnder = (s, n, aankomst) => {
+        const { profiel } = ander, punt = profiel.punten[profiel.index.get(s.code)];
+        const laatste = n === journey.length - 1;
+        const waitTime = laatste ? 0 : profiel.regelpunten.has(s.code)
+            ? wachtOpRegelpunt(profiel, punt, aankomst.getMinutes()) : punt.vertrek - punt.aankomst;
+        const vertrek = +aankomst + waitTime * MINUUT, finalTime = new Date(Math.round(vertrek / MINUUT) * MINUUT);
+        ander = { profiel, punt, vertrek };
+        rest = Math.round((finalTime - s.finalTime) / MINUUT);
+        const pad = dichtstbijzijndPad(profiel, finalTime.getMinutes() - Math.round(laatste ? punt.aankomst : punt.vertrek));
+        return { ...s, finalTime, time: klok(finalTime), waitTime, stop: waitTime > 0, pad: { ...s.pad, ...pad, id: profiel.id, naam: profiel.naam }, viaPad: pad.opSlot };
+    };
     const nieuw = journey.map((s, n) => {
         if (!n) return s;
+        if (ander && s.pad && ander.profiel.index.has(s.code)) {
+            return opAnder(s, n, new Date(ander.vertrek + (ander.profiel.punten[ander.profiel.index.get(s.code)].aankomst - ander.punt.vertrek) * MINUUT));
+        }
+        const profiel = n > index && rest !== 0 ? profielVan(s) : null;
+        if (profiel?.regelpunten.has(s.code) && n < journey.length - 1) {
+            // Een andere aankomst op een regelpunt van het pad: opnieuw kijken op welk pad hij verder gaat
+            const aankomst = new Date(+s.finalTime + (rest - s.waitTime) * MINUUT);
+            const basis = pathProfiles.find(p => p.id === (profiel.variantVan || profiel.id));
+            const vanaf = profiel === basis ? journey.find(x => x.pad?.id === profiel.id).code : undefined;
+            const geldend = geldendeVariant(basis, pathProfiles, s.code, aankomst, true, vanaf) || basis;
+            if (geldend !== profiel) {
+                ander = { profiel: geldend };
+                return opAnder(s, n, aankomst);
+            }
+            const punt = profiel.punten[profiel.index.get(s.code)];
+            const waitTime = wachtOpRegelpunt(profiel, punt, s.pad.start + s.pad.afwijking + punt.vertrek - s.waitTime + rest);
+            rest += waitTime - s.waitTime;
+            const finalTime = new Date(+s.finalTime + rest * MINUUT);
+            return { ...s, finalTime, time: klok(finalTime), waitTime };
+        }
         if (n > index && s.waitTime > 0 && !s.grens && !s.stop) {
             // Hij wacht hier op een vast pad: eerder of later aankomen verandert alleen het wachten
             const waitTime = Math.max(0, s.waitTime - rest);
             rest = Math.max(0, rest - s.waitTime);
-            const finalTime = new Date(+s.finalTime + rest * MINUUT);
-            return { ...s, finalTime, time: klok(finalTime), waitTime };
-        }
-        const profiel = n > index && rest !== 0 ? profielVan(s) : null;
-        if (profiel?.regelpunten.has(s.code)) {
-            // Past hij door de verschuiving niet meer op het pad, dan wacht hij op het volgende
-            const start = s.pad.start + s.pad.afwijking + rest;
-            const waitTime = dichtstbijzijndPad(profiel, start).opSlot ? 0 : wachtTotVolgendPad(profiel, start);
-            rest += waitTime;
             const finalTime = new Date(+s.finalTime + rest * MINUUT);
             return { ...s, finalTime, time: klok(finalTime), waitTime };
         }
@@ -139,7 +164,7 @@ export function naarGat(analysis, index, { gezien = true, live = null, vast = nu
     // Een verschoven tijd ligt anders ten opzichte van het pad
     nieuw.forEach((s, n) => {
         const bij = (s.finalTime - journey[n].finalTime) / MINUUT;
-        if (bij && s.pad) {
+        if (bij && s.pad && s.pad.id === journey[n].pad.id) {
             const pad = dichtstbijzijndPad(profielVan(s), s.pad.start + s.pad.afwijking + bij);
             nieuw[n] = { ...s, pad: { ...s.pad, ...pad }, viaPad: pad.opSlot };
         }

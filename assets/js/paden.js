@@ -68,6 +68,9 @@ export function isVerouderd(profiel, datum) {
     return Boolean((van && dag < van) || (tot && dag > tot));
 }
 
+/** Woorden waarmee een melding zegt dat de trein net vertrokken is. */
+export const VERTROKKEN = /(?<!\bniet )\b(ver?trokken|vertrok|vertrekt|rijdt weer|weer (rijdend|onderweg|gaan rijden))\b/i;
+
 /** Hoeveel minuten staat een trein op minuut `minuut` nog stil op deze vaste stop? 0 als hij vertrekt. */
 export function staatNog(profiel, stop, minuut) {
     const duur = stop ? stop.vertrek - stop.aankomst : 0;
@@ -77,26 +80,47 @@ export function staatNog(profiel, stop, minuut) {
 }
 
 /**
- * De variant die geldt voor een trein die op `moment` bij punt `code` is, of undefined.
+ * Hoe lang wacht een trein die op `minuut` op dit regelpunt aankomt? Rijdt hij op een
+ * pad of er net achteraan, dan gaat hij door; anders vertrekt hij op de volgende
+ * padminuut. Waar het pad zelf stilstaat (Asdar overdag) vertrekt hij altijd op een
+ * padminuut: hoe later hij aankomt, hoe korter hij staat. Onderweg vertrekt hij nooit
+ * vóór de padminuut; aan het begin van het pad telt de gewone speling.
+ */
+export function wachtOpRegelpunt(profiel, punt, minuut) {
+    const start = minuut - punt.vertrek;
+    const { opSlot, afwijking } = dichtstbijzijndPad(profiel, start);
+    return staatNog(profiel, punt, minuut) || (opSlot && !(punt.vertrek > 0 && afwijking < 0) ? 0 : wachtTotVolgendPad(profiel, start));
+}
+
+/**
+ * De variant die geldt voor een trein die op `tijdstip` bij punt `code` is, of undefined.
  * De dag en tijd waarop hij aan het pad begon tellen, teruggerekend vanaf dit punt.
  * Kan hij op beide paden zitten (rond de grens van het venster), dan wint het pad
- * waar hij het dichtst bij ligt.
+ * waar hij het dichtst bij ligt. Met `aankomst` is `tijdstip` de aankomst op een
+ * regelpunt: dan telt het pad waarop hij vandaar verder gaat, waar hij ook vandaan komt.
+ * `vanaf` is het punt waar hij op het pad kwam; `tijdstip` is gerekend met `profiel`.
  */
-export function geldendeVariant(profiel, profielen, code, moment) {
+export function geldendeVariant(profiel, profielen, code, tijdstip, aankomst = false, vanaf = code) {
+    const punt = (p, c) => p.punten[p.index.get(c)];
+    const rijtijd = p => (vanaf === code ? 0 : punt(p, code).aankomst - punt(p, vanaf).vertrek);
     const begin = p => {
-        const punt = p.punten[p.index.get(code)];
+        const hier = punt(p, code);
+        // De ene variant is iets eerder bij dit punt dan de andere
+        const moment = new Date(+tijdstip + (rijtijd(p) - rijtijd(profiel)) * 60000);
         const minuut = moment.getMinutes() + moment.getSeconds() / 60;
-        const na = punt.vertrek - staatNog(p, punt, minuut);
+        const wacht = !aankomst ? staatNog(p, hier, minuut)
+            : p.regelpunten.has(code) ? wachtOpRegelpunt(p, hier, minuut) : 0;
+        const na = hier.vertrek - wacht;
         return { start: new Date(moment - na * 60000), naast: Math.abs(dichtstbijzijndPad(p, minuut - na).afwijking) };
     };
     return profielen.find(p => {
-        if (p.variantVan !== profiel.id || !p.index.has(code)) return false;
+        if (p.variantVan !== profiel.id || !p.index.has(code) || !p.index.has(vanaf)) return false;
         const geldt = ({ start }) => {
             const klok = start.toTimeString().slice(0, 5);
             return p.dagen.includes(start.getDay()) && klok >= p.vanaf && klok < p.tot;
         };
         const hier = begin(p), anders = begin(profiel);
-        return geldt(hier) && (geldt(anders) || hier.naast <= anders.naast);
+        return geldt(hier) && (aankomst || geldt(anders) || hier.naast <= anders.naast);
     });
 }
 
