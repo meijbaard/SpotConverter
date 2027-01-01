@@ -59,7 +59,7 @@ export function padVanReis(journey, targetCode = null) {
 /** Kopregel met het pad: "Venlo → Eindhoven, pad .08 +2". */
 export function padTekst(pad) {
     if (!pad) return '';
-    let tekst = `${pad.naam}, ${padLabel(pad)}`;
+    let tekst = `${pad.naam}, ${padLabel({ ...pad, minuut: undefined })}`;
     if (pad.verouderd) tekst += ' (mogelijk verouderd)';
     else if (pad.bron === 'afgeleid') tekst += ' (afgeleid)';
     return tekst;

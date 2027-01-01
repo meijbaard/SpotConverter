@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.29.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.29.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -398,6 +398,10 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.29.1 — Duidelijker padminuut
+
+- Het vinkje bij een station noemt nu de minuut waarop het goederenpad **op dat station** langskomt. Eerst stond overal de vertrekminuut van het begin van het pad: naast 20:46 bij de ArenA stond "pad .44", alsof de trein 2 minuten te laat was
 
 ### v5.29.0 — Januari 2027
 

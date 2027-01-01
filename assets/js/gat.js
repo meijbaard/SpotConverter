@@ -4,7 +4,7 @@
 // Zonder DOM.
 import { getState } from './state.js';
 import { heeftDag, isDubbelspoor, reizigersRond } from './reizigers.js';
-import { dichtstbijzijndPad, geldendeVariant, wachtOpRegelpunt } from './paden.js';
+import { dichtstbijzijndPad, geldendeVariant, wachtOpRegelpunt, padMinuutHier } from './paden.js';
 import { PAD_MARGE, padMinuten, regelPaden } from './routing.js';
 
 const MINUUT = 60000;
@@ -115,7 +115,7 @@ export function naarGat(analysis, index, { gezien = true, live = null, vast = nu
         ander = { profiel, punt, vertrek };
         rest = Math.round((finalTime - s.finalTime) / MINUUT);
         const pad = dichtstbijzijndPad(profiel, finalTime.getMinutes() - Math.round(laatste ? punt.aankomst : punt.vertrek));
-        return { ...s, finalTime, time: klok(finalTime), waitTime, stop: waitTime > 0, pad: { ...s.pad, ...pad, id: profiel.id, naam: profiel.naam }, viaPad: pad.opSlot };
+        return { ...s, finalTime, time: klok(finalTime), waitTime, stop: waitTime > 0, pad: { ...s.pad, ...pad, minuut: padMinuutHier({ finalTime }, pad.afwijking), id: profiel.id, naam: profiel.naam }, viaPad: pad.opSlot };
     };
     const nieuw = journey.map((s, n) => {
         if (!n) return s;
@@ -166,7 +166,7 @@ export function naarGat(analysis, index, { gezien = true, live = null, vast = nu
         const bij = (s.finalTime - journey[n].finalTime) / MINUUT;
         if (bij && s.pad && s.pad.id === journey[n].pad.id) {
             const pad = dichtstbijzijndPad(profielVan(s), s.pad.start + s.pad.afwijking + bij);
-            nieuw[n] = { ...s, pad: { ...s.pad, ...pad }, viaPad: pad.opSlot };
+            nieuw[n] = { ...s, pad: { ...s.pad, ...pad, minuut: padMinuutHier(s, pad.afwijking) }, viaPad: pad.opSlot };
         }
     });
     const tijd = nieuw[index].finalTime;

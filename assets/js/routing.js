@@ -1,6 +1,6 @@
 // routing.js
 import { getState, getStationByCode } from './state.js';
-import { padSegmenten, dichtstbijzijndPad, wachtOpRegelpunt, isVerouderd, geldendeVariant, staatNog, VERTROKKEN } from './paden.js';
+import { padSegmenten, dichtstbijzijndPad, wachtOpRegelpunt, isVerouderd, geldendeVariant, staatNog, VERTROKKEN, padMinuutHier } from './paden.js';
 
 // --- Spoorweggraaf -----------------------------------------------------------
 // De trajecten in trajecten.json worden bij het eerste gebruik omgezet naar een
@@ -866,7 +866,7 @@ export function analyzeTrajectory(parsedData, opties = {}) {
             const pad = dichtstbijzijndPad(profiel, startMinuut(segment, i));
             journey[i].pad = {
                 id: profiel.id, naam: profiel.naam, bron: profiel.bron,
-                start: pad.start, afwijking: pad.afwijking, opSlot: pad.opSlot,
+                start: pad.start, minuut: padMinuutHier(journey[i], pad.afwijking), afwijking: pad.afwijking, opSlot: pad.opSlot,
                 verouderd, tussenpunt: !segment.profielPunt.has(i)
             };
             journey[i].viaPad = pad.opSlot;

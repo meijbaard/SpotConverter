@@ -61,7 +61,7 @@ export function legendaHtml(journey) {
     const oud = journey.some((s, i) => i > 0 && !s.pad && s.viaPad);
     const schatting = journey.some((s, i) => i > 0 && !s.pad?.opSlot && !(!s.pad && s.viaPad));
     const delen = [];
-    if (metProfiel) delen.push('<span class="badge badge-pad">✓ pad .08 +2</span> = op het vaste goederenpad (bv. pad van minuut .08, trein 2 min erachter)');
+    if (metProfiel) delen.push('<span class="badge badge-pad">✓ pad .08 +2</span> = op het vaste goederenpad: dat komt op dit station om .08 langs, de trein rijdt er 2 min achter');
     if (zwak) delen.push('<span class="badge badge-pad badge-pad-zwak">✓ pad</span> = pad afgeleid uit spots of mogelijk verouderd');
     if (oud) delen.push('<span class="badge badge-pad">✓ pad</span> = uitgelijnd op vaste goederenpaden');
     if (schatting) delen.push('<span class="badge badge-schatting">±</span> = schatting, geen bekende vaste tijd');

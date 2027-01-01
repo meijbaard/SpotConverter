@@ -247,10 +247,17 @@ export function wachtTotVolgendPad(profiel, startMinuut) {
     return Math.round(kortste);
 }
 
-/** Korte tekst voor badge en bericht: "pad .08" of "pad .08 +2". */
+/** De minuut waarop het pad op dit station langskomt (of vertrekt), uit de tijd en de afwijking van de trein. */
+export const padMinuutHier = (station, afwijking) =>
+    ((station.finalTime.getMinutes() + (station.staatNog || 0) - afwijking) % 60 + 60) % 60;
+
+/**
+ * Korte tekst voor badge en bericht: "pad .08" of "pad .08 +2". De minuut is die van het
+ * station zelf als die bekend is (`minuut`), anders die van het begin van het pad.
+ */
 export function padLabel(pad) {
     if (!pad) return '';
-    const minuut = `.${String(pad.start).padStart(2, '0')}`;
+    const minuut = `.${String(pad.minuut ?? pad.start).padStart(2, '0')}`;
     if (!pad.opSlot) return `buiten pad (${minuut} ${pad.afwijking > 0 ? '+' : ''}${pad.afwijking})`;
     if (!pad.afwijking) return `pad ${minuut}`;
     return `pad ${minuut} ${pad.afwijking > 0 ? '+' : ''}${pad.afwijking}`;
