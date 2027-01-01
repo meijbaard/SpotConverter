@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.25.1 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.25.2 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -337,6 +337,11 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.25.2 — Graantrein en Nosta op het verwachtingsbord
+
+- **Graantrein** en **Nosta** hebben nu een kans per weekdag en staan dus op het verwachtingsbord: de graantrein is op 55% van de vrijdagen gezien, de Nosta op 61% van de zaterdagen en 52% van de donderdagen
+- **Volvo-trein** opnieuw gemeten: vaker gezien dan eerder geteld, op donderdag 62% en vrijdag 64%
 
 ### v5.25.1 — Osnabrück-shuttle is de Nosta
 

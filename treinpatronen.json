@@ -37,13 +37,13 @@
     "carrier": "LNS",
     "commonRouteCodes": ["AMF", "BRN", "HVS", "AML", "HGL", "BH"],
     "commonRouteNames": ["Amersfoort Centraal", "Baarn", "Hilversum", "Almelo", "Hengelo", "Bad Bentheim"],
-    "kans": [22, 33, 41, 57, 64, 39, 9],
+    "kans": [30, 38, 50, 62, 64, 48, 14],
     "vensters": [
-      { "van": "06:30", "tot": "16:00", "richting": "oost" },
-      { "van": "14:30", "tot": "21:00", "richting": "west" }
+      { "van": "06:00", "tot": "16:00", "richting": "oost" },
+      { "van": "15:00", "tot": "21:30", "richting": "west" }
     ],
-    "dagenPerWeek": 2.3,
-    "notes": "Loopt op in de week: het vaakst op donderdag en vrijdag, op zondag vrijwel nooit."
+    "dagenPerWeek": 2.6,
+    "notes": "Loopt op in de week: het vaakst op donderdag en vrijdag, op zondag zelden."
   },
   "HSL_RZEPIN_SHUTTLE": {
     "name": "Rzepin shuttle",
@@ -67,10 +67,13 @@
     "carrier": "LTE",
     "commonRouteCodes": ["AMF", "STO", "APD", "DV", "HGL", "BH"],
     "commonRouteNames": ["Amersfoort Centraal", "Stroe", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
+    "kans": [17, 29, 41, 33, 55, 43, 45],
     "vensters": [
-      { "van": "10:00", "tot": "16:00" }
+      { "van": "10:00", "tot": "20:00", "richting": "oost" },
+      { "van": "07:30", "tot": "20:30", "richting": "west" }
     ],
-    "notes": "Rijdt in beide richtingen; nog niet per weekdag gemeten."
+    "dagenPerWeek": 2.3,
+    "notes": "Rijdt in beide richtingen, vooral van vrijdag tot en met zondag en op woensdag."
   },
   "DBC_UC_ONNEN": {
     "name": "UC Onnen",
@@ -165,7 +168,12 @@
     "description": "Treinen van Nosta tussen Sloehaven en Duitsland, via de Bentheimroute.",
     "commonRouteCodes": ["SLOE", "TB", "AMF", "APD", "DV", "HGL", "BH"],
     "commonRouteNames": ["Sloehaven", "Tilburg", "Amersfoort Centraal", "Apeldoorn", "Deventer", "Hengelo", "Bad Bentheim"],
-    "vensters": [],
-    "notes": "Ongeveer eens per week gezien; nog niet per weekdag gemeten."
+    "kans": [13, 17, 9, 52, 27, 61, 5],
+    "vensters": [
+      { "van": "07:30", "tot": "21:30", "richting": "oost" },
+      { "van": "09:30", "tot": "21:00", "richting": "west" }
+    ],
+    "dagenPerWeek": 1.6,
+    "notes": "Vooral op donderdag en zaterdag, meestal met een loc van DB Cargo. De groep noemt hem ook Osnabrück-shuttle."
   }
 }
