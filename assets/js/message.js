@@ -106,6 +106,9 @@ export function foutUitleg(reden, parsed = null, { onbekend = null, alleenRichti
     }
 }
 
+/** Het station dat op de route voor de gemelde richting staat (ri Asd kan Diemen Zuid zijn). */
+export const gemeldeCode = analysis => analysis.gemeldVia || analysis.parsedMessage?.routeCodes?.at(-1);
+
 /**
  * Over welk station gaat het antwoord? Het doelstation als de trein daar nog
  * langs komt, anders de gemelde richting. Een doorgetrokken eindpunt is een
@@ -120,7 +123,7 @@ export function vindDoel(analysis, targetCode = null) {
         : !targetCode ? 'geen-keuze'
             : (journey[0].code === targetCode ? 'spotplek' : 'niet-op-route');
     if (index < 1 && analysis.doorgetrokkenNaar) {
-        const gemeld = analysis.parsedMessage?.routeCodes?.at(-1);
+        const gemeld = gemeldeCode(analysis);
         index = journey.findIndex((s, i) => i > 0 && s.code === gemeld);
     }
     if (index < 1) index = journey.length - 1;

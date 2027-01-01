@@ -3,7 +3,7 @@
 
 import { getStationByCode } from './state.js';
 import { padLabel } from './paden.js';
-import { grensmargeTekst, vindDoel } from './message.js';
+import { gemeldeCode, grensmargeTekst, vindDoel } from './message.js';
 
 export const escHtml = s => String(s).replace(/[&<>"']/g, c => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -85,8 +85,8 @@ export function aftelTekst(finalTime, nu, vroegst = false) {
  * Rijdt de trein nu, dan alleen stations waar hij nog langs komt.
  */
 export function keuzeStations(analysis, { nu = new Date(), max = 6, zonder = null } = {}) {
-    const { journey, parsedMessage } = analysis;
-    const gemeld = parsedMessage?.routeCodes?.at(-1);
+    const { journey } = analysis;
+    const gemeld = gemeldeCode(analysis);
     const live = isLiveReis(journey, nu);
     const score = (s, i) => {
         if (i === journey.length - 1 || s.code === gemeld) return 3;

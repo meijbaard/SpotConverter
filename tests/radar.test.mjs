@@ -204,3 +204,9 @@ test('radar: een tijd zonder datum hoort bij de dag van plakken', () => {
     assert.equal(trein.laatste.moment.getDate(), 3);
     assert.equal(trein.komend.length, 0);
 });
+
+test('radar: bij ri Asd via Diemen Zuid is pas het stuk daarna een aanname', () => {
+    const nu = new Date(2026, 2, 4, 13, 10);
+    const langs = doel => verdeelTreinen(analyseRadar('13:07 Bh ri Asd RTB 193 150 katy shuttle', nu), doel, nu).langs[0]?.doorkomst.aanname;
+    assert.deepEqual(['BRN', 'DMNZ', 'GD', 'ASD'].map(langs), [false, false, true, undefined]);
+});
