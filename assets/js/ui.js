@@ -156,7 +156,7 @@ let bordGetoond = '';
 let doorkomstVan = null; // [journey, index, gezien] van het blok rond de doorkomst
 let live = null;         // actuele tijden van de NS (live.js) voor `liveVan`
 let liveVan = '';
-let liveBezig = '';
+let liveBezig = null;
 let kaartVan = null; // route en doelstation van de kaart in beeld
 
 /** Verwachtingsbord: welke bekende systemen rijden vandaag doorgaans? */
@@ -677,7 +677,7 @@ function buildDoorkomstBlok(journey, index, gezien) {
     const station = journey[index];
     if (!station?.finalTime) return '';
     const { reizigers, baanvakken } = getState();
-    const lijst = reizigers && doorkomstLijst(reizigers, baanvakken, journey, index, gezien, isVers(live) ? live : null);
+    const lijst = reizigers && doorkomstLijst(reizigers, baanvakken, journey, index, gezien, liveVoor(journey, index));
     const titel = `<h2 class="segment-titel">Rond jouw doorkomst in ${escHtml(station.name)}</h2>`;
     if (!lijst) return `<div class="segment segment-waas somda-block" data-alleen-somda>${titel}${somdaHtml(station)}</div>`;
     return `
@@ -720,7 +720,8 @@ function setupTimelineToggle(aantalTussen) {
 /** De reizigerstreinen zijn binnen: vul alleen het blok rond de doorkomst opnieuw. */
 export function werkDoorkomstBij() {
     const blok = document.getElementById('doorkomst-blok');
-    if (!blok || !doorkomstVan || !getState().reizigers || blok.querySelector('.doorkomst-lijst')) return;
+    if (!blok || !doorkomstVan || !getState().reizigers) return;
+    if (blok.querySelector('.doorkomst-lijst')) return werkLiveBij();
     // Wie de staat van somda net vergroot of aanwijst, raakt die niet kwijt: dan pas daarna
     if (blok.contains(document.activeElement) || document.querySelector('.lichtbak')) {
         blok.addEventListener('focusout', () => setTimeout(werkDoorkomstBij), { once: true });
@@ -731,6 +732,12 @@ export function werkDoorkomstBij() {
     setupSomdaZoom();
     werkLiveBij();
 }
+
+const statenSleutel = staten => staten.map(s => `${s.soort}/${s.code}`).join();
+
+/** De actuele tijden, als ze bij deze doorkomst horen en nog vers zijn; anders null. */
+const liveVoor = (journey, index) => isVers(live) && isNabij(journey[index].finalTime)
+    && liveVan === statenSleutel(liveStaten(getState().reizigers, journey, index)) ? live : null;
 
 /**
  * Haalt de actuele tijden op en zet ze in de lijst, zolang die in beeld staat en de
@@ -743,7 +750,7 @@ async function werkLiveBij() {
     if (!vak?.offsetParent || document.hidden || !reizigers || !doorkomstVan) return;
     const [journey, index, gezien] = doorkomstVan;
     const toon = () => {
-        const lijst = doorkomstLijst(reizigers, baanvakken, journey, index, gezien, isVers(live) ? live : null);
+        const lijst = doorkomstLijst(reizigers, baanvakken, journey, index, gezien, liveVoor(journey, index));
         const html = lijst ? doorkomstLijstHtml(lijst, journey[index]) : '';
         const nuInBeeld = document.getElementById('doorkomst-treinen');
         if (html && nuInBeeld && nuInBeeld.dataset.html !== html) {
@@ -753,17 +760,16 @@ async function werkLiveBij() {
     };
     if (!isNabij(journey[index].finalTime) || navigator.onLine === false) return toon();
     const staten = liveStaten(reizigers, journey, index);
-    const sleutel = staten.map(s => `${s.soort}/${s.code}`).join();
-    if (sleutel === liveBezig) return;
-    if (sleutel !== liveVan) live = null;
-    else if (live && Date.now() - live.moment < 50000) return toon();
+    const sleutel = statenSleutel(staten);
+    toon(); // verlopen tijden meteen weg
+    if (!staten.length || sleutel === liveBezig) return;
+    if (sleutel === liveVan && live && Date.now() - live.moment < 50000) return;
     liveBezig = sleutel;
-    const nieuw = await haalLive(staten);
+    const nieuw = await haalLive(staten, { vorige: live });
     if (liveBezig !== sleutel) return; // intussen een andere trein of een ander station
-    liveBezig = '';
-    liveVan = sleutel;
+    liveBezig = null;
     // Lukt het even niet, dan blijven de vorige tijden staan tot ze te oud zijn
-    if (nieuw) live = nieuw;
+    if (nieuw) { live = nieuw; liveVan = sleutel; }
     if (doorkomstVan?.[0] === journey && doorkomstVan[1] === index) toon();
     else werkLiveBij();
 }

@@ -9,6 +9,7 @@ const VOORUIT = 85;          // zo ver kijkt de NS vooruit
 const TERUG = 20;            // tot zo lang na de doorkomst verandert er nog iets in de lijst
 const EXTRA_STATIONS = 3;    // haltes verderop, voor treinen die hier doorrijden
 const HOUDBAAR = 3 * MINUUT; // oudere tijden zijn niet meer actueel
+const BEWAAR = 90 * MINUUT;  // zo lang telt de laatste tijd van een vertrokken trein
 const PAUZE = 5 * MINUUT;    // na een storing of zonder sleutel
 const WACHT = 8000;          // ms per verzoek
 
@@ -28,14 +29,23 @@ export function leesStaat(data, soort, code) {
     }).filter(r => r.nummer && r.gepland);
 }
 
-/** Losse staten samen: { moment, perTrein: Map(nummer -> regels) }. */
-export function maakLive(staten, moment = new Date()) {
+/**
+ * Losse staten samen: { moment, staten, perTrein: Map(nummer -> regels) }. Een trein die
+ * vertrokken is verdwijnt bij de NS; zijn laatste bekende tijd uit `vorige` blijft staan,
+ * anders lijkt hij ineens weer op tijd.
+ */
+export function maakLive(regels, moment = new Date(), vorige = null) {
     const perTrein = new Map();
-    for (const regel of staten.flat()) {
-        if (!perTrein.has(regel.nummer)) perTrein.set(regel.nummer, []);
-        perTrein.get(regel.nummer).push(regel);
+    const voegToe = regel => {
+        const rij = perTrein.get(regel.nummer) || [];
+        if (rij.some(r => r.soort === regel.soort && r.code === regel.code && r.gepland === regel.gepland)) return;
+        perTrein.set(regel.nummer, [...rij, regel]);
+    };
+    regels.flat().forEach(voegToe);
+    for (const regel of [...(vorige?.perTrein.values() || [])].flat()) {
+        if (regel.echt < +moment + 2 * MINUUT && regel.echt > moment - BEWAAR) voegToe(regel);
     }
-    return { moment, perTrein };
+    return { moment, staten: new Set(), perTrein };
 }
 
 /**
@@ -50,54 +60,73 @@ function regelsVan({ trein, nummers, moment }, live) {
     });
 }
 
-/**
- * De regel die het meest zegt over `soort` op plek `punt`: die van het station zelf,
- * anders van de eerstvolgende halte (daar staat een verwachting), anders van de vorige.
- */
-function besteRegel(regels, punt, soort) {
-    const plek = r => r.punt * 2 + (r.soort === 'vertrek' ? 1 : 0);
-    const hier = punt * 2 + (soort === 'vertrek' ? 1 : 0);
-    const gesorteerd = [...regels].sort((a, b) => plek(a) - plek(b));
-    return gesorteerd.find(r => plek(r) === hier)
-        || gesorteerd.find(r => r.punt === punt)
-        || gesorteerd.find(r => plek(r) > hier)
-        || gesorteerd.at(-1);
+/** De regels die iets zeggen over één deel van een trein, van zeker naar minder zeker. */
+function zoeker(regels, { trein }, live) {
+    const op = (punt, soort) => regels.find(r => r.punt === punt && r.soort === soort);
+    const verderop = punt => regels.filter(r => r.punt > punt).sort((a, b) => a.punt - b.punt)[0];
+    const eerder = punt => regels.filter(r => r.punt < punt).sort((a, b) => b.punt - a.punt)[0];
+    // Staat hij nog wel bij vertrek maar niet meer bij aankomst, dan is hij al binnen: de
+    // vertraging bij vertrek zegt dan niets over zijn aankomst
+    const aankomst = punt => {
+        const weg = op(punt, 'vertrek');
+        if (op(punt, 'aankomst') || !weg || !punt || !live.staten.has(`aankomst/${trein.pad[punt].code}`)) return op(punt, 'aankomst');
+        const stilstaan = (trein.pad[punt].vertrek - trein.pad[punt].aankomst) * MINUUT;
+        const gepland = weg.gepland - stilstaan;
+        return { gepland, echt: Math.max(gepland, Math.min(gepland + weg.echt - weg.gepland, +live.moment)), vervalt: false };
+    };
+    return {
+        aan: punt => aankomst(punt) || op(punt, 'vertrek') || verderop(punt) || eerder(punt),
+        weg: punt => op(punt, 'vertrek') || verderop(punt) || op(punt, 'aankomst') || eerder(punt),
+        // Een halte verderop zegt minder dan het vertrek hier: daar kan hij tijd ingehaald hebben
+        bij: punt => aankomst(punt + 1) || op(punt, 'vertrek') || verderop(punt) || op(punt, 'aankomst') || eerder(punt)
+    };
 }
 
 /** Een geplande rit uit reizigersRond met de actuele tijden erin. */
 export function actueel(rit, live) {
-    const uit = { ...rit, gepland: rit.volgende || !rit.stopt ? rit.vertrek : rit.aankomst, later: null, vervalt: false, vervaltNa: false };
-    // Van twee gekoppelde delen telt het eerste dat nog rijdt
-    const delen = rit.delen.map(deel => ({ punt: deel.punt, regels: regelsVan(deel, live) })).filter(d => d.regels.length);
+    const eindigtHier = rit.stopt && !rit.volgende;
+    const uit = { ...rit, gepland: eindigtHier ? rit.aankomst : rit.vertrek, later: null, vervalt: false, vervaltNa: false, stoptHier: false };
+    const delen = rit.delen.map(deel => ({ deel, regels: regelsVan(deel, live) })).filter(d => d.regels.length)
+        .map(d => ({ punt: d.deel.punt, zoek: zoeker(d.regels, d.deel, live) }));
     if (!delen.length) return uit;
-    const kies = (stap, soort) => {
-        const regels = delen.map(d => besteRegel(d.regels, d.punt + stap, soort));
+    // Van twee gekoppelde delen telt het eerste dat nog rijdt
+    const kies = wat => {
+        const regels = delen.map(d => d.zoek[wat](d.punt));
         return regels.find(r => !r.vervalt) || regels[0];
     };
-    const schuif = (tijd, regel) => tijd && new Date(+tijd + (regel.vervalt ? 0 : regel.echt - regel.gepland));
-    const aan = kies(0, 'aankomst'), weg = kies(0, 'vertrek'), bij = kies(1, 'aankomst');
+    const schuif = (tijd, regel) => new Date(+tijd + (regel.vervalt ? 0 : regel.echt - regel.gepland));
+    const aan = kies('aan'), weg = kies('weg');
     uit.aankomst = schuif(rit.aankomst, aan);
     uit.vertrek = new Date(Math.max(uit.aankomst, schuif(rit.vertrek, weg)));
-    if (rit.volgende) uit.bijVolgende = schuif(rit.bijVolgende, bij);
-    const hier = rit.volgende || !rit.stopt ? weg : aan;
-    uit.vervalt = hier.vervalt;
-    uit.vervaltNa = !!rit.volgende && bij.vervalt;
-    uit.later = Math.floor(((rit.volgende || !rit.stopt ? uit.vertrek : uit.aankomst) - uit.gepland) / MINUUT);
+    if (rit.volgende) {
+        const bij = kies('bij');
+        uit.vervaltNa = bij.vervalt || (rit.stopt && weg.vervalt);
+        if (rit.bijVolgende) uit.bijVolgende = new Date(Math.max(uit.vertrek, schuif(rit.bijVolgende, bij)));
+    }
+    if (eindigtHier) uit.vervalt = aan.vervalt;
+    else {
+        uit.vervalt = weg.vervalt && (!rit.stopt || !rit.vorige || aan.vervalt);
+        // Hij komt wel binnen maar rijdt vandaag niet verder
+        uit.stoptHier = weg.vervalt && !uit.vervalt;
+        if (uit.stoptHier) { uit.gepland = rit.aankomst; uit.vertrek = uit.aankomst; }
+    }
+    uit.later = Math.floor(((eindigtHier || uit.stoptHier ? uit.aankomst : uit.vertrek) - uit.gepland) / MINUUT);
     return uit;
 }
 
 /**
  * Welke staten nodig zijn voor de treinen in de lijst: vertrek en aankomst op het station
- * zelf, en voor treinen die er doorrijden de aankomst op hun volgende halte.
+ * zelf, en voor treinen die er doorrijden de aankomst op hun volgende halte. Treinen die
+ * dezelfde kant op gaan als de goederentrein (`zelfdeKant`) gaan voor: die tellen in het oordeel.
  */
-export function nodigeStaten(ritten, code) {
+export function nodigeStaten(ritten, code, zelfdeKant = () => false) {
     const nodig = new Map();
     const haltes = new Map();
     for (const rit of ritten) {
         if (rit.stopt) for (const soort of ['vertrek', 'aankomst']) nodig.set(`${soort}/${code}`, { soort, code });
         else for (const { trein, punt } of rit.delen) {
             const halte = trein.pad.slice(punt + 1).find(p => p.stopt)?.code;
-            if (halte) haltes.set(halte, (haltes.get(halte) || 0) + 1);
+            if (halte) haltes.set(halte, (haltes.get(halte) || 0) + (zelfdeKant(rit) ? 1000 : 1));
         }
     }
     const vaakst = [...haltes].sort((a, b) => b[1] - a[1]).slice(0, EXTRA_STATIONS);
@@ -110,7 +139,7 @@ let stilTot = 0; // na een mislukking even niet, zonder doorgeefluik nooit meer
  * Haalt de staten op. null als er nu geen actuele tijden zijn. Eén mislukt station laat
  * de andere staan.
  */
-export async function haalLive(staten, { haal = fetch, nu = Date.now } = {}) {
+export async function haalLive(staten, { haal = fetch, nu = Date.now, vorige = null } = {}) {
     if (!staten.length || nu() < stilTot) return null;
     const uitkomst = await Promise.all(staten.map(async ({ soort, code }) => {
         const stop = new AbortController();
@@ -129,7 +158,10 @@ export async function haalLive(staten, { haal = fetch, nu = Date.now } = {}) {
     if (uitkomst.includes(404)) stilTot = Infinity;
     else if (uitkomst.every(u => !Array.isArray(u)) && uitkomst.some(u => u !== null)) stilTot = nu() + PAUZE;
     const goed = uitkomst.filter(Array.isArray);
-    return goed.some(staat => staat.length) ? maakLive(goed, new Date(nu())) : null;
+    if (!goed.some(staat => staat.length)) return null;
+    const live = maakLive(goed, new Date(nu()), vorige);
+    staten.forEach(({ soort, code }, i) => { if (Array.isArray(uitkomst[i])) live.staten.add(`${soort}/${code}`); });
+    return live;
 }
 
 /** Zijn deze tijden nog actueel? */

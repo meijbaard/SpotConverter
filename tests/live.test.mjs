@@ -106,6 +106,45 @@ test('de lijst noemt de geplande tijd met de vertraging erachter', () => {
     assert.doesNotMatch(plan, /doorkomst-live|te laat/);
 });
 
+const regels = (...staten) => staten.map(([soort, code, ...rijen]) => leesStaat(ns(soort, ...rijen), soort, code));
+
+test('een vertraagde trein die vertrokken is houdt zijn laatste tijd', () => {
+    const eerst = maakLive(regels(['vertrek', 'DN', [1900, op(13, 19), 12]]), op(13, 30));
+    const daarna = maakLive(regels(['vertrek', 'DN', [1902, op(13, 49)]]), op(13, 32), eerst);
+    assert.equal(reizigersRond(patroon(), 'DN', op(13, 0), op(13, 40), daarna)[0].later, 12);
+    // Nieuwere gegevens winnen, en wat nog moest komen wordt niet eindeloos bewaard
+    const nieuwer = maakLive(regels(['vertrek', 'DN', [1900, op(13, 19), 14]]), op(13, 31), eerst);
+    assert.equal(reizigersRond(patroon(), 'DN', op(13, 0), op(13, 40), nieuwer)[0].later, 14);
+    assert.equal(maakLive([], op(13, 20), eerst).perTrein.size, 0);
+    assert.equal(maakLive([], op(15, 10), eerst).perTrein.size, 0);
+});
+
+test('een trein die hier strandt komt nog wel binnen', () => {
+    const l = live(['aankomst', 'DN', [1900, op(13, 18), 3]], ['vertrek', 'DN', [1900, op(13, 19), 0, true]]);
+    const [r] = reizigersRond(patroon(), 'DN', op(13, 0), op(13, 40), l);
+    assert.ok(!r.vervalt && r.stoptHier && r.vervaltNa);
+    assert.equal(+r.aankomst, +op(13, 21));
+    const j = reis('13:08 Vl ri Ehv RTB 193 151');
+    const dn = j.findIndex(s => s.code === 'DN');
+    assert.match(doorkomstLijstHtml(doorkomstLijst(patroon(), baanvakken, j, dn, true, l), j[dn]), /rijdt niet verder/);
+});
+
+test('wat een halte verderop gebeurt telt niet voor het eerstvolgende baanvak', () => {
+    const [r] = reizigersRond(patroon(), 'DN', op(13, 0), op(13, 40), live(['vertrek', 'DN', [1900, op(13, 19), 8]], ['aankomst', 'EHV', [1900, op(13, 34), 1, true]]));
+    assert.ok(!r.vervaltNa && r.bijVolgende > r.vertrek);
+    const [zonder] = reizigersRond(patroon(), 'DN', op(13, 0), op(13, 40));
+    assert.equal(r.bijVolgende - zonder.bijVolgende, 8 * 60000);
+});
+
+test('een trein die al binnen is en staat te wachten kwam op tijd aan', () => {
+    const l = live(['vertrek', 'DN', [1900, op(13, 19), 15]]);
+    l.staten.add('aankomst/DN');
+    l.moment = op(13, 20);
+    const [r] = reizigersRond(patroon(), 'DN', op(13, 0), op(13, 40), l);
+    assert.ok(r.aankomst <= op(13, 20));
+    assert.equal(r.later, 15);
+});
+
 test('alleen de nodige staten: het station zelf en de halte na doorrijden', () => {
     const j = reis('13:08 Vl ri Ehv RTB 193 151');
     const staten = code => liveStaten(patroon(), j, j.findIndex(s => s.code === code)).map(s => `${s.soort}/${s.code}`);

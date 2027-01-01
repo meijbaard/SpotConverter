@@ -259,10 +259,10 @@ export function doorkomstLijstHtml({ treinen, meer, oordeel, live }, station) {
         if (t.goederen) return `<li class="doorkomst-rij doorkomst-goederen"><span class="doorkomst-tijd">±${klok(t.tijd)}</span>${live ? '<span></span>' : ''}<span><strong>Jouw goederentrein</strong></span></li>`;
         const eindigt = t.eindpunten.includes(station.code);
         // Het oordeel rekent met de aankomst; zonder die tijd lijkt het niet te kloppen
-        const binnen = !t.vervalt && t.zelfdeKant && t.stopt && t.vorige && klok(t.aankomst) !== klok(t.tijd);
+        const binnen = !t.vervalt && !t.stoptHier && t.zelfdeKant && t.stopt && t.vorige && klok(t.aankomst) !== klok(t.tijd);
         const laat = live && !t.vervalt && t.later > 0;
-        const onbekend = live && t.later === null && t.gepland > live;
-        const extra = [t.vervalt && '<strong>rijdt niet</strong>', onbekend && 'geen actuele tijd', !t.stopt && !t.vervalt && 'rijdt door', t.zelfdeKant && !t.vervalt && 'zelfde kant op', binnen && `komt aan om ${klok(t.aankomst)}`].filter(Boolean).join(' · ');
+        const onbekend = live && t.later === null;
+        const extra = [t.vervalt && '<strong>rijdt niet</strong>', t.stoptHier && '<strong>rijdt niet verder</strong>', laat && `verwacht om ${klok(t.tijd)}`, onbekend && 'geen actuele tijd', !t.stopt && !t.vervalt && 'rijdt door', t.zelfdeKant && !t.vervalt && 'zelfde kant op', binnen && `komt aan om ${klok(t.aankomst)}`].filter(Boolean).join(' · ');
         const tijd = `${t.stopt ? '' : '±'}${klok(live ? t.gepland : t.tijd)}`;
         const verschil = live ? `<span class="doorkomst-later">${laat ? `<span aria-hidden="true">+${t.later}</span><span class="alleen-voorlezen">${t.later} ${t.later === 1 ? 'minuut' : 'minuten'} te laat</span>` : ''}</span>` : '';
         return `<li class="doorkomst-rij${t.vervalt ? ' doorkomst-vervalt' : ''}"><span class="doorkomst-tijd">${tijd}</span>${verschil}<span>${escHtml(eindigt ? `${t.soort}, eindigt hier` : treinNaam(t))}${extra ? ` <span class="doorkomst-extra">${extra}</span>` : ''}</span></li>`;

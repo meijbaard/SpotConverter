@@ -90,7 +90,7 @@ De basis staat en is data-gedreven: trajecten, afstanden en extrapolatieregels z
 ## 🧊 Bewust geparkeerd
 
 - **Goederenpaden.csv uitbreiden** — wacht op verzamelde waarnemingen per corridor; geen aanpassingen aan het bestand tot die er zijn (besluit aug 2026)
-- **Accounts en opslag op een server** — het rekenwerk blijft in de browser. De server geeft alleen actuele treintijden door en bewaart niets van bezoekers
+- **Accounts en opslag op een server** — het rekenwerk blijft in de browser. De server geeft alleen actuele treintijden door; er komt geen database met bezoekers of spots
 
 ---
 
