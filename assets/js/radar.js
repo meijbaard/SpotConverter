@@ -10,7 +10,7 @@ import { getStationByCode } from './state.js';
 import { shortCode, grensmargeTekst } from './message.js';
 import { padLabel } from './paden.js';
 import { analyseerSpot } from './richting.js';
-import { escHtml as esc, stationNaam } from './weergave.js';
+import { escHtml as esc, overTekst, stationNaam } from './weergave.js';
 
 // WhatsApp-exportkop: [29-08-2026, 11:55:35] Naam: bericht  (seconden optioneel)
 const HEADER_RE = /\[(\d{1,2})-(\d{1,2})-(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\]\s*[^:\n]*:\s*/g;
@@ -289,9 +289,13 @@ export function verdeelTreinen(treinen, doelCode, nu = new Date()) {
     return uit;
 }
 
-/** Volledige radaranalyse: van geplakte tekst naar geprojecteerde treinen. */
-export function analyseRadar(raw, nu = new Date()) {
-    const treinen = groupTrains(extractObservations(raw, nu));
+/**
+ * Volledige radaranalyse: van geplakte tekst naar geprojecteerde treinen. `geplakt`
+ * is het moment van plakken: dat bepaalt van welke dag een tijd zonder datum is, ook
+ * als het scherm daarna uren open blijft staan.
+ */
+export function analyseRadar(raw, nu = new Date(), geplakt = nu) {
+    const treinen = groupTrains(extractObservations(raw, geplakt));
     return treinen.map(trein => ({ ...trein, ...projectTrain(trein, nu) }));
 }
 
@@ -319,29 +323,57 @@ export const radarPadZwak = pad => !pad.opSlot || !!pad.verouderd || pad.bron ==
 
 /** De regel met de tijd op het doelstation, bovenaan de kaart. */
 function doorkomstHtml({ time, overMinuten, aanname }, naam) {
-    const wanneer = overMinuten > 0 ? `over ${overMinuten} min`
-        : overMinuten === 0 ? 'nu' : `${-overMinuten} min geleden verwacht, kan later zijn`;
+    const wanneer = overTekst(overMinuten) + (overMinuten < 0 ? ' verwacht, kan later zijn' : '');
     return `<p class="radar-doel"><strong>${esc(time)}</strong> ${esc(naam)} <span class="countdown">${wanneer}</span>${
         aanname ? '<br><span class="aanname">als hij doorrijdt; gemeld is een richting vóór dit station</span>' : ''}</p>`;
 }
 
-export function renderRadar(raw, doelCode = null, containerId = 'radar-output') {
-    const container = document.getElementById(containerId);
+let getoond = null; // { raw, doelCode, geplakt, html } van de radar die nu in beeld staat
+let ververser = null;
+globalThis.document?.addEventListener('visibilitychange', () => {
+    if (!document.hidden) ververs();
+});
+
+/** Rekent de radar opnieuw uit voor het huidige moment, en past het scherm alleen aan als er iets verandert. */
+function ververs() {
+    const container = document.getElementById('radar-output');
+    if (!container || !getoond || document.hidden) return;
+    const html = radarHtml(getoond.raw, getoond.doelCode, new Date(), getoond.geplakt);
+    if (html === getoond.html) return;
+    getoond.html = html;
+    // Stil bijwerken: niet voorlezen en niet opnieuw laten infaden
+    container.setAttribute('aria-live', 'off');
+    container.classList.add('ververst');
+    container.innerHTML = html;
+}
+
+export function renderRadar(raw, doelCode = null) {
+    const container = document.getElementById('radar-output');
     if (!container) return;
-    const doelNaam = doelCode ? stationNaam(doelCode) : '';
+    clearInterval(ververser);
     const doelTekst = document.getElementById('radar-doelstation');
-    if (doelTekst) doelTekst.textContent = doelNaam || 'nog niet gekozen';
+    if (doelTekst) doelTekst.textContent = doelCode ? stationNaam(doelCode) : 'nog niet gekozen';
+    container.setAttribute('aria-live', 'polite');
+    container.classList.remove('ververst');
     if (!raw || !raw.trim()) {
         container.innerHTML = '<p class="muted">Plak een stuk groepschat (meerdere berichten mag) en tik Analyseer.</p>';
+        getoond = null;
         return;
     }
 
     const nu = new Date();
-    const treinen = analyseRadar(raw, nu);
-    if (!treinen.length) {
-        container.innerHTML = '<p class="muted">Geen treinen herkend in de geplakte tekst.</p>';
-        return;
-    }
+    const geplakt = getoond?.raw === raw ? getoond.geplakt : nu;
+    const html = radarHtml(raw, doelCode, nu, geplakt);
+    getoond = { raw, doelCode, geplakt, html };
+    container.innerHTML = html;
+    ververser = setInterval(ververs, 30000);
+}
+
+/** De hele radar als HTML, voor het moment `nu`. */
+export function radarHtml(raw, doelCode, nu, geplakt = nu) {
+    const doelNaam = doelCode ? stationNaam(doelCode) : '';
+    const treinen = analyseRadar(raw, nu, geplakt);
+    if (!treinen.length) return '<p class="muted">Geen treinen herkend in de geplakte tekst.</p>';
 
     const kaart = trein => {
         const titelDelen = [
@@ -382,7 +414,7 @@ export function renderRadar(raw, doelCode = null, containerId = 'radar-output') 
         } else {
             komendHtml = `<ul class="radar-komend">${trein.komend.map(s => `
                 <li><span class="radar-tijd">${s.time}</span> ${esc(s.name)}
-                    <span class="countdown">over ${s.overMinuten} min</span></li>`).join('')}
+                    <span class="countdown">${overTekst(s.overMinuten)}</span></li>`).join('')}
             </ul>`;
             if (trein.grensmarge) {
                 const naam = getStationByCode(trein.grensmarge.code)?.name_long || trein.grensmarge.code;
@@ -404,7 +436,7 @@ export function renderRadar(raw, doelCode = null, containerId = 'radar-output') 
     const { langs, onderweg, rest } = verdeelTreinen(treinen, doelCode, nu);
     const groep = (titel, lijst) => (lijst.length
         ? `<h3 class="radar-groep">${esc(titel)}</h3>${lijst.map(kaart).join('')}` : '');
-    container.innerHTML = (doelCode
+    return (doelCode
         ? groep(`Komt nog langs ${doelNaam}`, langs)
             || `<p class="muted">Geen van deze treinen komt nog langs ${esc(doelNaam)}.</p>`
         : '')
