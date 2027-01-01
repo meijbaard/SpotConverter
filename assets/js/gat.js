@@ -103,7 +103,7 @@ export function naarGat(analysis, index, { gezien = true, live = null, vast = nu
     let rest = minuten; // wat er na het doelstation nog van het verschil over is
     const nieuw = journey.map((s, n) => {
         if (!n) return s;
-        if (n > index && s.waitTime > 0 && !s.grens) {
+        if (n > index && s.waitTime > 0 && !s.grens && !s.stop) {
             // Hij wacht hier op een vast pad: eerder of later aankomen verandert alleen het wachten
             const waitTime = Math.max(0, s.waitTime - rest);
             rest = Math.max(0, rest - s.waitTime);
