@@ -18,6 +18,7 @@ import { leesStatus, radarHerkomstHtml } from './radar.js';
 import { foutDetails, herkendHtml, richtingKeuzes } from './herkenning.js';
 import { buildDienstregeling, dienstregelingTekst, stopTijden } from './dienstregeling.js';
 import { downloadDienstregelingPdf } from './pdfstaat.js';
+import { tel } from './meting.js';
 
 const CARRIER_SLUGS = {
     'RFO':  'RFO',
@@ -247,6 +248,7 @@ function setupWhatsAppBlock(analysis, targetCode) {
         copyBtn.addEventListener('click', async () => {
             try {
                 await navigator.clipboard.writeText(msgEl.textContent);
+                tel('bericht gekopieerd');
                 copyBtn.textContent = 'Gekopieerd!';
                 meld('spot-status', 'Bericht gekopieerd.');
             } catch (e) {
@@ -265,8 +267,9 @@ function setupWhatsAppBlock(analysis, targetCode) {
         shareBtn.addEventListener('click', async () => {
             const text = msgEl.textContent;
             if (navigator.share) {
-                try { await navigator.share({ text }); return; } catch (e) { /* geannuleerd */ }
+                try { await navigator.share({ text }); tel('bericht gedeeld'); return; } catch (e) { /* geannuleerd */ }
             } else {
+                tel('bericht gedeeld');
                 window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
             }
         });

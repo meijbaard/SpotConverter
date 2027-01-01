@@ -47,6 +47,7 @@ const PRECACHE_URLS = [
   'assets/js/doelkiezer.js',
   'assets/js/groepenkaart.js',
   'assets/js/kaartposter.js',
+  'assets/js/meting.js',
   'assets/js/ui.js',
   'manifest.json',
   'assets/images/logo.webp',

@@ -805,6 +805,7 @@ select.input { appearance: auto; }
     display: grid; gap: 0.8rem;
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
 }
+.uitleg-grid-twee { grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); }
 .uitleg-kaart {
     background: var(--wit); border-radius: var(--rond);
     padding: 1rem 1.1rem;

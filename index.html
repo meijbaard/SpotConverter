@@ -48,6 +48,7 @@
     <link rel="modulepreload" href="assets/js/doelkiezer.js" />
     <link rel="modulepreload" href="assets/js/groepenkaart.js" />
     <link rel="modulepreload" href="assets/js/kaartposter.js" />
+    <link rel="modulepreload" href="assets/js/meting.js" />
     <link rel="modulepreload" href="assets/js/herkenning.js" />
     <link rel="modulepreload" href="assets/js/iconen.js" />
     <link rel="modulepreload" href="assets/js/kaart.js" />
@@ -154,11 +155,12 @@
             <figcaption>Foto: <a href="https://omastoomlok.nl" target="_blank" rel="noopener">Oma Stoomlok</a></figcaption>
           </figure>
           <h2 class="panel-title">Wat kan SpotConverter?</h2>
-          <p class="uitleg-intro">Plak een spotbericht uit de WhatsApp-groep en SpotConverter vertaalt het naar route, verwachte doorkomsttijden en een kant-en-klaar groepsbericht. Je bericht blijft in je browser: geen account, geen tracking, en de app werkt ook offline langs de baan.</p>
-          <div class="uitleg-grid">
+          <p class="uitleg-intro">Plak een spotbericht uit de WhatsApp-groep en SpotConverter vertaalt het naar route, verwachte doorkomsttijden en een kant-en-klaar groepsbericht. Je bericht blijft in je browser: geen account, geen cookies, en de app werkt ook offline langs de baan.</p>
+          <div class="uitleg-grid uitleg-grid-twee">
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><h3>Zie wanneer hij langskomt</h3><p>Plak een spotbericht. Je krijgt de route en de verwachte tijd op jouw station.</p></div>
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 11.5Z"/></svg><h3>Deel het met de groep</h3><p>Er staat een bericht klaar volgens de Gouden Formule. Kopieer het of deel het via WhatsApp.</p></div>
             <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/></svg><h3>Volg de hele groep</h3><p>Plak een stuk groepschat in de Radar en zie welke treinen nog langs jouw station komen.</p></div>
+            <div class="uitleg-kaart"><svg class="icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M7 8.5h6M7 12.5h6M16.9 8.5h.1M16.9 12.5h.1M12 17v4M8.5 21h7"/></svg><h3>Live treintijden</h3><p>Zie welke reizigerstreinen rond de doorkomst rijden, met de vertraging van dit moment, en of de goederentrein ertussen past.</p></div>
           </div>
           <details class="uitklap uitleg-meer">
             <summary>Meer mogelijkheden</summary>
@@ -189,7 +191,7 @@
             <button id="radar-btn" class="btn" type="button">Analyseer groep</button>
           </div>
           <p class="field-hint">Doelstation: <strong id="radar-doelstation">nog niet gekozen</strong>. Treinen die daar nog langs komen staan bovenaan. <a href="/" data-tab-link="spot">Kies of wijzig</a></p>
-          <p class="field-hint">Alles blijft op je eigen apparaat; er wordt niets verstuurd of opgeslagen.</p>
+          <p class="field-hint">Je berichten blijven op je eigen apparaat; ze worden niet verstuurd of opgeslagen.</p>
         </div>
         <p id="radar-status" class="alleen-voorlezen" role="status"></p>
         <div id="radar-output" class="journey-output">

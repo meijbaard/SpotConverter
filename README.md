@@ -49,7 +49,7 @@ Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de rout
 - 🕐 **Somda-doorkomststaat** — bij elke analyse de dienstregeling rond jouw verwachte doorkomst op het doelstation, via de officiële embedbare feed van [somda.nl](https://somda.nl/feeds/)
 - 📄 **Dienstregeling als PDF** — elke analyse levert ook een doorkomststaat in klassieke stijl (Courier, kader, V/D/A per station, materieel en rijsnelheid), te downloaden als PDF — gegenereerd in de browser, zonder externe bibliotheken
 - 📊 **Extra's** — stationszoeker en bekende treinpatronen
-- 📱 **Offline & installeerbaar** — PWA met service worker; werkt ook langs het spoor met slecht bereik. De app rekent in je browser: geen account, geen tracking
+- 📱 **Offline & installeerbaar** — PWA met service worker; werkt ook langs het spoor met slecht bereik. De app rekent in je browser: geen account, geen cookies
 
 ---
 
@@ -141,6 +141,7 @@ bericht ─→ parser.js ─→ routing.js ─→ ui.js
 │       ├── bord.js        # verwachtingsbord: wat rijdt vandaag en nu (zonder DOM)
 │       ├── groepenkaart.js # interactieve kaart van de zes spotgroepen
 │       ├── kaartposter.js  # de kaart als poster: PNG en PDF
+│       ├── meting.js      # bezoekcijfers (Umami), alleen vaste paden en namen
 │       ├── iconen.js      # lijniconen (inline SVG)
 │       ├── thema.js       # lichte of donkere weergave, vóór de stylesheet geladen
 │       ├── radar.js        # groepsradar (meerdere berichten -> actieve treinen)
@@ -355,11 +356,13 @@ MIT © 2025–2026 Mark Eijbaard
 
 ## Changelog
 
-### v5.27.0 — Kaart: havens en gedeeld spoor
+### v5.27.0 — Kaart als poster, havens en bezoekcijfers
 
 - De **Rotterdamse havens** hebben op de kaart een eigen kleur vanaf Barendrecht. Daar komen twee routes samen: de Bentheimroute over Rotterdam, met een eigen boog, en de Betuweroute over Kijfhoek
 - Waar groepen hetzelfde spoor gebruiken lopen hun kleuren **naast elkaar** in plaats van om en om, bij elke zoom even breed
 - De kaart is **op te slaan als poster**, als PNG of als PDF: heel Nederland met een inzet van Amsterdam, de Rotterdamse havens met genummerde terminals en een legenda. Je browser maakt hem zelf, ook zonder internet
+- De hoofdpagina noemt nu ook de **live treintijden**
+- **Bezoekcijfers** met onze eigen Umami, zonder cookies: pagina's, tabbladen en zes tellers zoals "analyse gelukt". Berichten, stations, locnummers, tijden en locatie gaan nooit mee, en wie "niet volgen" aan heeft staan telt niet mee (`assets/js/meting.js`)
 
 ### v5.26.0 — Actuele treintijden
 
