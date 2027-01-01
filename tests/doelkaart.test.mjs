@@ -101,7 +101,7 @@ test('doelkaart: alleen oponthoud tot en met het doelstation telt', () => {
     assert.match(html, /Maakt kop in Helmond/);
     assert.doesNotMatch(html, /±9 min/);
     assert.doesNotMatch(html, /werkzaamheden/);
-    assert.match(doelKaartHtml(a, 'HM', { nu: om(13, 10), werkzaamheden: [{}] }), /werkzaamheden onderweg/);
+    assert.match(doelKaartHtml(a, 'HM', { nu: om(13, 10), werkzaamheden: [{}] }), /Werkzaamheden onderweg/);
 });
 
 test('doelkaart: doorgetrokken eindpunt is niet het antwoord, net als in het bericht', () => {

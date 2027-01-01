@@ -91,3 +91,26 @@ test('Ama ligt tussen Hoevelaken en de Koppelpoort, niet aan de westkant van Ame
     const c = JSON.parse(readFileSync(new URL('../afstanden_check/out_osm/osm_stations_coords.json', import.meta.url)));
     assert.ok(c.AMA.lon > c.KOPPELPOORT.lon && c.AMA.lon < c.HVL.lon);
 });
+
+test('kaart: plaatsnamen blijven in beeld en overlappen niet, elke soort punt heeft een eigen vorm', () => {
+    for (const [bericht, doel] of [['13:07 Bh ri Asd RFO', 'AMF'], ['13:08 Vl ri Kfh', 'EHV'], ['13:07 Odz ri Hgl', null]]) {
+        const journey = analyzeTrajectory(parseMessage(bericht), null).journey;
+        const svg = kaartSvg(journey, { targetCode: doel, nu: new Date(+journey[0].finalTime + 60000) });
+        const vakken = [...svg.matchAll(/<text class="kaart-label" x="([-\d.]+)" y="([-\d.]+)"( text-anchor="end")?>([^<]+)/g)]
+            .map(([, x, y, eind, naam]) => {
+                const b = naam.length * 3.4 * 0.58, l = eind ? x - b : +x;
+                return { naam, l, r: l + b, t: y - 2.7, o: +y + 0.6 };
+            });
+        assert.ok(vakken.length >= 2, bericht);
+        vakken.forEach((a, i) => {
+            assert.ok(a.l >= -0.1 && a.r <= 100.1, `${a.naam} valt buiten beeld`);
+            for (const b of vakken.slice(i + 1)) {
+                assert.ok(a.r <= b.l || a.l >= b.r || a.o <= b.t || a.t >= b.o, `${a.naam} over ${b.naam}`);
+            }
+        });
+        assert.match(svg, /<circle class="kaart-spot"/);
+        assert.match(svg, /<rect class="kaart-eind"/);
+        assert.match(svg, /<path class="kaart-trein"/);
+        if (doel) assert.match(svg, /<circle class="kaart-doel"/);
+    }
+});

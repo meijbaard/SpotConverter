@@ -116,8 +116,8 @@ function setupEventListeners() {
             } catch (e) {
                 // Geen toegang tot klembord (browserrestrictie): focus als fallback
                 messageInput.focus();
-                pasteBtn.textContent = 'Plak handmatig';
-                setTimeout(() => { pasteBtn.textContent = '📋 Plak'; }, 2500);
+                pasteBtn.querySelector('span').textContent = 'Plak handmatig';
+                setTimeout(() => { pasteBtn.querySelector('span').textContent = 'Plak'; }, 2500);
             }
         });
     }
