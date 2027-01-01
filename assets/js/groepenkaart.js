@@ -267,13 +267,14 @@ export function puntenSvg(data, beeld, { b, h }, { groep = null, punt = null } =
 
     // De groepsnaam in de lijn zelf: in beeld, vrij, en liefst niet over een grote plaats
     const groot = data.plaatsen.filter(p => p.rang === 1).map(p => scherm(p.w));
-    const bijCode = new Map(data.plaatsen.map(p => [p.code, p]));
+    const bijCode = new Map([...data.eindpunten.filter(p => p.code), ...data.plaatsen].map(p => [p.code, p]));
     for (const g of data.groepen) {
         if (groep ? g.id !== groep : g.van && beeld.k < ZOOM_FIJN) continue;
         const naam = groepNaam(g), half = naam.length * TEKEN / 2 + 9;
         const eigen = data.plaatsen.filter(p => p.groepen.length === 1 && p.groepen[0] === g.id);
-        const plekken = [...g.label.map(c => bijCode.get(c)).filter(Boolean), ...eigen].map((p, i) => {
-            const [x, y] = scherm(p.w), vak = [x - half, y - 11, x + half, y + 11];
+        const plekken = [...g.label.map(c => bijCode.get(c)).filter(Boolean), ...eigen]
+            .flatMap(p => (g.van ? [0, -24, 24, -40, 40] : [0]).map(dy => [p, dy])).map(([p, dy], i) => { // de havens staan zo vol dat het bordje ook ernaast mag
+            const [x, y0] = scherm(p.w), y = y0 + dy, vak = [x - half, y - 11, x + half, y + 11];
             return { x, y, vak, i, dekt: groot.filter(([a, c]) => a > vak[0] - 5 && a < vak[2] + 5 && c > vak[1] - 5 && c < vak[3] + 5).length };
         }).filter(({ vak }) => past(vak) && vrij(vak)).sort((a, b) => a.dekt - b.dekt || a.i - b.i);
         if (!plekken.length) continue;
@@ -341,7 +342,11 @@ export function raak(data, beeld, [sx, sy], { groep = null } = {}) {
     const lijn = data.lijnen.filter(l => l.groepen.length).map(l => ({ l, d: afstandTotLijn(w, l.punten) }))
         .filter(x => x.d <= straal).sort((a, b) => a.d - b.d)[0];
     if (!lijn) return null;
-    const { groepen } = lijn.l;
+    const { groepen, sporen } = lijn.l;
+    if (sporen && !groepen.includes(groep)) { // de kleur onder je vinger of muis
+        const d = sporen.map(s => afstandTotLijn(w, ernaast(lijn.l.punten, s, beeld.k)));
+        return { groep: groepen[d.indexOf(Math.min(...d))] };
+    }
     return { groep: groepen[(groepen.indexOf(groep) + 1) % groepen.length] };
 }
 
@@ -556,16 +561,18 @@ async function start({ kiesDoelstation = () => {} }) {
         try {
             await laadKaartdata();
             const { spoorkaart, nlOmtrek } = getState();
+            if (!spoorkaart || !nlOmtrek) throw new Error('De landkaart of het spoornet is niet geladen');
             const wereldLijnen = bron => (bron?.lijnen || []).map(l => l.map(p => naarWereld(...p)));
             const { bewaarPoster } = await import('./kaartposter.js'); // alleen nodig bij opslaan
             await bewaarPoster(knop.dataset.gkBewaar, { data, net: wereldLijnen(spoorkaart), land: wereldLijnen(nlOmtrek), naam: kaartNaam });
             melding.textContent = 'Kaart opgeslagen.';
         } catch (fout) {
             console.warn('Kon de kaart niet opslaan.', fout);
-            melding.textContent = 'Opslaan lukte niet. Probeer het opnieuw of kies de andere vorm.';
+            melding.textContent = 'Opslaan lukte niet. Controleer je verbinding en probeer het opnieuw.';
         }
         bewaar.removeAttribute('aria-busy');
     });
+    bewaar?.classList.remove('hidden');
 
     // Slepen, knijpen en tikken
     const vingers = new Map();

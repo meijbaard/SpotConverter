@@ -220,3 +220,18 @@ test('vlucht: begint en eindigt precies goed, schokt niet en zoomt onderweg iets
     }
     assert.ok(vlucht(rotterdam, amsterdam, maat).op(0.5).k < 8);
 });
+
+test('tikken op gedeeld spoor kiest de kleur onder je vinger', () => {
+    const k = 15;
+    let goed = 0, alles = 0;
+    for (const l of data.lijnen.filter(x => x.sporen)) l.sporen.forEach((spoor, i) => {
+        const lijn = ernaast(l.punten, spoor, k);
+        for (let j = 1; j < lijn.length - 1; j++) {
+            const p = raak(data, { k, x: 0, y: 0 }, lijn[j].map(v => v * k));
+            if (!p?.groep) continue; // een station of eindpunt gaat voor
+            alles++;
+            if (p.groep === l.groepen[i]) goed++;
+        }
+    });
+    assert.ok(alles > 50 && goed / alles > 0.9, `${goed} van ${alles}`);
+});
