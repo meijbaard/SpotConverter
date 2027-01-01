@@ -400,7 +400,7 @@ MIT © 2025–2026 Mark Eijbaard
 
 ### v5.29.0 — Januari 2027
 
-- **Willemsdorp** (Wld) is een spotplek tussen Dordrecht Zuid en Lage Zwaluwe, ook als doelstation te kiezen. Ligging en afstanden komen uit de gegevens van ProRail
+- **Willemsdorp** (Wld) is een spotplek tussen Dordrecht Zuid en Lage Zwaluwe, ook als doelstation te kiezen en te zien op de kaart. Ligging en afstanden komen uit de gegevens van ProRail
 - **Contact** in de voettekst gaat rechtstreeks naar het contactformulier van Tijmen op Stoom
 
 ### v5.28.0 — Doorkomst in het waarschijnlijkste gat
