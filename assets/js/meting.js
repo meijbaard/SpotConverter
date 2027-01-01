@@ -90,13 +90,30 @@ function rondAf(soort) {
     tel(naam);
 }
 
+const HERLADEN = 'spotconverter-herladen';
+
+/** Vlak voordat de app zichzelf opnieuw laadt, als deze pagina al geteld is. */
+export function meldHerladen() {
+    try { if (aan) sessionStorage.setItem(HERLADEN, '1'); } catch { /* dan telt het dubbel */ }
+}
+
+function zelfHerladen() {
+    try {
+        const ja = sessionStorage.getItem(HERLADEN) === '1';
+        sessionStorage.removeItem(HERLADEN);
+        return ja;
+    } catch {
+        return false;
+    }
+}
+
 function begin() {
     if (!magMeten({ hostname: location.hostname, navigator })) return;
     aan = true;
     // 404.html zegt zelf wat hij is: aan een adres als /bronnen/ is dat niet te zien
     const adres = document.documentElement.dataset.pagina || location.pathname;
-    // Opnieuw laden is geen nieuw bezoek; na een release doet de app dat ook zelf (app.js)
-    if (performance.getEntriesByType('navigation')[0]?.type === 'reload') pad = vastPad(adres);
+    // Na een release laadt de app zichzelf opnieuw: dat is geen tweede bezoek
+    if (zelfHerladen()) pad = vastPad(adres);
     else telPagina(adres, vasteVerwijzer(document.referrer));
     // Terug naar een pagina die de browser had klaargehouden
     window.addEventListener('pageshow', e => { if (e.persisted) stuur({ pad }); });

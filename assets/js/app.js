@@ -7,7 +7,7 @@ import { huidigDoel, initDoelkiezer, kiesDoel } from './doelkiezer.js';
 import { toonGroepenkaart } from './groepenkaart.js';
 import { zoekStations } from './zoeker.js';
 import { meld } from './weergave.js';
-import { telNaRust, telPagina } from './meting.js';
+import { meldHerladen, telNaRust, telPagina } from './meting.js';
 import * as UI from './ui.js';
 
 const TITEL = document.title;
@@ -192,7 +192,7 @@ function registerServiceWorker() {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!hadController) { hadController = true; return; }
         const ingevuld = document.activeElement?.id === 'doelstation' || ['whatsappMessage', 'radarInput', 'stationSearchInput'].some(id => document.getElementById(id)?.value.trim());
-        if (!ingevuld) window.location.reload();
+        if (!ingevuld) { meldHerladen(); window.location.reload(); }
     });
 }
 
