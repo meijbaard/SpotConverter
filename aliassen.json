@@ -60,7 +60,8 @@
     ["\\bmat\\s*['’]?\\s*24\\b", "Mat '24"], ["\\bhondekop\\b", "Hondekop"],
     ["\\bblokkendoos\\b", "Mat '24"], ["\\bmat\\s*['’]?\\s*46\\b", "Mat '46"],
     ["\\bmotorpost\\b|\\bmp\\s?30\\d\\d\\b", "Motorpost"], ["\\bstopmachine\\b", "Stopmachine"],
-    ["\\bice(?:[\\s-]?[34t])?(?:[\\s-]?neo)?\\b", "ICE"]
+    ["\\bice(?:[\\s-]?[34t])?(?:[\\s-]?neo)?\\b", "ICE"],
+    ["\\bkameel\\b|\\bnsm?-?20\\b|\\bm20\\b|\\bde-?20\\b", "Kameel"]
   ],
   "locseries": {
     "patronen": [

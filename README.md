@@ -4,7 +4,7 @@
 
 Webapp voor treinspotters: plak een WhatsApp-spotbericht en krijg direct de route, geschatte doorkomsttijden, materieelinfo en een deelbaar groepsbericht terug.
 
-**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.22.0 · **Licentie:** MIT
+**Live:** https://spotconverter.tijmenopstoom.nl · **Versie:** 5.22.1 · **Licentie:** MIT
 
 ```
 13:07 Bh ri Asd RFO 193 150 met keteltrein
@@ -332,6 +332,11 @@ MIT © 2025–2026 Mark Eijbaard
 ---
 
 ## Changelog
+
+### v5.22.1 — Betere Vectrons en de Kameel
+
+- **Vectrons** opnieuw getekend met de echte verhoudingen: neus, dakuitrusting, deuren, draaistellen en opschriften. De RFO is de Shark, met haai
+- De **Kameel** (NS 20, DE20) wordt herkend en heeft een eigen tekening
 
 ### v5.22.0 — Tijmen op Stoom, en locs in de goede kleuren
 
